@@ -1284,21 +1284,15 @@ function vArmo() {
   const a = armo(), its = S.items.filter(nearFace);
   const good = a ? its.filter(i => armoFit(i, a) > 0) : [], bad = a ? its.filter(i => armoFit(i, a) < 0) : [];
   const pct = its.length ? Math.round(good.length / its.length * 100) : 0;
-  const ways = !isPrem() ? armoLock() : `<div class="gap8"><p class="over">${a ? 'Rifai o cambia' : 'Scoprila'}</p>
-    <div class="card gap8"><div class="row" style="gap:14px"><span class="ag" style="background:var(--clay)">${ic('cam')}</span><span class="gr"><b>Con un selfie</b> <span class="ptag">Premium</span><span class="muted sm" style="display:block">Luce naturale, senza trucco, capelli visibili. La foto non viene salvata.</span></span></div>
-    <label class="drop" style="aspect-ratio:16/9">${AR.photo ? `<img src="${AR.photo}" alt="">` : `${ic('cam')}<b>Scegli un selfie</b>`}<input type="file" accept="image/*" data-file="armo"></label>
-    ${aiOn() ? `<button class="btn ai full" data-act="armoAI" ${AR.photo && !AR.busy ? '' : 'disabled'}>${AR.busy ? '<i class="spin"></i>Analizzo…' : ic('spark') + 'Analizza la mia armocromia'}</button>` : `<p class="note">L'AI non è disponibile qui: se conosci già la tua stagione puoi sceglierla qui sotto.</p>`}</div>
-    <details class="card"><summary style="cursor:pointer;font-weight:600">Conosco già la mia stagione <span class="ptag">Premium</span></summary><div class="gap8" style="margin-top:12px">${ARMO_SEASONS.map(s => `<p class="over">${s}</p><div class="chips wrap">${ARMO_IDS.filter(k => ARMO[k].s === s).map(k => `<button class="chip ${a && a.id === k ? 'on' : ''}" data-act="armoSet" data-v="${k}">${esc(ARMO[k].l)}</button>`).join('')}</div>`).join('')}</div></details></div>`;
-  if (!a) return `<div class="stack">${backBtn('oggi')}
-  <div class="ahero intro"><div class="aq">${ARMO_SEASONS.map(se => { const ids = ARMO_IDS.filter(k => ARMO[k].s === se); return `<div style="background:linear-gradient(135deg,${ids.map(k => ARMO[k].pal[0][1]).join(',')})"><b>${se}</b></div>`; }).join('')}</div>
-    <div class="aglass"><p class="over">I colori giusti per te</p><h1>Armocromia</h1><p class="sm" style="margin:6px 0 0">Scopri la tua stagione tra le 12 dell’armocromia. L’app la userà per consigliarti i colori che ti valorizzano vicino al viso, negli abbinamenti e nei capi da comprare.</p></div></div>${ways}</div>`;
+  const ways = !isPrem() ? armoLock() : armoWays(a);
+  if (!a) return `<div class="stack">${backBtn('oggi')}${armoIntro()}${isPrem() ? armoSteps() + ways : ways + armoSeasonsTeaser()}</div>`;
   const src = {quiz: 'dal test', foto: 'dall’analisi della foto', manuale: 'scelta da te'}[a.src] || '';
   const cicon = {Calda: 'sun', Fredda: 'snow', Chiara: 'sun', Media: 'drop', Profonda: 'drop', Brillante: 'spark', Polverosa: 'cloud', Morbida: 'cloud', Intensa: 'spark', Neutra: 'drop', Scura: 'drop', Luminosa: 'sun', Brillantissima: 'spark'};
   return `<div class="stack">${backBtn('oggi')}
   <div class="ahero" style="background:linear-gradient(135deg,${a.pal.slice(0, 5).map(x => x[1]).join(',')})">
     <div class="aglass"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start;gap:10px"><div><p class="over">La tua armocromia${src ? ' · ' + src : ''}</p><h1>${esc(a.l)}</h1></div>${armoWheel(a.id, 76)}</div>
       <p class="sm" style="margin:2px 0 0">${esc(a.d)}</p>
-      <div class="atraits">${a.c.map(x => `<span>${ic(cicon[x] || 'drop')}${esc(x)}</span>`).join('')}<span class="ptag" style="margin:0">Premium</span></div></div></div>
+      <div class="atraits">${a.c.map(x => `<span>${ic(cicon[x] || 'drop')}${esc(x)}</span>`).join('')}</div></div></div>
   ${AR.why && a.src === 'foto' ? `<p class="note">${esc(AR.why)}</p>` : ''}
   <div class="card gap16"><div><p class="over">La tua palette</p><h3>I colori che ti illuminano</h3></div>
     <div class="achips">${a.pal.map(([n, h]) => `<div><span style="--c:${h}"></span><small>${esc(n)}</small></div>`).join('')}</div>
@@ -1313,15 +1307,34 @@ function vArmo() {
     ${good.length ? `<p class="over">Ti valorizzano</p><div class="grid c4">${good.slice(0, 12).map(i => tileItem(i)).join('')}</div>` : ''}
     ${bad.length ? `<p class="over">Meglio lontano dal viso</p><div class="grid c4">${bad.slice(0, 12).map(i => tileItem(i)).join('')}</div><p class="muted xs" style="margin:0">Se li indossi, aggiungi vicino al viso una sciarpa, un colletto o un gioiello nei tuoi colori.</p>` : ''}
     <div class="ck" style="border:0;border-top:1px solid var(--line);border-radius:0;cursor:default;padding:14px 0 0"><span class="gr"><b>Usala negli abbinamenti</b><span class="muted sm" style="display:block">Dress me e Stylist AI preferiscono i tuoi colori vicino al viso</span></span><button class="chip ${a.on ? 'on' : ''}" data-act="armoToggle">${a.on ? 'Attiva' : 'Spenta'}</button></div></div>
-  ${ways}
+  <details class="card aredo"><summary><span class="ag sm" style="background:linear-gradient(135deg,${a.pal[0][1]},${a.pal[2][1]})">${ic('refresh')}</span><span class="gr"><b>Rifai o cambia stagione</b><span class="muted xs" style="display:block">Con un nuovo selfie o scegliendola tu</span></span>${ic('right')}</summary><div class="gap16" style="margin-top:14px">${ways}</div></details>
   <p class="muted xs">L’armocromia è un’indicazione di stile, non una regola: se un colore ti piace e ti fa sentire bene, indossalo.</p></div>`;
+}
+/* armocromia: intro, passi, scelta e lucchetto */
+const armoDots = (k, n = 5) => `<span class="adots">${ARMO[k].pal.slice(0, n).map(([, h]) => `<i style="background:${h}"></i>`).join('')}</span>`;
+const armoIntro = () => `<div class="aintro"><div class="aiwheel">${armoWheel('', 132)}</div>
+  <p class="over">I colori giusti per te</p><h1>Armocromia</h1><p class="sm">Scopri la tua stagione tra le 12 dell’armocromia: l’app la userà per consigliarti i colori che ti valorizzano vicino al viso, negli abbinamenti e nei capi da comprare.</p>
+  <div class="aipills"><span>${ic('drop')}12 stagioni</span><span>${ic('cam')}Un selfie</span><span>${ic('eyeoff')}Foto non salvata</span></div></div>`;
+const armoSteps = () => `<div class="asteps">${[['cam', 'Scatta', 'un selfie con luce naturale'], ['spark', 'L’AI analizza', 'pelle, occhi e capelli'], ['drop', 'Ecco i tuoi colori', 'palette, consigli e tema']].map(([i, t, d], k) => `<div><span class="asn">${k + 1}</span><span class="asi">${ic(i)}</span><b>${t}</b><span class="xs muted">${d}</span></div>`).join('')}</div>`;
+const armoSeasonsTeaser = () => `<div class="gap8"><p class="over">Le 4 stagioni</p><div class="aseas">${ARMO_SEASONS.map(se => { const ids = ARMO_IDS.filter(k => ARMO[k].s === se), cols = ids.flatMap(k => ARMO[k].pal.slice(0, 2).map(x => x[1]));
+  return `<div class="asea"><span class="aseabar" style="background:linear-gradient(120deg,${cols.join(',')})"></span><b>${se}</b><span class="xs muted">${ids.map(k => esc(ARMO[k].l.replace(se + ' ', ''))).join(' · ')}</span></div>`; }).join('')}</div></div>`;
+function armoWays(a) {
+  const tips = [['sun', 'Luce naturale'], ['eyeoff', 'Senza trucco'], ['user', 'Capelli visibili']];
+  return `<div class="gap8"><p class="over">${a ? 'Con un nuovo selfie' : 'Scoprila'}</p>
+  <div class="card gap16 aself"><div class="row" style="gap:14px;flex-wrap:nowrap"><span class="ag" style="background:linear-gradient(135deg,#F2A27A,#E58FA8 55%,#8FB0D6)">${ic('cam')}</span><span class="gr"><b>Con un selfie</b><span class="muted sm" style="display:block">La foto serve solo per l’analisi e non viene salvata.</span></span></div>
+    <div class="atips2">${tips.map(([i, t]) => `<span>${ic(i)}${t}</span>`).join('')}</div>
+    <label class="drop adrop ${AR.photo ? 'has' : ''}">${AR.photo ? `<img src="${AR.photo}" alt="Il tuo selfie">` : `<span class="adface">${ic('user')}</span><b>Scegli un selfie</b><span class="xs muted">Viso dritto, sfondo chiaro</span>`}<input type="file" accept="image/*" data-file="armo"></label>
+    ${aiOn() ? `<button class="btn ai full" data-act="armoAI" ${AR.photo && !AR.busy ? '' : 'disabled'}>${AR.busy ? '<i class="spin"></i>Analizzo…' : ic('spark') + 'Analizza la mia armocromia'}</button>` : `<p class="note">L'AI non è disponibile qui: se conosci già la tua stagione puoi sceglierla qui sotto.</p>`}</div>
+  <div class="card gap16"><div class="row" style="gap:14px;flex-wrap:nowrap"><span class="ag" style="background:linear-gradient(135deg,#A9B89A,#C49A6C)">${ic('check')}</span><span class="gr"><b>Conosco già la mia stagione</b><span class="muted sm" style="display:block">Sceglila tra le 12: la palette si aggiorna subito.</span></span></div>
+    ${ARMO_SEASONS.map(se => `<div class="gap8"><p class="over" style="margin:0">${se}</p><div class="apick">${ARMO_IDS.filter(k => ARMO[k].s === se).map(k => `<button class="${a && a.id === k ? 'on' : ''}" data-act="armoSet" data-v="${k}" aria-pressed="${!!(a && a.id === k)}">${armoDots(k, 4)}<b>${esc(ARMO[k].l.replace(se + ' ', ''))}</b></button>`).join('')}</div></div>`).join('')}</div></div>`;
 }
 /* ruota delle 12 stagioni, con la tua evidenziata */
 function armoWheel(id, size) {
   const c = 50, r1 = 46, r0 = 24, n = ARMO_IDS.length, pt = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)];
   const seg = ARMO_IDS.map((k, i) => { const a0 = i / n * Math.PI * 2 + .02, a1 = (i + 1) / n * Math.PI * 2 - .02, me = k === id, R = me ? r1 + 3 : r1;
     const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0);
-    return `<path d="M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z" fill="${ARMO[k].pal[0][1]}" ${me ? 'stroke="#fff" stroke-width="2.5"' : 'opacity=".55"'}/>`; }).join('');
+    return `<path d="M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z" fill="${ARMO[k].pal[0][1]}" ${me ? 'stroke="#fff" stroke-width="2.5"' : id ? 'opacity=".55"' : ''}/>`; }).join('');
+  if (!id) return `<svg class="awheel" viewBox="-4 -4 108 108" width="${size}" height="${size}" aria-hidden="true">${seg}<circle cx="50" cy="50" r="20" fill="rgba(255,255,255,.9)"/><text x="50" y="55" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1714">12</text></svg>`;
   return `<svg class="awheel" viewBox="-4 -4 108 108" width="${size}" height="${size}" aria-label="La tua stagione tra le 12">${seg}<circle cx="50" cy="50" r="20" fill="rgba(255,255,255,.85)"/><text x="50" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#1A1714">${esc(ARMO[id].s.slice(0, 3).toUpperCase())}</text></svg>`;
 }
 function neuHex(n) { const t = String(n).toLowerCase(), C = COLORS.find(x => x[0] === t) || COLORS.filter(x => t.includes(x[0])).sort((p, q) => q[0].length - p[0].length)[0];
@@ -2854,7 +2867,12 @@ function vPremium() {
   <div class="gap8"><p class="over">Gratis e Premium</p><div class="card prcmp"><div class="prrow prh"><span></span><b>Gratis</b><b>Premium</b></div>${PFEAT.map(([l, f, p]) => `<div class="prrow"><span class="sm">${l}</span>${cell(f)}${cell(p)}</div>`).join('')}</div>
   <p class="muted xs" style="margin:0">Aggiungere capi, trucchi e outfit resta sempre gratis.</p></div></div>`;
 }
-const armoLock = () => { const sv = armoSaved(); return `<div class="card prlock gap8"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="pgi">${ic('lock')}</span><span class="gr"><b>L’armocromia è nel Premium</b><span class="muted sm" style="display:block">${sv ? `La tua stagione, ${esc(sv.l)}, è salvata: la ritrovi con il Premium.` : 'Selfie, stagione, palette, consigli e il tema dell’app con i tuoi colori.'}</span></span></div><button class="btn pri full" data-act="go" data-to="premium">${ic('spark')}Scopri il Premium</button></div>`; };
+const armoLock = () => { const sv = armoSaved(), cols = sv ? sv.pal.map(x => x[1]) : ['#E8735A', '#F2B33D', '#7FA36B', '#3E7CB1', '#8E5BA8', '#D9A6B3', '#C49A6C', '#2F4858'];
+  return `<div class="alock"><div class="alprev" aria-hidden="true">${cols.slice(0, 8).map((h, k) => `<i style="background:${h};--k:${k}"></i>`).join('')}<span class="albadge">${ic('lock')}</span></div>
+  <div class="gap8" style="text-align:center"><p class="over" style="margin:0">Nel Premium</p><h2 style="margin:0">${sv ? `La tua stagione è ${esc(sv.l)}` : 'Scopri i colori che ti valorizzano'}</h2>
+  <p class="muted sm" style="margin:0">${sv ? 'L’hai già scoperta: torna visibile, con palette e consigli, appena attivi il Premium.' : 'Un selfie, e l’app ti dice la tua stagione e come usarla ogni giorno.'}</p></div>
+  <div class="alist">${[['drop', 'La tua stagione e la palette di 12 colori'], ['x', 'I colori da tenere lontano dal viso'], ['star', 'Consigli pratici e capi del tuo armadio nei tuoi colori'], ['spark', 'Il tema dell’app con i tuoi colori']].map(([i, t]) => `<div><span>${ic(i)}</span>${t}</div>`).join('')}</div>
+  <button class="btn pri full prgo" data-act="go" data-to="premium">${ic('spark')}Scopri il Premium</button></div>`; };
 const premItems = () => [['premium', 'ai', isPrem() ? 'Il tuo Premium' : 'Passa a Premium', isPrem() ? 'Piano, rinnovo e disdetta' : 'Armocromia, Stylist AI senza attese e altro', '#8B5CF6'], ...(PREM && PREM.admin ? [['incassi', 'coin', 'Incassi', 'Abbonati, entrate e costi · solo per i soci', '#3FB37A']] : [])];
 
 /* pannello degli incassi: solo per le email dei soci (ADMIN_EMAILS sul server) */

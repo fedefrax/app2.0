@@ -45,7 +45,7 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `APP_URL` | Indirizzo pubblico dell'app, per i link nelle email |
 | `AI_DAILY_LIMIT` | Richieste AI per utente al giorno (predefinito 20) |
 | `AI_DAILY_LIMIT_PREMIUM` | Richieste AI al giorno con il Premium, solo contro gli abusi (predefinito 60) |
-| `STYLIST_FREE_DAILY` | Creazioni dello Stylist AI al giorno senza Premium (predefinito 1) |
+| `STYLIST_FREE_MONTHLY` | Creazioni dello Stylist AI al mese senza Premium (predefinito 5) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Pagamenti del Premium con Stripe |
 | `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR` | Id dei due prezzi creati in Stripe (`price_…`) |
 | `STRIPE_TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
@@ -65,7 +65,7 @@ Il meteo usa Open-Meteo (gratuito, senza chiave).
 4. Attiva il **portale clienti** di Stripe (Impostazioni > Fatturazione > Portale clienti): da lì gli utenti cambiano carta o disdicono.
 5. Metti le vostre email in `ADMIN_EMAILS` per vedere Tu > Incassi.
 
-Come funziona: l'app apre la pagina di pagamento di Stripe; al ritorno il server verifica il pagamento e attiva il Premium; il webhook tiene aggiornato lo stato (rinnovi, disdette, pagamenti non riusciti). Lo stato è nel documento protetto `sys_sub`, che l'app non può scrivere. Il server blocca davvero armocromia, consulente e consigli AI senza Premium, conta le creazioni gratuite dello Stylist e, se un utente elimina l'account, chiude subito il suo abbonamento.
+Come funziona: l'app apre la pagina di pagamento di Stripe; al ritorno il server verifica il pagamento e attiva il Premium; il webhook tiene aggiornato lo stato (rinnovi, disdette, pagamenti non riusciti). Lo stato è nel documento protetto `sys_sub`, che l'app non può scrivere. Il server blocca davvero armocromia, consulente e consigli AI senza Premium, conta le creazioni gratuite dello Stylist (5 al mese) e, se un utente elimina l'account, chiude subito il suo abbonamento.
 
 In locale, per provare il webhook: `stripe listen --forward-to localhost:5000/api/stripe/webhook` (Stripe CLI).
 

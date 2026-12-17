@@ -21,9 +21,9 @@ const AI_DAILY_LIMIT = Math.max(1, parseInt(process.env.AI_DAILY_LIMIT || "20", 
 const AI_DAILY_LIMIT_PREMIUM = Math.max(AI_DAILY_LIMIT, parseInt(process.env.AI_DAILY_LIMIT_PREMIUM || "60", 10) || 60);
 const aiDaily = createRateLimiter(AI_DAILY_LIMIT, 24 * 60 * 60 * 1000);
 const aiDailyPrem = createRateLimiter(AI_DAILY_LIMIT_PREMIUM, 24 * 60 * 60 * 1000);
-// Stylist AI senza Premium: STYLIST_FREE_DAILY creazioni al giorno (predefinito 1), contate dal server.
-const STYLIST_FREE_DAILY = Math.max(0, parseInt(process.env.STYLIST_FREE_DAILY || "1", 10) || 0);
-const STYLIST_KEY = "sys_stylist"; // documento protetto: { day, n }
+// Stylist AI senza Premium: STYLIST_FREE_MONTHLY creazioni al mese (predefinito 5), contate dal server.
+const STYLIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.STYLIST_FREE_MONTHLY || "5", 10) || 0);
+const STYLIST_KEY = "sys_stylist"; // documento protetto: { month, n }
 const aiBurst = createRateLimiter(5, 60 * 1000);
 // L'assistente ha limiti suoi, così le domande non consumano le richieste dello stylist.
 const ASSIST_DAILY_LIMIT = 30;
@@ -53,12 +53,12 @@ async function aiLimit(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Stylist AI: senza Premium poche creazioni al giorno, contate e salvate dal server. */
+/** Stylist AI: senza Premium poche creazioni al mese, contate e salvate dal server. */
 async function stylistQuota(userId: string) {
-  const day = dayOf(Date.now());
-  const d = (await storage.getDocs(userId)).find((x) => x.key === STYLIST_KEY)?.value as { day: string; n: number } | undefined;
-  const used = d?.day === day ? d.n : 0;
-  return { day, used, left: Math.max(0, STYLIST_FREE_DAILY - used), limit: STYLIST_FREE_DAILY };
+  const month = dayOf(Date.now()).slice(0, 7);
+  const d = (await storage.getDocs(userId)).find((x) => x.key === STYLIST_KEY)?.value as { month?: string; n: number } | undefined;
+  const used = d?.month === month ? d.n : 0;
+  return { month, used, left: Math.max(0, STYLIST_FREE_MONTHLY - used), limit: STYLIST_FREE_MONTHLY };
 }
 
 function aiError(res: Response, error: unknown) {
@@ -384,7 +384,7 @@ pao: i mesi scritti sul simbolo del barattolo aperto (es. 12M = 12) solo se legg
     const prem = (await premiumOf(userId)).premium;
     const quota = prem ? null : await stylistQuota(userId);
     if (quota && !quota.left) {
-      return res.status(403).json({ error: `Senza Premium lo Stylist AI crea ${quota.limit === 1 ? "un outfit" : quota.limit + " outfit"} al giorno. Domani ne hai di nuovo, oppure prova Dress me.`, premium: true, quota });
+      return res.status(403).json({ error: `Senza Premium lo Stylist AI crea ${quota.limit === 1 ? "un outfit" : quota.limit + " outfit"} al mese: le hai usate tutte. Dal primo del mese ne hai di nuove, oppure prova Dress me.`, premium: true, quota });
     }
     const { items, profile: saved, map } = await userData(userId);
     // Armocromia e trucchi dallo Stylist sono Premium: senza, non entrano nella richiesta
@@ -425,7 +425,7 @@ JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3
         return true;
       }).slice(0, 7);
       if (!chosen.length) return res.status(502).json({ error: "L'AI non ha proposto un outfit valido. Riprova." });
-      if (quota) await storage.putDoc(userId, STYLIST_KEY, { day: quota.day, n: quota.used + 1 });
+      if (quota) await storage.putDoc(userId, STYLIST_KEY, { month: quota.month, n: quota.used + 1 });
       res.json({ ...(quota ? { left: quota.left - 1 } : {}), name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
     } catch (error) {
       aiError(res, error);

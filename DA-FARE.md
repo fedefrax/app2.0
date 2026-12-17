@@ -9,7 +9,7 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 **Fatto:**
 - Prezzi: 4,99 € al mese o 34,99 € all'anno (IVA inclusa), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti": a ogni abbonato restano circa 2,87 € al mese; servono circa 534 utenti attivi (con il 4% di paganti) per coprire circa 53 € di costi fissi.
 - Server (`server/billing.ts`): pagamento con Stripe Checkout, conferma al ritorno, webhook, portale per cambiare carta o disdire, stato nel documento protetto `sys_sub`. Il Premium vale anche durante il giorno in regalo del livello 4 e per le email in `PREMIUM_EMAILS`.
-- Blocchi veri sul server: armocromia, consulente e consigli AI solo Premium; Stylist AI senza Premium 1 creazione al giorno (`STYLIST_FREE_DAILY`), senza armocromia e trucchi; limite AI giornaliero 20 gratis / 60 Premium.
+- Blocchi veri sul server: armocromia, consulente e consigli AI solo Premium; Stylist AI senza Premium 5 creazioni al mese (`STYLIST_FREE_MONTHLY`, deciso il 17 dicembre), senza armocromia e trucchi; limite AI giornaliero 20 gratis / 60 Premium.
 - App: pagina Premium (piani, confronto Gratis/Premium, stato e disdetta), lucchetto sull'armocromia (la stagione salvata resta e torna con il Premium), tema "La mia armocromia", icone Vetro e Pixel e consulente portano alla pagina Premium; le etichette Premium sono cliccabili.
 - Eliminando l'account si chiude subito l'abbonamento.
 - Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni Stripe, costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
@@ -25,7 +25,7 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 
 **Da fare (resta valido):**
 - [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (consenso all'inizio immediato nel checkout), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
-- [ ] Pubblicità e video premio per lo Stylist gratuito (oggi solo 1 creazione al giorno)
+- [ ] Pubblicità e video premio per lo Stylist gratuito (oggi 5 creazioni al mese)
 - [ ] Beauty automatico in valigia: ancora senza lucchetto
 - [ ] Limite di capi (es. 100) e statistiche avanzate nel Premium: da decidere
 
@@ -40,7 +40,7 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 - **Icone Vetro e Pixel** (per tutti restano le Morbide)
 - **Tema della mia armocromia**: l'app si colora con la palette della stagione dell'utente
 - **Stylist AI** (deciso il 16 dicembre 2026, da costruire insieme a pagamenti e pubblicità):
-  - gratis: 1 creazione al giorno, poi 2 in più per ogni video pubblicitario visto fino in fondo, massimo 2 video al giorno (quindi al massimo 5 creazioni al giorno)
+  - gratis (sostituito il 17 dicembre 2026 da 5 creazioni al mese, senza video): 1 creazione al giorno, poi 2 in più per ogni video pubblicitario visto fino in fondo, massimo 2 video al giorno (quindi al massimo 5 creazioni al giorno)
   - il video parte solo se lo sceglie l'utente; se il video non è disponibile o viene interrotto, le 2 creazioni non si sbloccano
   - finite le creazioni, proporre Dress me (gratis, senza AI); dopo il secondo video, invito al Premium
   - Premium: senza video e senza pubblicità, con un limite giornaliero alto contro gli abusi; trucco e armocromia solo qui

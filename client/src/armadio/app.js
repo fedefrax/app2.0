@@ -1768,7 +1768,8 @@ async function stylistAsk() {
     const r = await api('POST', '/api/ai/stylist', {occ: SG.occ, style: SG.style || undefined, season: SG.sea || undefined, weather: {temp: Number(w.temp) || 0, cond: String(w.cond || ''), city: w.city || undefined, rain: w.rain || undefined},
       when: SG.date && SG.date !== today() ? fmtDay(SG.date) : undefined, note: SG.note || undefined, exclude: SG.ids || undefined});
     Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
-    if (r.left === 0) setTimeout(() => toast('Era la creazione di oggi: domani ne hai un’altra. Con il Premium sono senza attese.'), 600);
+    if (r.left === 0) setTimeout(() => toast('Era l’ultima creazione gratuita del mese: dal primo ne hai di nuove. Con il Premium sono senza attese.'), 600);
+    else if (r.left > 0 && r.left <= 2) setTimeout(() => toast(r.left === 1 ? 'Ti resta 1 creazione gratuita questo mese' : 'Ti restano 2 creazioni gratuite questo mese'), 600);
   } catch (e) { aiErr(e); }
   SG.busy = false; reSheet();
 }
@@ -2842,7 +2843,7 @@ const fmtD = t => new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '1 al giorno', 'Senza attese'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Senza attese'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {

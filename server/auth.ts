@@ -7,7 +7,6 @@ import { promisify } from "util";
 import { z } from "zod";
 import { storage } from "./storage";
 import { hasDatabase, pool } from "./db";
-import { cancelSubscriptionOf } from "./billing";
 import { sendEmail, passwordResetEmail, isEmailConfigured } from "./services/email";
 import { deleteUploadedFile } from "./uploads";
 
@@ -454,13 +453,7 @@ export function setupAuth(app: Express) {
       if (!user || typeof password !== "string" || !(await verifyPassword(password, user.password))) {
         return res.status(401).json({ error: "Password non corretta." });
       }
-      // Prima si chiude l'abbonamento, così non viene più addebitato
-      try {
-        await cancelSubscriptionOf(userId);
-      } catch (error) {
-        console.error("[Auth] Abbonamento non chiuso:", error);
-        return res.status(502).json({ error: "Non riesco a chiudere il tuo abbonamento Premium: riprova tra poco, o disdicilo prima dalla pagina Premium." });
-      }
+      // Gli abbonamenti degli store si disdicono dalle impostazioni di Apple o Google: il server non può chiuderli
       // Prima le foto sul disco, poi i dati nel database
       const items = await storage.getItemsByUser(userId);
       await Promise.all(items.map((item) => deleteUploadedFile(item.imagePath)));

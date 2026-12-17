@@ -49,28 +49,24 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `STYLIST_PREMIUM_DAILY` | Creazioni dello Stylist AI al giorno con il Premium (predefinito 20) |
 | `AI_FREE_MONTHLY` | Richieste AI al mese senza Premium (predefinito 300, oltre alle 20 al giorno) |
 | `ASSIST_FREE_MONTHLY` | Domande a Filo al mese senza Premium (predefinito 100, oltre alle 30 al giorno per tutti) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Pagamenti del Premium con Stripe |
-| `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR` | Id dei due prezzi creati in Stripe (`price_…`) |
-| `STRIPE_TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
+| `PRICE_MONTH_EUR`, `PRICE_YEAR_EUR` | Prezzi mostrati nella pagina Premium (predefiniti 6,99 € e 49,99 €) |
+| `TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
 | `ADMIN_EMAILS` | Email dei soci che vedono il pannello Incassi, separate da virgola |
 | `PREMIUM_EMAILS` | Email con Premium gratuito (prove, collaboratori) |
-| `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 2) |
+| `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `STORE_FEE_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 0,15, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |
 
 Il meteo usa le previsioni del MET Norway (istituto meteorologico norvegese: gratuite anche per uso commerciale, licenza CC BY 4.0, fonte citata nella scheda Meteo dell'app). La ricerca della città usa un elenco locale di circa 139.000 città con i nomi in italiano (dati GeoNames, CC BY 4.0) in `server/data/cities-it.tsv.gz`, senza servizi esterni; si rigenera con `node scripts/build-cities.mjs`. Facoltativo: `WEATHER_CONTACT` (email o sito da mettere nello User-Agent, come chiede il MET; altrimenti si usa `APP_URL`).
 
-## Premium e pagamenti (Stripe)
+## Premium e pagamenti
 
-1. Su Stripe (prima in **modalità test**) crea un prodotto "Armadio Premium" con due prezzi ricorrenti, IVA inclusa: 6,99 € al mese e 49,99 € all'anno. Copia i due id `price_…` in `STRIPE_PRICE_MONTH` e `STRIPE_PRICE_YEAR`.
-2. Copia la chiave segreta in `STRIPE_SECRET_KEY` (solo nel file `.env`, mai nel codice).
-3. In Stripe > Sviluppatori > Webhook aggiungi l'indirizzo `https://tuodominio.it/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`. Copia il segreto `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
-4. Attiva il **portale clienti** di Stripe (Impostazioni > Fatturazione > Portale clienti): da lì gli utenti cambiano carta o disdicono.
-5. Metti le vostre email in `ADMIN_EMAILS` per vedere Tu > Incassi.
+L'app sarà solo su App Store e Google Play: il Premium (6,99 € al mese o 49,99 € all'anno, IVA inclusa) si comprerà dentro l'app con il sistema di pagamento di Apple e Google, collegato tramite RevenueCat (da fare: vedi `DA-FARE.md`). Finché non è collegato, il pulsante di acquisto non è attivo e il Premium vale solo con il giorno in regalo del livello 4 o per le email in `PREMIUM_EMAILS`.
 
-Come funziona: l'app apre la pagina di pagamento di Stripe; al ritorno il server verifica il pagamento e attiva il Premium; il webhook tiene aggiornato lo stato (rinnovi, disdette, pagamenti non riusciti). Lo stato è nel documento protetto `sys_sub`, che l'app non può scrivere. Il server blocca davvero armocromia, consulente e consigli AI senza Premium, conta le creazioni gratuite dello Stylist (5 al mese) e, se un utente elimina l'account, chiude subito il suo abbonamento.
-
-In locale, per provare il webhook: `stripe listen --forward-to localhost:5000/api/stripe/webhook` (Stripe CLI).
+- Lo stato dell'abbonamento è nel documento protetto `sys_sub`, che l'app non può scrivere: lo aggiornerà il collegamento con gli store.
+- Il server blocca davvero armocromia, consulente e consigli AI senza Premium e conta le creazioni gratuite dello Stylist (5 al mese).
+- Gli abbonamenti si gestiscono e si disdicono dalle impostazioni dell'account Apple o Google ("Gestisci o disdici" apre quella pagina). Eliminare l'account nell'app non disdice l'abbonamento dello store.
+- Metti le vostre email in `ADMIN_EMAILS` per vedere Tu > Incassi.
 
 ## Comandi
 

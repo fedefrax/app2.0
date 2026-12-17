@@ -2824,15 +2824,12 @@ const ftOk = () => !!(S.profile && S.profile.freeTheme && THEMES.some(t => t[0] 
 const thTag = k => k === 'argilla' ? '' : k === 'oro' ? (hasLv(5) ? '<span class="ttag ok">Premio</span>' : '<span class="ttag">Livello 5</span>') : S.profile && S.profile.freeTheme === k ? '<span class="ttag ok">Tuo</span>' : '<span class="ptag">Premium</span>';
 let PREM = null;
 async function premSync() { try { PREM = await api('GET', '/api/premium'); } catch {} if (typeof applyAccent === 'function') applyAccent(); }
-async function premBuy(plan) { const r = await api('POST', '/api/premium/checkout', {plan}); location.href = r.url; await new Promise(() => {}); }
-async function premManage() { const r = await api('POST', '/api/premium/portal'); location.href = r.url; await new Promise(() => {}); }
-/* ritorno dalla pagina di pagamento di Stripe */
-async function premReturn() {
-  const q = new URLSearchParams(location.search), st = q.get('premium'); if (!st) return;
-  history.replaceState(null, '', location.pathname + '#premium');
-  if (st === 'ok' && q.get('session_id')) { try { await api('POST', '/api/premium/confirm', {sessionId: q.get('session_id')}); } catch (e) { toast(e.message || 'Pagamento ricevuto: il Premium si attiva tra poco'); } await premSync(); if (isPrem()) setTimeout(() => toast('Il Premium è attivo: buon divertimento!'), 300); }
-  else if (st === 'annullato') setTimeout(() => toast('Pagamento annullato: non ti è stato addebitato nulla'), 300);
-  else await premSync();
+/* acquisto e gestione: arriveranno con RevenueCat nell'app degli store (vedi DA-FARE) */
+async function premBuy() { throw new Error('L’acquisto del Premium arriverà con l’app su App Store e Google Play'); }
+async function premManage() {
+  /* gli abbonamenti degli store si gestiscono e si disdicono dalle impostazioni di Apple o Google */
+  const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  window.open(ios ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions', '_blank', 'noopener');
 }
 const incLoad = m => api('GET', '/api/admin/incassi' + (m ? '?month=' + m : ''));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.profile) premSync().then(() => render()); });
@@ -2857,12 +2854,12 @@ function vPremium() {
       `<button class="btn full" data-act="prManage">${ic('edit')}Gestisci o disdici</button>`)
     : src === 'regalo' ? stat('Giorno di Premium in regalo', `Il premio del livello 4 scade tra ${giftLeftTxt()}. Se ti piace, puoi continuare qui sotto.`)
     : src === 'omaggio' ? stat('Premium in omaggio', 'Hai tutte le funzioni Premium, senza pagamenti.')
-    : src === 'demo' ? stat('Premium di prova attivo', 'Nell’anteprima puoi provare tutte le funzioni Premium. Nell’app vera qui si paga con Stripe.', '<button class="btn full" data-act="prManage">Disattiva il Premium di prova</button>') : '';
+    : src === 'demo' ? stat('Premium di prova attivo', 'Nell’anteprima puoi provare tutte le funzioni Premium. Nell’app vera si paga con l’App Store o Google Play.', '<button class="btn full" data-act="prManage">Disattiva il Premium di prova</button>') : '';
   const trial = P.trialDays && !P.hadTrial ? P.trialDays : 0, buyOk = !on || src === 'regalo';
   const buy = !buyOk ? '' : `<div class="gap8"><p class="over">Scegli il piano</p><div class="prplans">${[['year', 'Annuale', eurF(pr.year), 'all’anno', `${eurF(pr.year / 12)} al mese · risparmi il ${save}%`], ['month', 'Mensile', eurF(pr.month), 'al mese', 'Disdici quando vuoi']].map(([k, l, p, per, d]) => `<button class="prplan ${PRV.plan === k ? 'on' : ''}" data-act="prPlan" data-v="${k}" aria-pressed="${PRV.plan === k}">${k === 'year' ? '<span class="prbest">Conviene</span>' : ''}<b>${l}</b><span class="prp">${p}</span><span class="xs prper">${per}</span><span class="xs muted">${d}</span></button>`).join('')}</div>
-    <button class="btn pri full prgo" data-act="prBuy" ${PRV.busy ? 'disabled' : ''}>${PRV.busy ? '<i class="spin"></i>Apro il pagamento…' : ic('spark') + (P.demo ? 'Prova il Premium (anteprima)' : trial ? `Prova ${trial} giorni gratis` : 'Passa a Premium')}</button>
-    <p class="muted xs" style="margin:0;text-align:center">${P.demo ? 'Nell’anteprima non si paga: l’interruttore mostra come cambia l’app. ' : ''}${trial && !P.demo ? `Per ${trial} giorni non paghi nulla, poi ${PRV.plan === 'year' ? eurF(pr.year) + ' all’anno' : eurF(pr.month) + ' al mese'}. ` : ''}Rinnovo automatico, disdici quando vuoi da questa pagina: il Premium resta fino alla fine del periodo pagato. Prezzi IVA inclusa. Pagamento sicuro con Stripe.</p>
-    ${P.payments === false && !P.demo ? '<p class="note">I pagamenti non sono ancora attivi su questo server.</p>' : ''}</div>`;
+    <button class="btn pri full prgo" data-act="prBuy" ${PRV.busy ? 'disabled' : ''}>${PRV.busy ? '<i class="spin"></i>Un momento…' : ic('spark') + (P.demo ? 'Prova il Premium (anteprima)' : trial ? `Prova ${trial} giorni gratis` : 'Passa a Premium')}</button>
+    <p class="muted xs" style="margin:0;text-align:center">${P.demo ? 'Nell’anteprima non si paga: l’interruttore mostra come cambia l’app. ' : ''}${trial && !P.demo ? `Per ${trial} giorni non paghi nulla, poi ${PRV.plan === 'year' ? eurF(pr.year) + ' all’anno' : eurF(pr.month) + ' al mese'}. ` : ''}Rinnovo automatico, disdici quando vuoi dalle impostazioni del tuo account Apple o Google: il Premium resta fino alla fine del periodo pagato. Prezzi IVA inclusa. Pagamento tramite App Store o Google Play.</p>
+    ${P.payments === false && !P.demo ? '<p class="note">L’acquisto del Premium arriverà con l’app su App Store e Google Play.</p>' : ''}</div>`;
   return `<div class="stack">${backBtn('profilo')}
   <div class="prhero"><span class="prglow"></span><span class="prbadge">${ic('spark')}Premium</span><h1>Il tuo armadio, al massimo</h1><p>I colori che ti valorizzano, lo Stylist AI senza attese, il trucco su misura e un’app tutta tua.</p></div>
   ${status}${buy}
@@ -2892,7 +2889,7 @@ function vIncassi() {
   const line = (l, v, cls = '') => `<div class="inrow ${cls}"><span>${l}</span><b>${v}</b></div>`;
   return `<div class="stack">${backBtn('profilo')}${head}
   <div class="chips wrap">${D.series.map(x => `<button class="chip ${x.month === D.month ? 'on' : ''}" data-act="incMonth" data-v="${x.month}">${mLab(x.month)}</button>`).join('')}</div>
-  ${D.payments ? '' : '<p class="note">Stripe non è ancora collegato: aggiungi le chiavi nel file .env del server (vedi README). Fino ad allora qui vedi solo zeri.</p>'}
+  ${D.payments ? '' : '<p class="note">Le vendite di App Store e Google Play non sono ancora collegate (arriveranno con RevenueCat, vedi DA-FARE): fino ad allora qui vedi solo zeri.</p>'}
   <div class="kpis inkpis">
     <div class="kpi"><span class="xs muted">Abbonati attivi</span><b>${s.active}</b><span class="xs muted">${s.trialing ? `+ ${s.trialing} in prova · ` : ''}${s.month} mensili, ${s.year} annuali</span></div>
     <div class="kpi"><span class="xs muted">Incassato a ${mLab(D.month)}</span><b>${eurF(M.gross, 0)}</b><span class="xs muted">IVA inclusa · ${D.recent.length} pagamenti</span></div>
@@ -2903,10 +2900,10 @@ function vIncassi() {
     <div class="inbars" role="img" aria-label="Incassato negli ultimi 6 mesi">${D.series.map(x => `<div class="${x.month === D.month ? 'on' : ''}"><em>${x.gross ? eurF(x.gross, 0) : ''}</em><i style="height:${Math.max(2, Math.round(x.gross / max * 100))}%"></i><span>${mLab(x.month)}</span></div>`).join('')}</div></div>
   <div class="card inlist"><p class="over" style="margin:0 0 6px">Conto di ${mLab(D.month, true)}</p>
     ${line('Incassato (IVA inclusa)', eurF(M.gross))}${M.refunds ? line('Rimborsi', neg(M.refunds)) : ''}${line('IVA da versare', neg(M.vat))}
-    ${line('Commissioni Stripe', M.fees == null ? 'n.d.' : neg(M.fees))}${line(`Costo IA · ${M.aiCalls} richieste`, neg(M.ai))}${line('Costi fissi (server, account, dominio)', neg(M.fixed))}
+    ${line('Commissioni App Store e Google Play (stima)', M.fees == null ? 'n.d.' : neg(M.fees))}${line(`Costo IA · ${M.aiCalls} richieste`, neg(M.ai))}${line('Costi fissi (server, account, dominio)', neg(M.fixed))}
     ${line('Utile', eurF(M.profit), 'tot')}</div>
   <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
-  <p class="muted xs" style="margin:0">Le cifre vengono da Stripe. Le vendite da App Store e Google Play arriveranno quando l’app sarà negli store. IVA, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
+  <p class="muted xs" style="margin:0">Le vendite arriveranno da App Store e Google Play quando l’app sarà negli store. IVA, commissioni degli store, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
 }
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
@@ -2965,7 +2962,7 @@ window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener
 
 /* ---------- avvio ---------- */
 (async () => {
-  try { await load(); await premReturn(); } catch { $('#app').innerHTML = '<p class="muted" style="padding-top:40vh;text-align:center">Non riesco a caricare i tuoi dati. Ricarica la pagina.</p>'; return; }
+  try { await load(); await premSync(); } catch { $('#app').innerHTML = '<p class="muted" style="padding-top:40vh;text-align:center">Non riesco a caricare i tuoi dati. Ricarica la pagina.</p>'; return; }
   render(); refreshWx(); setInterval(() => refreshWx(), 30 * 60e3);
 })();
 

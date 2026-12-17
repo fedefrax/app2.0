@@ -4,7 +4,7 @@ import { z } from "zod";
 import { storage } from "./storage";
 import { recordDoc, verify, dayOf } from "./rewards";
 import { registerImages, extractImages, inlineImages, gcLater } from "./images";
-import { registerBilling, registerStripeWebhook, premiumOf, requirePremium, countAiCall, stripeOn } from "./billing";
+import { registerBilling, premiumOf, requirePremium, countAiCall, paymentsOn } from "./billing";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
@@ -146,8 +146,6 @@ async function giftStatus(userId: string) {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Sessioni e rotte /api/auth/* (registrazione, accesso, uscita, eliminazione account)
   setupAuth(app);
-  // Stripe chiama il webhook senza sessione: va prima del controllo di accesso
-  registerStripeWebhook(app);
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "healthy", timestamp: new Date().toISOString(), version: "2.0.0" });
@@ -171,10 +169,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: stripeOn() });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: paymentsOn() });
   });
 
-  // Premium: stato, pagamento con Stripe, gestione dell'abbonamento, pannello degli incassi
+  // Premium: stato e pannello degli incassi
   registerBilling(app);
 
   // ------------------------------------------------------------ dati dell'app

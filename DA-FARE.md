@@ -36,15 +36,15 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 
 ## 1. Abbonamento Premium
 
-**Stato (17 dicembre 2026):** costruito per l'app web con Stripe, da collegare con le chiavi vere.
+**Stato (17 dicembre 2026):** pagina Premium, blocchi e pannello Incassi pronti; l'acquisto arriverà con l'app negli store (RevenueCat). Stripe tolto del tutto il 17 dicembre 2026.
 
 **Fatto:**
-- Prezzi: 6,99 € al mese o 49,99 € all'anno (IVA inclusa; alzati il 17 dicembre 2026 da 4,99 € e 34,99 € dopo il confronto con i concorrenti), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti" (foglio Prezzi per il confronto): a ogni abbonato restano circa 3,92 € al mese; servono circa 336 utenti attivi (con il 4% di paganti e la pubblicità con ricompensa) per coprire circa 53 € di costi fissi. Su Stripe/store creare i prezzi nuovi. Dopo il lancio provare due prezzi con RevenueCat per 4–6 settimane.
-- Server (`server/billing.ts`): pagamento con Stripe Checkout, conferma al ritorno, webhook, portale per cambiare carta o disdire, stato nel documento protetto `sys_sub`. Il Premium vale anche durante il giorno in regalo del livello 4 e per le email in `PREMIUM_EMAILS`.
+- Prezzi: 6,99 € al mese o 49,99 € all'anno (IVA inclusa; alzati il 17 dicembre 2026 da 4,99 € e 34,99 € dopo il confronto con i concorrenti), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti" (foglio Prezzi per il confronto): a ogni abbonato restano circa 3,92 € al mese; servono circa 336 utenti attivi (con il 4% di paganti e la pubblicità con ricompensa) per coprire circa 53 € di costi fissi. Creare questi prezzi in App Store Connect e Google Play Console. Dopo il lancio provare due prezzi con RevenueCat per 4–6 settimane.
+- Server (`server/billing.ts`): stato del Premium dal documento protetto `sys_sub` (lo scriverà il collegamento con gli store). Il Premium vale anche durante il giorno in regalo del livello 4 e per le email in `PREMIUM_EMAILS`.
 - Blocchi veri sul server: armocromia, consulente e consigli AI solo Premium; Stylist AI senza Premium 5 creazioni al mese (`STYLIST_FREE_MONTHLY`, deciso il 17 dicembre), senza armocromia e trucchi; limite AI giornaliero 20 gratis / 60 Premium.
 - App: pagina Premium (piani, confronto Gratis/Premium, stato e disdetta), lucchetto sull'armocromia (la stagione salvata resta e torna con il Premium), tema "La mia armocromia", icone Vetro e Pixel e consulente portano alla pagina Premium; le etichette Premium sono cliccabili.
-- Eliminando l'account si chiude subito l'abbonamento.
-- Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni Stripe, costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
+- "Gestisci o disdici" apre la pagina degli abbonamenti di Apple o Google. Eliminare l'account non disdice l'abbonamento dello store: scriverlo nella pagina di eliminazione quando arriva RevenueCat.
+- Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni degli store (stima, `STORE_FEE_RATE`), costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
 - Anteprima: nessun pagamento, il Premium si prova con un interruttore.
 
 **Camerino virtuale (manichino con la foto dell'utente): costruito e poi tolto il 17 dicembre 2026, da riprendere più avanti.** Il codice del server è pronto ma spento (`server/tryon.ts`, servizio FASHN `tryon-max`, circa 0,075 $ a prova, 15 prove al mese con il Premium, foto e prove in documenti protetti con consenso). Quando si riprende:
@@ -63,16 +63,16 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 **Costi dell'IA (17 dicembre 2026):** la richiesta dello Stylist è riordinata per la cache di OpenAI (prima regole e formato, poi l'armadio, in fondo la richiesta del giorno): le richieste ravvicinate, come "Cambia", pagano la parte iniziale il 90% in meno.
 - [ ] Con la chiave di OpenAI: provare lo Stylist con il ragionamento breve (`fast`), che accorcia la risposta (la parte più cara) e lo rende più veloce; tenerlo solo se gli outfit restano curati
 
-**Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
+**Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Gli abbonamenti dentro l'app passano da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice di Stripe è stato tolto (decisione del 17 dicembre 2026).
 
 **Da fare quando si riparte:**
 - [ ] Impacchettare l'app per iOS e Android con Capacitor (tiene il codice attuale)
-- [ ] Sostituire Stripe con RevenueCat (plugin ufficiale per Capacitor; gratis fino a 2.500 $ di incassi al mese, poi 1%): acquisto e ripristino nella pagina Premium, webhook di RevenueCat al server che aggiorna `sys_sub`, pannello Incassi con i dati degli store
+- [ ] Collegare RevenueCat (plugin ufficiale per Capacitor; gratis fino a 2.500 $ di incassi al mese, poi 1%): acquisto e ripristino nella pagina Premium, webhook di RevenueCat al server che aggiorna `sys_sub`, pannello Incassi con i dati degli store
 - [ ] Creare gli abbonamenti in App Store Connect e Google Play Console; iscriversi al Small Business Program di Apple
-- [ ] Piano dei conti già aggiornato: 100% dei pagamenti dagli store, margine 2,78 € per abbonato al mese, pareggio a circa 554 utenti attivi
+- [ ] Piano dei conti già aggiornato: 100% dei pagamenti dagli store, margine 3,92 € per abbonato al mese, pareggio a circa 336 utenti attivi
 
 **Da fare (resta valido):**
-- [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (consenso all'inizio immediato nel checkout), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
+- [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (per gli acquisti negli store valgono le regole di Apple e Google), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
 - [ ] Pubblicità e video premio per lo Stylist gratuito (oggi 5 creazioni al mese): vedi il piano al punto 10
 - [ ] Beauty automatico in valigia: ancora senza lucchetto
 - [ ] Limite di capi (es. 100) e statistiche avanzate nel Premium: da decidere
@@ -112,9 +112,7 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 - Pagina "Premium" con confronto Gratis / Premium e prezzi
 - Lucchetti sulle funzioni riservate e contatori per i limiti AI gratuiti
 - Server: campo `premium` sull'utente, controllo dei limiti sulle rotte `/api/ai/*`
-- Pagamenti:
-  - app web: Stripe (Checkout + webhook per attivare/disattivare il Premium)
-  - app su App Store / Google Play: in genere gli abbonamenti digitali devono passare dai loro sistemi di pagamento (commissione)
+- Pagamenti: solo App Store e Google Play (abbonamenti dentro l'app, commissione 15%), tramite RevenueCat
 - Aggiornare termini d'uso e privacy; verificare con un consulente le regole su recesso e contenuti digitali
 
 ## 2. Ricompense degli obiettivi (seconda parte)

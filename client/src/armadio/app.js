@@ -1,10 +1,16 @@
 // @ts-nocheck
 /**
- * Armadio: l'app vera e propria (Oggi, Armadio, Per te, Outfit, Obiettivi, Profilo).
+ * Armadio: l'app vera e propria (Oggi, Armadio, Outfit, Obiettivi, Profilo).
  * È un modulo JavaScript senza framework, montato da ArmadioApp.tsx dopo l'accesso.
  * I dati stanno sul server (/api/docs), l'AI e i negozi passano dalle API del server.
  */
 import "./armadio.css";
+import { videoFrames, photoFrame, cropFrame } from "./frames.js";
+import { checkReady, timeline, readyCalendar, toMin, READY_TICKS, READY_STEPS } from "@shared/ready";
+import { SELL_CONDS, sellPrice, sellTitle, sellText } from '@shared/sell';
+import { ASSIST_ACTS, guideFor, searchGuide } from "@shared/assistant";
+import { AIMS, NEVER, TEMPS, ACCS, neverSubs } from "@shared/taste";
+import { MK_ZONES, MK_TYPES, MK_SHADES, MK_FIN, MK_PAO, MK_LOOKS, MK_TIMES, mkName, mkEnd, mkState, mkOn, suggestMakeup } from "@shared/makeup";
 
 let started = false;
 
@@ -12,7 +18,7 @@ export function startArmadio(root, user) {
   if (started) return;
   started = true;
   root.innerHTML = '<div id="app"><p class="muted" style="padding-top:40vh;text-align:center">Apro il tuo armadio…</p></div>'
-    + '<nav class="nav" id="nav" hidden></nav><div id="layer"></div><div class="toast" id="toast" role="status"></div>';
+    + '<button class="asfab" id="asfab" data-act="assist" hidden></button><nav class="nav" id="nav" hidden></nav><div id="layer"></div><div class="toast" id="toast" role="status"></div>';
   const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "" };
 
 /* ---------- utilità ---------- */
@@ -32,6 +38,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 
 /* ---------- icone ---------- */
 const P = {
+ play:'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5z', send:'M5 12h14M13 6l6 6-6 6',
  home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z', moon:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', lock:'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', hanger:'M12 7a2 2 0 1 1 2-2M12 7v2L3 16.5A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1-2.5L12 9',
  layers:'M12 3 2 8l10 5 10-5zM2 12.5l10 5 10-5M2 17l10 5 10-5', cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', plus:'M12 5v14M5 12h14',
@@ -67,7 +74,7 @@ const HEX = Object.fromEntries(COLORS.map(c => [c[0], c[1]]));
 const NEUTRAL = new Set(COLORS.filter(c => c[2]).map(c => c[0]));
 const OCC = [['casual','Casual'],['lavoro','Lavoro'],['cena','Cena fuori'],['festa','Festa'],['matrimonio','Matrimonio'],['evento','Evento formale'],['sport','Sport e viaggio']];
 const OCCF = {casual:0,sport:-1,lavoro:1.3,cena:1,festa:1,matrimonio:2,evento:2};
-const STYLES = ['Minimal','Classico','Casual','Streetwear','Romantico','Sportivo','Boho','Business'];
+const STYLES = ['Minimal','Classico','Elegante','Casual','Streetwear','Romantico','Sportivo','Boho','Business'];
 const FITS = ['Aderente','Regolare','Oversize'];
 const SEASONS = ['Primavera','Estate','Autunno','Inverno'];
 const seasonNow = (d = new Date()) => { const m = d.getMonth(); return m >= 2 && m <= 4 ? 'Primavera' : m >= 5 && m <= 7 ? 'Estate' : m >= 8 && m <= 10 ? 'Autunno' : 'Inverno'; };
@@ -105,10 +112,10 @@ const shape = (sub, color) => `<svg class="it" viewBox="0 0 100 100" aria-hidden
 const pic = it => it.photo ? `<img src="${esc(it.photo)}" alt="">` : shape(it.sub, it.color);
 
 /* ---------- archivio: documenti dell'utente sul server ---------- */
-const S = {items:[], outfits:[], plans:{}, wish:[], trips:[], goals:[], recs:null, profile:null};
-const KIND = {items:'i', outfits:'o', wish:'w', trips:'t', goals:'g'};
+const S = {items:[], outfits:[], plans:{}, wish:[], trips:[], goals:[], makeup:[], recs:null, profile:null};
+const KIND = {items:'i', outfits:'o', wish:'w', trips:'t', goals:'g', makeup:'b'};
 let mode = 'db';
-let CONFIG = {ai: false, shop: false, weather: true};
+let CONFIG = {ai: false, shop: false, weather: true, account: true};
 async function api(method, url, body) {
   const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json'} : {}, body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401) { location.reload(); throw new Error('Sessione scaduta'); }
@@ -148,6 +155,7 @@ let dict = SR ? {} : null, dictRec = null, dictTarget = null;
 
 /* ---------- logica: abbinamenti, statistiche ---------- */
 const itemById = id => S.items.find(i => i.id === id);
+const onSale = i => !!(i.sale && i.sale.on);
 const lastWorn = it => (it.wears || []).slice().sort().pop();
 const cpw = it => it.price ? it.price / Math.max((it.wears || []).length, 1) : null;
 const W = () => S.profile && S.profile.weather || {temp: 15, cond: 'nuvoloso', city: ''};
@@ -182,10 +190,11 @@ function suggestAcc(ids, sk, sea) {
     if (i.sub === 'calze') s += shoes && shoes.sub !== 'sandali' ? .4 : -6;
     if (i.sub === 'sciarpe' && warm) s -= 5;
     if (ar && nearFace(i)) s += armoFit(i, ar) * 1.2;
+    const tt = (S.profile && S.profile.taste) || {}; if ((tt.love || []).includes(i.color)) s += 1; if ((tt.avoid || []).includes(i.color)) s -= 4;
     return s + Math.random() * .8; };
-  const out = [];
-  S.items.filter(i => slot(i.sub) === 'acc' && i.sub !== 'profumi' && !isDirty(i) && !ids.includes(i.id)).map(i => [sc(i), i]).sort((a, b) => b[0] - a[0])
-    .forEach(([v, i]) => { if (out.length + have.size >= 3 || v < -1 || have.has(i.sub) || out.some(o => o.sub === i.sub)) return; out.push(i); });
+  const out = [], TA = (S.profile && S.profile.taste) || {}, no = new Set(neverSubs(TA)), mx = TA.acc === '0' ? 1 : 3;
+  S.items.filter(i => slot(i.sub) === 'acc' && i.sub !== 'profumi' && !no.has(i.sub) && !isDirty(i) && !onSale(i) && !ids.includes(i.id)).map(i => [sc(i), i]).sort((a, b) => b[0] - a[0])
+    .forEach(([v, i]) => { if (out.length + have.size >= mx || v < -1 || have.has(i.sub) || out.some(o => o.sub === i.sub)) return; out.push(i); });
   return out.map(i => i.id);
 }
 function accPanel(ids, act, P) {
@@ -202,9 +211,18 @@ const accToggle = (P, id) => { P.ids = P.ids.includes(id) ? P.ids.filter(x => x 
 function dressMe(occ = 'casual', w = W(), lock, sk, sea) {
   if (sea && SEAT[sea]) w = {...w, temp: SEAT[sea][0], cond: SEAT[sea][1]};
   const st = STY[sk], f = st ? (occ === 'casual' ? st.f : ((OCCF[occ] ?? 0) + st.f) / 2) : (OCCF[occ] ?? 0), t = Number(w.temp);
+  /* risposte del primo accesso */
+  const T = (S.profile && S.profile.taste) || {}, aim = T.aim || [], no = new Set(neverSubs(T)), tf = t + (T.temp === 'freddo' ? -4 : T.temp === 'caldo' ? 4 : 0);
+  const mine = st ? [] : ((S.profile && S.profile.styles) || []).map(x => STY[String(x).toLowerCase()]).filter(Boolean);
   const sc = it => {
     let s = -Math.abs((FORMAL[it.sub] ?? 0) - f) * 1.2;
-    const wm = WARM[it.sub] || 0; if (t < 12) s += wm; else if (t > 24) s -= wm;
+    const wm = WARM[it.sub] || 0; if (tf < 12) s += wm; else if (tf > 24) s -= wm;
+    if (mine.length) s += mine.reduce((a, m) => a + (m.subs[it.sub] || 0) * .6 + (m.pal.includes(it.color) ? .6 : 0), 0) / mine.length;
+    if ((T.love || []).includes(it.color)) s += 1.4; if ((T.avoid || []).includes(it.color)) s -= 4;
+    if (aim.includes('comodo')) s += ({sneakers: 1.2, maglioni: .6, tshirt: .6, jeans: .4, eleganti: -1})[it.sub] || 0;
+    if (aim.includes('curato')) s += ({camicie: .8, giacche: .6, pantaloni: .6, eleganti: .6, shorts: -.8})[it.sub] || 0;
+    if (aim.includes('notare') && !NEUTRAL.has(it.color)) s += 1;
+    if (aim.includes('riuso')) s += lastWorn(it) ? Math.min(daysAgo(lastWorn(it)) / 40, 1.8) : 1.8;
     if (w.cond === 'pioggia' || w.cond === 'neve') { if (it.sub === 'sandali' || it.sub === 'shorts') s -= 5; if (it.sub === 'stivali') s += 1.5; }
     if (occ === 'sport' && (it.sub === 'sneakers' || it.sub === 'tshirt')) s += 1.5;
     const lw = lastWorn(it); if (lw && daysAgo(lw) < 3) s -= 1.5;
@@ -213,14 +231,15 @@ function dressMe(occ = 'casual', w = W(), lock, sk, sea) {
     if (st) { s += (st.subs[it.sub] || 0) * 1.3; s += st.pal.includes(it.color) ? 1.2 : NEUTRAL.has(it.color) && !st.strict ? 0 : st.strict ? -3 : -.8; }
     return s + Math.random() * 1.8;
   };
-  const pick = (sl, pred = () => true) => { let c = S.items.filter(i => slot(i.sub) === sl && pred(i) && tOk(i, t) && !isDirty(i)); if (sea) { const cs = c.filter(i => effSeasons(i).includes(sea)); if (cs.length) c = cs; } if (!c.length) return null; return c.map(i => [sc(i), i]).sort((a, b) => b[0] - a[0])[0][1]; };
+  const pick = (sl, pred = () => true) => { let c = S.items.filter(i => slot(i.sub) === sl && !no.has(i.sub) && pred(i) && tOk(i, t) && !isDirty(i) && !onSale(i)); if (sea) { const cs = c.filter(i => effSeasons(i).includes(sea)); if (cs.length) c = cs; } if (!c.length) return null; return c.map(i => [sc(i), i]).sort((a, b) => b[0] - a[0])[0][1]; };
   const out = [];
   const top = lock && slot(lock.sub) === 'top' ? lock : pick('top'); if (top) out.push(top);
   const loud = top && !NEUTRAL.has(top.color);
   if (!top || top.sub !== 'abiti') { const b = lock && slot(lock.sub) === 'bottom' ? lock : (pick('bottom', i => !loud || NEUTRAL.has(i.color)) || pick('bottom')); if (b) out.push(b); }
-  if (t < 17 || f >= 2) { const o = lock && slot(lock.sub) === 'outer' ? lock : pick('outer', i => NEUTRAL.has(i.color) || !out.some(x => !NEUTRAL.has(x.color))); if (o) out.push(o); }
+  if (tf < 17 || f >= 2) { const o = lock && slot(lock.sub) === 'outer' ? lock : pick('outer', i => NEUTRAL.has(i.color) || !out.some(x => !NEUTRAL.has(x.color))); if (o) out.push(o); }
   const sh = lock && slot(lock.sub) === 'shoes' ? lock : pick('shoes'); if (sh) out.push(sh);
-  if (Math.random() < (st ? st.acc : .7) || (lock && slot(lock.sub) === 'acc')) { const a = lock && slot(lock.sub) === 'acc' ? lock : pick('acc', i => (i.sub !== 'sciarpe' || t < 12) && i.sub !== 'calze' && i.sub !== 'cinture'); if (a) out.push(a); }
+  const ap = T.acc === '0' ? 0 : T.acc === '2' ? 1 : (st ? st.acc : .7) * (aim.includes('veloce') ? .5 : 1);
+  if (Math.random() < ap || (lock && slot(lock.sub) === 'acc')) { const a = lock && slot(lock.sub) === 'acc' ? lock : pick('acc', i => (i.sub !== 'sciarpe' || t < 12) && i.sub !== 'calze' && i.sub !== 'cinture'); if (a) out.push(a); if (a && T.acc === '2') { const b = pick('acc', i => i.sub !== a.sub && (i.sub !== 'sciarpe' || t < 12) && i.sub !== 'calze' && i.sub !== 'cinture'); if (b) out.push(b); } }
   if (lock && !out.includes(lock)) out.push(lock);
   return out.map(i => i.id);
 }
@@ -268,7 +287,7 @@ function styleAdvice(ids, sk, compact) {
   <div class="row" style="gap:6px">${st.pal.map(c => `<span class="sw" title="${esc(c)}" style="width:20px;height:20px;cursor:default;background:${HEX[c]}"></span>`).join('')}<span class="xs muted">palette dello stile</span></div>
   ${good.length ? `<p class="sm" style="margin:8px 0 0"><b>Funzionano:</b> ${esc(good.map(i => i.name).join(', '))}.</p>` : ''}
   ${off.length ? `<p class="sm" style="margin:4px 0 0"><b>Da cambiare se vuoi lo stile pieno:</b> ${esc(off.map(i => i.name).join(', '))}.</p>` : ''}
-  ${miss.length ? `<p class="sm" style="margin:4px 0 0"><b>Ti mancano per questo stile:</b> ${esc(miss.slice(0, 3).join(', '))}.</p>` : ''}</div>`;
+  ${miss.length ? `<p class="sm" style="margin:4px 0 0"><b>Ti mancano per questo stile:</b> ${esc(miss.slice(0, 3).join(', '))}. <button class="btn ghost sm" style="min-height:0;padding:0;text-decoration:underline" data-act="go" data-to="pezzo">Vedi idee</button></p>` : ''}</div>`;
 }
 const styledName = (ids, sk) => STY[sk] ? `Look ${STY[sk].l.toLowerCase()}` : outfitName(ids);
 const outfitName = ids => { const it = ids.map(itemById).filter(Boolean); const c = it.find(i => !NEUTRAL.has(i.color)) || it[0]; return c ? `Look ${c.color}` : 'Nuovo look'; };
@@ -302,7 +321,7 @@ function sampleData() {
     I('Felpa grigia', 'maglioni', 'grigio', 35, 'Champion', w(3, 11, 26)),
     I('Trench', 'giacche', 'beige', 160, 'Vintage', w(6, 13, 27, 48), {second: true, bought: addDays(t, -40)}),
     I('Blazer blu', 'giacche', 'blu navy', 129, 'Zara', w(18, 74)),
-    I('Abito midi', 'abiti', 'bordeaux', 89, 'Vinted', w(95), {second: true, bought: addDays(t, -30)}),
+    I('Abito midi', 'abiti', 'bordeaux', 89, 'Vintage', w(95), {second: true, bought: addDays(t, -30)}),
     I('Jeans dritti', 'jeans', 'denim', 69, "Levi's", w(1, 3, 6, 10, 13, 17, 21, 26, 30, 44, 58)),
     I('Pantaloni sartoriali', 'pantaloni', 'nero', 75, 'COS', w(4, 18, 32)),
     I('Gonna plissé', 'gonne', 'verde oliva', 49, 'Mango', []),
@@ -328,8 +347,8 @@ function sampleData() {
 }
 
 /* ---------- navigazione ---------- */
-const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi'};
+const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
+const SUBV = {personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -344,13 +363,13 @@ const gridSeg = () => `<div class="gseg" role="group" aria-label="Dimensione gri
 const route = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'oggi'; };
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; window.scrollTo(0, 0); };
 let FROMTAB = null, LASTR = null; /* da quale scheda della barra si è aperta una pagina interna */
-window.addEventListener('hashchange', () => { const nr = route(); if (!SUBV[nr]) FROMTAB = null; else if (LASTR && !SUBV[LASTR]) FROMTAB = LASTR; LASTR = nr; closeSheet(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { OB.edit = false; const nr = route(); if (!SUBV[nr]) FROMTAB = null; else if (LASTR && !SUBV[LASTR]) FROMTAB = LASTR; LASTR = nr; closeSheet(); render(); window.scrollTo(0, 0); });
 
 function render() {
-  if (!S.profile) { $('#nav').hidden = true; $('#app').innerHTML = vOnboard(); return; }
+  if (!S.profile || OB.edit) { $('#nav').hidden = true; $('#asfab').hidden = true; $('#app').innerHTML = vOnboard(); return; }
   const r = route(), tab = SUBV[r] ? (FROMTAB || SUBV[r]) : r; if (!LASTR) LASTR = r;
-  $('#nav').hidden = false;
-  $('#nav').innerHTML = TABS.map(([id, l, i]) => `<button class="${tab === id ? 'on' : ''}" data-act="go" data-to="${id}" aria-label="${l}">${ic(i)}${l}</button>`).join('');
+  $('#nav').hidden = false; $('#asfab').hidden = false; $('#asfab').innerHTML = filo(30) + `<span>${esc(askBot())}</span>`;
+  $('#nav').innerHTML = TABS.map(([id, l, i, full]) => `<button class="${tab === id ? 'on' : ''}" data-act="go" data-to="${id}" aria-label="${full || l}">${ic(i)}${l}</button>`).join('');
   $('#app').innerHTML = VIEWS[r]();
   if (S.goals && S.goals.length) setTimeout(checkGoals, 0);
   if (S.profile) setTimeout(checkLevel, 0);
@@ -379,7 +398,7 @@ async function squareImg(file, n = 320) {
 const backBtn = to => `<button class="back" data-act="go" data-to="${SUBV[route()] && FROMTAB ? FROMTAB : to}">${ic('left')}Indietro</button>`;
 const chipsHtml = (list, cur, act, extra = '') => list.map(([id, l]) => `<button class="chip ${cur === id ? 'on' : ''}" data-act="${act}" data-v="${esc(id)}" ${extra}>${esc(l)}</button>`).join('');
 const collage = ids => { const its = ids.map(itemById).filter(Boolean).slice(0, 9); if (!its.length) return `<div class="collage c1"><div class="muted sm">Nessun capo</div></div>`; return `<div class="collage c${its.length}">${its.map(i => `<div>${pic(i)}</div>`).join('')}</div>`; };
-const tileItem = (it, sel) => { const n = (it.wears || []).length, c = cpw(it); return `<button class="tile ${sel ? 'sel' : ''}" data-act="${sel === undefined ? 'item' : 'pick'}" data-id="${it.id}"><div class="ph" style="--tint:${HEX[it.color] || 'transparent'}">${pic(it)}${n ? `<span class="wcount">${ic('flame')}${n}</span>` : ''}${it.second ? '<span class="badge">2ª mano</span>' : ''}${isDirty(it) ? `<span class="wbadge" title="Da lavare">${ic('wash')}</span>` : ''}${sel ? `<span class="tick">${ic('check')}</span>` : ''}</div><div class="nm">${esc(it.name)}</div><div class="mt"><i class="cdot" style="background:${HEX[it.color] || 'var(--line)'}"></i>${c != null ? eur(c) + '/uso' : n + '×'}</div></button>`; };
+const tileItem = (it, sel) => { const n = (it.wears || []).length, c = cpw(it); return `<button class="tile ${sel ? 'sel' : ''}" data-act="${sel === undefined ? 'item' : 'pick'}" data-id="${it.id}"><div class="ph" style="--tint:${HEX[it.color] || 'transparent'}">${pic(it)}${n ? `<span class="wcount">${ic('flame')}${n}</span>` : ''}${onSale(it) ? '<span class="badge">In vendita</span>' : it.second ? '<span class="badge">2ª mano</span>' : ''}${isDirty(it) ? `<span class="wbadge" title="Da lavare">${ic('wash')}</span>` : ''}${sel ? `<span class="tick">${ic('check')}</span>` : ''}</div><div class="nm">${esc(it.name)}</div><div class="mt"><i class="cdot" style="background:${HEX[it.color] || 'var(--line)'}"></i>${c != null ? eur(c) + '/uso' : n + '×'}</div></button>`; };
 const lookIds = L => !L ? [] : L.outfit ? ((S.outfits.find(o => o.id === L.outfit) || {}).items || []) : (L.items || []);
 /* un giorno può avere più outfit (looks); i campi outfit/items/worn restano come copia del primo, per compatibilità */
 function normPlan(p) {
@@ -396,19 +415,43 @@ const weekDays = () => { const d = parse(today()), k = (d.getDay() - WK0() + 7) 
 
 /* ---------- viste ---------- */
 const ACCT = USER.name || '';
-const OB = {name: USER.name || '', styles: [], occ: [], fit: 'Regolare', sample: false};
-function vOnboard() {
-  const tg = (k, list) => list.map(v => `<button class="chip ${OB[k].includes(v) ? 'on' : ''}" data-act="obT" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
-  return `<div class="stack" style="padding-top:32px">
-  <div class="gap8"><p class="over">${({f: 'Benvenuta', m: 'Benvenuto', n: 'Ti diamo il benvenuto'})[OB.form || 'f']} in Armadio</p><h1>Mettiamo in ordine il tuo stile.</h1><p class="muted">Due minuti per conoscerti: così gli abbinamenti partono dai tuoi gusti.</p></div>
-  <label class="f"><span>Come ti chiami?</span><input type="text" id="ob-name" data-ob="name" value="${esc(OB.name)}" placeholder="Il tuo nome" autocomplete="given-name"></label>
-  <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p><div class="chips">${chipsHtml([['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']], OB.form || 'f', 'obForm')}</div></div>
-  <div class="gap8"><p class="over">Il tuo stile</p><div class="chips wrap">${tg('styles', STYLES)}</div></div>
-  <div class="gap8"><p class="over">Per cosa ti vesti più spesso</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
-  <div class="gap8"><p class="over">Vestibilità preferita</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${OB.fit === f ? 'on' : ''}" data-act="obF" data-v="${f}">${f}</button>`).join('')}</div></div>
-  <button class="ck ${OB.sample ? 'on' : ''}" data-act="obS" style="border:0"><span class="bx">${OB.sample ? ic('check') : ''}</span><span>Parti con un armadio di esempio (18 capi, 3 outfit). Potrai cancellarlo quando vuoi.</span></button>
-  <button class="btn pri full" data-act="obGo">Apri il mio armadio</button></div>`;
+const OBS = ['ciao', 'giornate', 'stile', 'priorita', 'colori', 'forma', 'mai', 'trucco', 'pronto'];
+const OB = {name: USER.name || '', form: 'f', styles: [], occ: [], fit: 'Regolare', sample: false, step: 0, edit: false, aim: [], love: [], avoid: [], never: [], temp: 'normale', acc: '1', mk: '', mkt: '10'};
+const OBMAX = {styles: 3, aim: 2};
+const obTaste = () => ({aim: OB.aim, love: OB.love, avoid: OB.avoid, never: OB.never, temp: OB.temp, acc: OB.acc, mk: OB.mk, mkt: OB.mkt});
+/* in modifica si saltano nome e armadio di esempio */
+const obSteps = () => OB.edit ? OBS.slice(1, -1) : OBS;
+function obRecap() {
+  const nv = NEVER.filter(x => OB.never.includes(x[0])).map(x => x[1].toLowerCase()), am = AIMS.filter(x => OB.aim.includes(x[0])).map(x => x[1].toLowerCase());
+  return [['Giornate', OB.occ.join(', ')], ['Stile', OB.styles.join(', ')], ['Conta di più', am.join(', ')], ['Colori che ami', OB.love.join(', ')], ['Colori che eviti', OB.avoid.join(', ')], ['Non indossi mai', nv.join(', ')], ['Consigli sul trucco', OB.mk ? MK_LOOKS.find(x => x[0] === OB.mk)[1] : '']].filter(x => x[1]);
 }
+function vOnboard() {
+  const steps = obSteps(), n = Math.min(OB.step, steps.length - 1), k = steps[n], last = n === steps.length - 1;
+  const big = (key, list) => `<div class="obl">${list.map(([v, t, d]) => { const on = OB[key].includes(v); return `<button class="obc ${on ? 'on' : ''}" data-act="obT" data-k="${key}" data-v="${esc(v)}" aria-pressed="${on}"><span class="gr"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</span><i>${on ? ic('check') : ''}</i></button>`; }).join('')}</div>`;
+  const chips = (key, list) => `<div class="chips wrap">${list.map(([v, t]) => `<button class="chip ${OB[key].includes(v) ? 'on' : ''}" data-act="obT" data-k="${key}" data-v="${esc(v)}" aria-pressed="${OB[key].includes(v)}">${esc(t)}</button>`).join('')}</div>`;
+  const one = (key, list) => `<div class="chips wrap">${list.map(([v, t]) => `<button class="chip ${OB[key] === v ? 'on' : ''}" data-act="obOne" data-k="${key}" data-v="${esc(v)}" aria-pressed="${OB[key] === v}">${esc(t)}</button>`).join('')}</div>`;
+  const Q = {
+    ciao: () => [({f: 'Benvenuta', m: 'Benvenuto', n: 'Ti diamo il benvenuto'})[OB.form] + ' in Armadio', 'Partiamo da te.', 'Sette domande veloci sui tuoi gusti. Le useremo per proporti outfit che metteresti davvero.',
+      `<label class="f"><span>Come ti chiami?</span><input type="text" id="ob-name" data-ob="name" maxlength="30" value="${esc(OB.name)}" placeholder="Il tuo nome" autocomplete="given-name"></label>
+      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}</div>`],
+    giornate: () => ['Le tue giornate', 'Per cosa ti serve più spesso un outfit?', 'Scegli tutto quello che fa parte della tua vita.', big('occ', OCC.map(o => [o[1], o[1], ({casual: 'Tutti i giorni, commissioni, amici', lavoro: 'Ufficio, riunioni, colloqui', cena: 'Ristorante, aperitivo, appuntamento', festa: 'Compleanni e serate', matrimonio: 'Invitati e cerimonie', evento: 'Quando serve essere eleganti', sport: 'Movimento, treni, weekend fuori'})[o[0]]]))],
+    stile: () => ['Il tuo stile', 'In quale stile ti riconosci?', 'Scegline fino a 3, anche molto diversi tra loro.', big('styles', STYLES.map(x => [x, x, (STY[x.toLowerCase()] || {d: ''}).d]))],
+    priorita: () => ['La mattina', 'Cosa conta di più quando ti vesti?', 'Scegline fino a 2.', big('aim', AIMS)],
+    colori: () => ['I tuoi colori', 'Quali colori ami e quali eviti?', 'Un tocco se lo ami, due tocchi se lo eviti, tre per toglierlo.', `<div class="obcol">${COLORS.map(([c, h]) => { const st = OB.love.includes(c) ? 'love' : OB.avoid.includes(c) ? 'avoid' : ''; return `<button class="${st}" data-act="obCol" data-v="${c}" aria-label="${c}${st === 'love' ? ': lo ami' : st === 'avoid' ? ': lo eviti' : ''}"><span style="background:${h}">${st ? `<i>${ic(st === 'love' ? 'heart' : 'x')}</i>` : ''}</span>${c}</button>`; }).join('')}</div>`],
+    forma: () => ['Come ti senti bene', 'Come ti piacciono i capi addosso?', 'Così scegliamo volumi, strati e dettagli giusti.', `<div class="gap8"><p class="over">Vestibilità</p>${one('fit', FITS.map(f => [f, f]))}</div>
+      <div class="gap8"><p class="over">Caldo o freddo</p>${one('temp', TEMPS)}</div><div class="gap8"><p class="over">Quanti accessori?</p>${one('acc', ACCS)}</div>`],
+    mai: () => ['Da evitare', 'C’è qualcosa che non indossi mai?', 'Non te lo proporremo. Se non c’è niente, vai avanti.', chips('never', NEVER)],
+    trucco: () => ['Il tocco finale', 'Vuoi consigli anche sul trucco?', 'Useremo solo i prodotti che hai già. Puoi cambiare idea quando vuoi.', `${one('mk', MK_LOOKS)}${OB.mk && OB.mk !== 'no' ? `<div class="gap8"><p class="over">Quanto tempo ci dedichi?</p>${one('mkt', MK_TIMES)}</div>` : ''}`],
+    pronto: () => ['Tutto pronto', OB.name.trim() ? `Ci siamo, ${esc(OB.name.trim())}.` : 'Ci siamo.', 'Useremo queste risposte in Dress me e nello Stylist AI. Puoi cambiarle quando vuoi da Tu.', `${obRecap().length ? `<div class="card obr">${obRecap().map(([a, b]) => `<p><span class="muted sm">${a}</span><b>${esc(b)}</b></p>`).join('')}</div>` : ''}
+      <button class="ck ${OB.sample ? 'on' : ''}" data-act="obS" style="border:0"><span class="bx">${OB.sample ? ic('check') : ''}</span><span>Parti con un armadio di esempio (22 capi, 3 outfit). Potrai cancellarlo quando vuoi.</span></button>`]
+  };
+  const [over, h, sub, body] = Q[k]();
+  return `<div class="ob"><div class="obtop"><button class="btn ib ghost" data-act="obBack" aria-label="${OB.edit && !n ? 'Chiudi' : 'Indietro'}" ${!n && !OB.edit ? 'style="visibility:hidden"' : ''}>${ic(OB.edit && !n ? 'x' : 'left')}</button>
+    <div class="obbar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${n + 1}" aria-label="Domanda ${n + 1} di ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><span class="muted xs num">${n + 1}/${steps.length}</span></div>
+  <div class="stack"><div class="gap8"><p class="over">${over}</p><h1>${h}</h1><p class="muted">${sub}</p></div>${body}</div>
+  <div class="obfoot"><button class="btn pri full" data-act="${last ? 'obGo' : 'obNext'}">${last ? (OB.edit ? 'Salva le risposte' : 'Apri il mio armadio') : 'Avanti'}</button></div></div>`;
+}
+const obName = () => { const e = $('#ob-name'); if (e) OB.name = e.value; };
 
 let TODAY = {ids: null, occ: 'casual', style: '', sea: ''};
 function vOggi() {
@@ -419,14 +462,15 @@ function vOggi() {
   const st = stats(), pids = planIds(plan);
   const TL = looksOf(t), nw = TL.findIndex(l => !l.worn), li = TL.length ? Math.min(TL.length - 1, TODAY.li ?? (nw === -1 ? TL.length - 1 : nw)) : 0, CL = TL[li];
   const todayCard = TL.length ? `<div class="card gap16"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><p class="over">${TL.length > 1 ? `Oggi · ${TL.length} outfit` : 'Pianificato per oggi'}</p><h3>${esc((CL.outfit && (S.outfits.find(o => o.id === CL.outfit) || {}).name) || lookName(CL, li, TL.length))}</h3>${plan.note ? `<p class="muted sm">${esc(plan.note)}</p>` : ''}</div></div>
-    ${TL.length > 1 ? `<div class="chips">${TL.map((l, k) => `<button class="chip ${k === li ? 'on' : ''}" data-act="todayLook" data-v="${k}">${l.worn ? ic('check') : ''}${esc(lookName(l, k, TL.length))}${l.time ? ' · ' + esc(l.time) : ''}</button>`).join('')}</div>` : ''}${collage(lookIds(CL))}
+    ${TL.length > 1 ? `<div class="chips">${TL.map((l, k) => `<button class="chip ${k === li ? 'on' : ''}" data-act="todayLook" data-v="${k}">${l.worn ? ic('check') : ''}${esc(lookName(l, k, TL.length))}${l.time ? ' · ' + esc(l.time) : ''}</button>`).join('')}</div>` : ''}${collage(lookIds(CL))}${mkLook(t, CL)}
     <div class="row">${CL.worn ? `<span class="btn" style="cursor:default">${ic('check')}Indossato</span>` : `<button class="btn pri" data-act="wearLook" data-d="${t}" data-l="${CL.id}">${ic('check')}L'ho indossato</button>`}<button class="btn" data-act="day" data-d="${t}">${TL.length > 1 ? 'Gestisci' : 'Cambia o aggiungi'}</button></div></div>`
   : `<div class="card gap16 dmcard"><div class="row between"><div><p class="over">Dress me · suggerimento per oggi</p><h3>${esc(styledName(TODAY.ids, TODAY.style))}</h3></div><button class="btn ib" data-act="shuffle" aria-label="Mescola">${ic('shuffle')}</button></div>
     <div class="gap8"><p class="over">Occasione</p><div class="chips">${chipsHtml(OCC, TODAY.occ, 'todayOcc')}</div><p class="over">Stile che vuoi ottenere</p><div class="chips">${styleChips(TODAY.style, 'todayStyle')}</div><p class="over">Stagione${TODAY.sea ? ` · <span style="text-transform:none;letter-spacing:0;font-weight:500">outfit pensato per ${seaArt(TODAY.sea)}, non per il meteo di oggi</span>` : ''}</p><div class="chips">${seaChips(TODAY.sea, 'todaySea')}</div></div>
-    ${S.items.length ? collage(TODAY.ids) + accPanel(TODAY.ids, 'accT', TODAY) + styleAdvice(TODAY.ids, TODAY.style, true) : `<div class="empty">Aggiungi qualche capo e ti propongo un outfit ogni mattina.</div>`}
+    ${S.items.length ? collage(TODAY.ids) + accPanel(TODAY.ids, 'accT', TODAY) + styleAdvice(TODAY.ids, TODAY.style, true) + mkPanel(TODAY.ids, TODAY.occ, todayMk(), 'today') : `<div class="empty">Aggiungi qualche capo e ti propongo un outfit ogni mattina.</div>`}
     <div class="row"><button class="btn pri" data-act="planToday">Lo metto oggi</button><button class="btn" data-act="saveSug">Salva outfit</button><button class="btn ai" data-act="stylist">${ic('spark')}Stylist AI</button></div></div>`;
   return `<div class="stack"><div class="top ohero" data-tod="${h < 5 || h >= 21 ? 'notte' : h < 12 ? 'mattina' : h < 18 ? 'giorno' : 'sera'}" style="position:relative"><button class="avtop" data-act="go" data-to="profilo" aria-label="Il tuo profilo">${avatarHtml(44)}</button><div style="padding-right:56px"><p class="odate">${ic(h < 5 || h >= 21 ? 'moon' : 'sun')}${esc(fmtDay(t))}</p><h1>${isBday() ? 'Buon compleanno' : hi}${uName() ? ', ' + esc(uName()) : ''}${isBday() ? '!' : '.'}</h1>${greetLine() ? `<p class="greet">${esc(greetLine())}</p>` : ''}${isBday() ? `<button class="chip" style="margin-top:8px" data-act="bdayCard">${ic('share')}La tua card di auguri</button>` : ''}${p.noQuote ? '' : `<p class="quote">${esc(quoteOfDay())}</p>`}${uName() ? '' : `<button class="btn ghost" style="min-height:0;padding:4px 0;font-size:14px;text-decoration:underline" data-act="askName">Come ti chiami?</button>`}</div></div>
   ${giftBand()}
+  ${rdCard()}
   ${starterTile()}
   <div class="gap8"><div class="row between"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Questa settimana</p><button class="btn ghost sm" data-act="go" data-to="agenda">Agenda ${ic('right')}</button></div>
   <div class="week">${weekDays().map(d => `<button class="day ${d === t ? 'today' : ''}" data-act="day" data-d="${d}"><span class="xs">${parse(d).toLocaleDateString('it-IT', {weekday: 'short'}).replace('.', '')}</span><b>${parse(d).getDate()}</b>${S.plans[d] ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></div>
@@ -461,6 +505,7 @@ function vArmadio() {
   list = list.sort(by[UI.sort]);
   const val = S.items.reduce((s, i) => s + (Number(i.price) || 0), 0);
   return `<div class="stack"><div class="top"><div><p class="over valrow">Il tuo guardaroba<button class="valeye" data-act="valToggle" aria-label="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}" title="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}">${ic(valHidden() ? 'eye' : 'eyeoff')}</button></p><h1>Armadio</h1></div><button class="btn pri" data-act="addItem">${ic('plus')}Aggiungi</button></div>
+  ${mkTabs('armadio')}
   ${S.items.length ? (() => { const top = [...S.items].sort((a, b) => (b.wears || []).length - (a.wears || []).length)[0], sec = S.items.filter(i => i.second).length;
     return `<div class="astats"><div style="--c:#4F7DF0">${ic('hanger')}<b>${S.items.length}</b><span>capi</span></div><div style="--c:#3FB37A">${ic('recycle')}<b>${sec}</b><span>di 2ª mano</span></div><div style="--c:#F0643A">${ic('flame')}<b>${esc(top.name)}</b><span>il più usato</span></div></div>`; })() : ''}
   <div class="gap8"><div class="srch">${ic('search')}<input type="search" id="q" data-in="q" value="${esc(UI.q)}" placeholder="Cerca per nome, marca, colore" aria-label="Cerca"></div>
@@ -500,7 +545,7 @@ function vAgenda() {
   <div class="month">${(WK0() === 0 ? ['D', 'L', 'M', 'M', 'G', 'V', 'S'] : ['L', 'M', 'M', 'G', 'V', 'S', 'D']).map(d => `<div class="h">${d}</div>`).join('')}${days.map(d => { const p = S.plans[d], its = planIds(p).map(itemById).filter(Boolean).slice(0, 3);
     return `<button class="md ${d.slice(0, 7) !== UI.month ? 'out' : ''} ${d === t ? 'today' : ''} ${p ? 'planned' : ''}" data-act="day" data-d="${d}" aria-label="${fmtDay(d)}">${parse(d).getDate()}${its.length ? `<span class="cs">${its.map(i => `<i style="background:${HEX[i.color] || '#999'}"></i>`).join('')}</span>` : ''}</button>`; }).join('')}</div>
   <div class="gap8"><p class="over">In arrivo</p>${up.length ? `<div class="card" style="padding:4px 16px">${up.map(d => { const p = S.plans[d], o = S.outfits.find(x => x.id === p.outfit), f = planIds(p).map(itemById).filter(Boolean)[0];
-    return `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left" data-act="day" data-d="${d}"><div class="mini">${f ? pic(f) : ''}</div><div class="gr"><b style="text-transform:capitalize">${esc(fmtDay(d))}</b><div class="muted sm">${esc(o ? o.name : 'Outfit libero')}${looksOf(d).length > 1 ? ' + altri ' + (looksOf(d).length - 1) : ''}${p.note ? ' · ' + esc(p.note) : ''}</div></div>${ic('right')}</button>`; }).join('')}</div>` : `<p class="muted">Niente in programma. Tocca un giorno per assegnare un outfit o un evento.</p>`}</div></div>`;
+    return `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left" data-act="day" data-d="${d}"><div class="mini">${f ? pic(f) : ''}</div><div class="gr"><b style="text-transform:capitalize">${esc(fmtDay(d))}</b><div class="muted sm">${esc(o ? o.name : 'Outfit libero')}${looksOf(d).length > 1 ? ' + altri ' + (looksOf(d).length - 1) : ''}${p.note ? ' · ' + esc(p.note) : ''}</div>${looksOf(d).length && !ready(d).ok ? `<div class="xs rdw">${ready(d).todo.length === 1 ? '1 cosa da sistemare' : ready(d).todo.length + ' cose da sistemare'}</div>` : ''}</div>${ic('right')}</button>`; }).join('')}</div>` : `<p class="muted">Niente in programma. Tocca un giorno per assegnare un outfit o un evento.</p>`}</div></div>`;
 }
 
 function vPersonalizza() {
@@ -513,6 +558,7 @@ function vPersonalizza() {
     ${avOf().type !== 'photo' ? `<div class="avcol">${AVC.map(([k, h]) => `<button class="${avOf().color === k ? 'on' : ''}" style="background:${h}" data-act="avColor" data-v="${k}" aria-label="Colore ${k}"></button>`).join('')}</div>` : ''}</div>
   <label class="f"><span>Nome</span><input type="text" data-in="pname" value="${esc(p.name || '')}"></label>
   <label class="f"><span>Il tuo motto di stile · facoltativo</span><input type="text" data-in="pmotto" maxlength="60" value="${esc(p.motto || '')}" placeholder="Es. Meno ma meglio"></label>
+  <label class="f"><span>Nome del tuo assistente</span><input type="text" data-in="pbot" maxlength="${BOTMAX}" value="${esc((S.profile || {}).botName || '')}" placeholder="${BOT}" autocomplete="off"></label>
   <div class="gap8"><p class="over">Come ti parla l’app</p><div class="chips">${chipsHtml([['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']], p.form || 'f', 'pForm')}</div></div>
   <div class="gap8"><p class="over">Il tuo compleanno · facoltativo</p><div class="row" style="flex-wrap:nowrap;gap:8px"><select data-in="bdD" aria-label="Giorno">${['', ...Array.from({length: 31}, (_, i) => String(i + 1).padStart(2, '0'))].map(v => `<option value="${v}" ${(p.bday || '').slice(3) === v ? 'selected' : ''}>${v ? +v : 'Giorno'}</option>`).join('')}</select><select data-in="bdM" aria-label="Mese">${['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'].map((m, i) => `<option value="${i ? String(i).padStart(2, '0') : ''}" ${i && (p.bday || '').slice(0, 2) === String(i).padStart(2, '0') ? 'selected' : ''}>${m || 'Mese'}</option>`).join('')}</select></div><p class="muted xs" style="margin:0">Solo giorno e mese, per farti gli auguri.</p></div>
   <div class="gap8"><p class="over">Tema dell’app</p><div class="accents">${THEMES.map(([k, l, a, g]) => `<button class="acc ${accentNow() === k ? 'on' : ''}" data-act="pAccent" data-v="${k}" aria-pressed="${accentNow() === k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b>${thTag(k)}</button>`).join('')}
@@ -544,10 +590,11 @@ function vProfilo() {
     <p class="over" style="margin-top:10px">Il tuo profilo</p><h1>${esc(p.name || 'Tu')}</h1>${p.motto ? `<p class="motto">“${esc(p.motto)}”</p>` : ''}
     <div class="tupills"><button class="tupill lv" data-act="go" data-to="obiettivi" style="background:${lvGrad(lv.n)}">${ic(LVICO[lv.n - 1])}Livello ${lv.n} · ${esc(lv.name)}</button><button class="tupill stk" data-act="go" data-to="obiettivi">${ic('flame')}${stk.cur} gg di fila</button></div>
     <div class="tustats"><div><b>${S.items.length}</b><span>capi</span></div><div><b>${S.outfits.length}</b><span>outfit</span></div><div><b>${wornDays().size}</b><span>giorni segnati</span></div><div><b>${Object.keys(MEDALS).filter(k => wonCount(k)).length}</b><span>medaglie</span></div></div></div></div>
+  <button class="card row tastec" data-act="tasteEdit">${filo(40)}<span class="gr"><b>${p.taste ? 'Le tue risposte di stile' : 'Aiutaci a conoscerti meglio'}</b><span class="muted sm">${p.taste ? 'Colori, priorità e capi da evitare: tocca per cambiarli' : 'Sette domande veloci per avere outfit più adatti a te'}</span></span>${ic('right')}</button>
   <div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('spark')}Il tuo stile</p><div class="chips wrap">${tg('styles', STYLES)}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
-  <div class="card tumenu" style="padding:4px 16px">${[['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
+  <div class="card tumenu" style="padding:4px 16px">${[['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['trucchi', 'lips', 'Trucchi', 'Il tuo beauty case, abbinato agli outfit', '#CB2A72'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
   <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="logout">Esci</button></div>
@@ -565,20 +612,26 @@ function vStats() {
   <div class="kpis"><div class="kpi"><span class="over">Capi</span><b>${S.items.length}</b></div><div class="kpi"><span class="over valrow">Valore<button class="valeye" data-act="valToggle" aria-label="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}">${ic(valHidden() ? 'eye' : 'eyeoff')}</button></span><b>${eur(s.value).replace(',00', '')}</b></div>
   <div class="kpi" style="background:var(--sage);color:#1A1714;border-color:var(--sage)"><span class="over" style="color:inherit">Usati in 30 giorni</span><b>${s.rate}%</b></div>
   <div class="kpi"><span class="over">Acquisti ${today().slice(0, 4)}</span><b>${s.intakeNew + s.intakeSecond}</b><span class="xs muted">${s.intakeSecond} di seconda mano</span></div></div>
+  ${S.makeup.some(m => !m.done) ? (() => { const l = S.makeup.filter(m => !m.done), n = l.filter(m => mkState(m) === 'oltre').length, v = l.reduce((a, m) => a + (Number(m.price) || 0), 0); return `<button class="card row tastec" data-act="go" data-to="trucchi">${cic('lips', 34)}<span class="gr"><b>Beauty case: ${l.length} ${l.length === 1 ? 'prodotto' : 'prodotti'}</b><span class="muted sm">${v ? 'Valore ' + eur(v) + ' · ' : ''}${n ? `${n} da sostituire` : 'niente da sostituire'}. Non conta nel valore dei vestiti.</span></span>${ic('right')}</button>`; })() : ''}
   <div class="card gap8"><h3>Costo per utilizzo</h3><p class="muted sm">Prezzo diviso per le volte che l'hai indossato. Più è basso, più quel capo ti ha ripagato.</p>
   ${s.withCpw.length ? s.withCpw.slice(0, 4).map(i => li(i, eur(cpw(i)))).join('') + (s.withCpw.length > 4 ? `<p class="over" style="padding-top:12px">Da sfruttare di più</p>` + s.withCpw.slice(-3).reverse().map(i => li(i, eur(cpw(i)))).join('') : '') : '<p class="muted">Aggiungi prezzi e segna quando indossi i capi.</p>'}</div>
   <div class="card gap8"><h3>La tua palette</h3>${colors.map(([c, k]) => `<div class="bar"><span style="text-transform:capitalize">${esc(c)}</span><span class="tr"><i style="width:${k / max * 100}%;background:${HEX[c] || '#999'}"></i></span><span class="num">${Math.round(k / n * 100)}%</span></div>`).join('')}
   <p class="muted sm" style="padding-top:8px">${brights === 0 ? 'Solo neutri: un capo colorato renderebbe più vari gli abbinamenti.' : brights > colors.length / 2 ? 'Tanti colori accesi: qualche neutro in più rende tutto più facile da abbinare.' : 'Buon equilibrio fra neutri e colori.'}${missing.length ? ' Manca ' + missing.join(', ') + '.' : ''}</p></div>
-  <div class="card gap8"><h3>Riposano da tempo</h3><p class="muted sm">Non indossati da oltre 60 giorni.</p>${s.sleeping.length ? s.sleeping.slice(0, 8).map(i => li(i, `<span class="btn" style="min-height:34px;padding:0 12px;font-size:13px">Abbina</span>`).replace('data-act="item"', 'data-act="styleWith"')).join('') : '<p class="muted">Usi tutto il tuo armadio. Ottimo.</p>'}</div></div>`;
+  <div class="card gap8"><h3>Riposano da tempo</h3><p class="muted sm">Non indossati da oltre 60 giorni. Rimettili in gioco o dagli una seconda vita.</p>${(l => l.length ? l.slice(0, 8).map(i => `<div class="slrow">${li(i, '')}<div class="row"><button class="btn" data-act="styleWith" data-id="${i.id}">${ic('shuffle')}Abbinalo</button><button class="btn" data-act="sell" data-id="${i.id}">${ic('tag')}Vendilo</button></div></div>`).join('') : '<p class="muted">Usi tutto il tuo armadio. Ottimo.</p>')(s.sleeping.filter(i => !onSale(i)))}</div>
+  ${(() => { const on = S.items.filter(onSale), so = (S.profile && S.profile.sold) || [], tot = so.reduce((a, x) => a + (Number(x.price) || 0), 0); return on.length || so.length ? `<div class="card gap8" id="slCard"><h3>Seconda vita</h3><p class="muted sm">${so.length ? `${so.length} ${so.length === 1 ? 'capo venduto' : 'capi venduti'}: hai incassato <b>${eur(tot)}</b>.` : 'Ancora nessun capo venduto.'}</p>${on.map(i => li(i, i.sale.ask ? eur(Number(i.sale.ask)) : 'In vendita')).join('')}</div>` : ''; })()}</div>`;
 }
 
+/* link incollato: tiene solo l'indirizzo https, anche se copiato insieme ad altro testo */
+const wLink = t => (String(t || '').match(/https:\/\/[^\s<>"']+/) || [''])[0].slice(0, 600);
 function vWishlist() {
   const match = w => S.items.filter(i => slot(i.sub) !== slot(w.sub) && (NEUTRAL.has(i.color) || NEUTRAL.has(w.color) || i.color === w.color)).length;
   return `<div class="stack">${backBtn('oggi')}<div class="top" style="padding-top:0"><div><p class="over">Prima di comprare</p><h1>Wishlist</h1></div><button class="btn pri" data-act="wishForm">${ic('plus')}Aggiungi</button></div>
-  ${S.wish.length ? `<div class="card" style="padding:4px 16px">${S.wish.map(w => { const m = match(w), same = S.items.filter(i => i.sub === w.sub && i.color === w.color);
-    return `<div class="li"><div class="mini">${shape(w.sub, w.color)}</div><div class="gr"><b>${esc(w.name)}</b><div class="muted sm">${w.price ? eur(w.price) + ' · ' : ''}si abbina con ${m} tuoi capi${same.length ? ` · <b style="color:var(--danger)">hai già ${same.length} simile</b>` : ''}</div>${w.link && /^https:\/\//.test(w.link) ? `<a class="sm" href="${esc(w.link)}" target="_blank" rel="noopener">Apri il negozio</a>` : ''}</div>
-    <div class="row" style="flex-wrap:nowrap"><button class="btn ib" data-act="wishBuy" data-id="${w.id}" aria-label="Comprato: sposta nell'armadio">${ic('check')}</button><button class="btn ib" data-act="wishDel" data-id="${w.id}" aria-label="Rimuovi">${ic('x')}</button></div></div>`; }).join('')}</div>` : `<div class="empty"><h3>Nessun desiderio</h3><p>Salva qui quello che ti piace: ti dico con quanti capi si abbina e se hai già qualcosa di simile.</p></div>`}
-  <p class="note">Il segno di spunta sposta il capo nell'armadio come nuovo acquisto.</p></div>`;
+  ${S.wish.length ? `<div class="wgrid">${S.wish.map(w => { const b = !!w.beauty, sh = b && MK_SHADES[w.shade], kind = b ? S.makeup.filter(x => !x.done && x.type === w.type) : [], m = b ? 0 : match(w), same = b ? (sh ? kind.filter(x => x.shade === w.shade) : []) : S.items.filter(i => i.sub === w.sub && i.color === w.color), url = wLink(w.link);
+    return `<div class="wc"><button class="tile" data-act="wishEdit" data-id="${w.id}" aria-label="Apri ${esc(w.name)}"><div class="ph">${w.photo ? `<img src="${esc(w.photo)}" alt="">` : `${b ? mkSvg(w) : shape(w.sub, w.color)}<span class="addph">${ic('cam')}Foto</span>`}</div><div class="nm">${esc(w.name)}</div></button>
+    <div class="muted sm">${w.price ? `<b>${eur(w.price)}</b> · ` : ''}${b ? `${esc((MK_TYPES[w.type] || {l: 'Trucco'}).l)}: ${kind.length ? 'ne hai già ' + kind.length : 'non ne hai'}` : `si abbina con ${m} tuoi capi`}${same.length ? ` · <b style="color:var(--danger)">hai già ${same.length} simile</b>` : ''}</div>
+    ${url ? `<a class="sm" href="${esc(url)}" target="_blank" rel="noopener">${/^https:\/\/([\w-]+\.)*ebay\.[a-z.]+\//.test(url) ? 'Apri su eBay' : 'Apri il negozio'}</a>` : b ? '' : `<a class="sm" href="${esc(ebayUrl(w, false))}" target="_blank" rel="noopener">Cercalo su eBay</a>`}
+    <div class="row" style="flex-wrap:nowrap;margin-top:auto"><button class="btn gr" data-act="wishBuy" data-id="${w.id}">${ic('check')}Comprato</button><button class="btn ib" data-act="wishDel" data-id="${w.id}" aria-label="Rimuovi ${esc(w.name)}">${ic('x')}</button></div></div>`; }).join('')}</div>` : `<div class="empty"><h3>Nessun desiderio</h3><p>Salva qui quello che ti piace: ti dico con quanti capi si abbina e se hai già qualcosa di simile.</p><button class="btn" data-act="go" data-to="pezzo">Vedi Il pezzo giusto</button></div>`}
+  <p class="note">Tocca un desiderio per aggiungere una foto, anche uno screenshot: la vedi solo tu. Con «Comprato» i capi vanno nell'armadio, i trucchi nel beauty case.</p></div>`;
 }
 
 function packList(tr) {
@@ -592,13 +645,15 @@ const ESS = ['Documenti e carte', 'Caricabatterie', 'Spazzolino e dentifricio', 
 function vValigia() {
   if (UI.trip) { const tr = S.trips.find(x => x.id === UI.trip); if (tr) return vTrip(tr); }
   return `<div class="stack">${backBtn('oggi')}<div class="top" style="padding-top:0"><div><p class="over">Viaggia leggero</p><h1>Valigia</h1></div><button class="btn pri" data-act="tripForm">${ic('plus')}Nuovo viaggio</button></div>
-  ${S.trips.length ? S.trips.map(t => { const tot = t.items.length + t.ess.length, done = t.items.filter(i => t.packed[i]).length + t.ess.filter(e => e.done).length;
+  ${S.trips.length ? S.trips.map(t => { const bk = (t.mk || []).filter(mkById), tot = t.items.length + t.ess.length + bk.length, done = t.items.filter(i => t.packed[i]).length + t.ess.filter(e => e.done).length + bk.filter(i => t.packed['b_' + i]).length;
     return `<button class="card" style="width:100%;text-align:left;cursor:pointer;display:block" data-act="trip" data-id="${t.id}"><div class="row between"><div><h3>${esc(t.dest)}</h3><p class="muted sm">${esc(fmtDay(t.from, {day: 'numeric', month: 'short'}))} – ${esc(fmtDay(t.to, {day: 'numeric', month: 'short'}))} · ${esc(t.climate)}</p></div><span class="num"><b>${done}/${tot}</b></span></div><div class="bar" style="grid-template-columns:1fr;margin-top:10px"><span class="tr"><i style="width:${tot ? done / tot * 100 : 0}%;background:var(--butter)"></i></span></div></button>`; }).join('') : `<div class="empty"><h3>Nessun viaggio</h3><p>Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare.</p></div>`}</div>`;
 }
 function vTrip(t) {
   const row = (on, label, act, k, extra = '') => `<button class="ck ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}"><span class="bx">${on ? ic('check') : ''}</span>${extra}<span class="tx">${esc(label)}</span></button>`;
   return `<div class="stack"><button class="back" data-act="tripBack">${ic('left')}Viaggi</button><div><p class="over">${esc(fmtDay(t.from, {day: 'numeric', month: 'long'}))} – ${esc(fmtDay(t.to, {day: 'numeric', month: 'long'}))}</p><h1>${esc(t.dest)}</h1>${t.wx ? `<p class="muted sm" style="margin-top:8px">${esc(t.wx)}</p>` : ''}</div>
   <div class="card"><p class="over">Capi (${t.items.length})</p>${t.items.map(id => { const i = itemById(id); return i ? row(t.packed[id], i.name, 'pack', id, `<span class="mini" style="width:36px;height:42px;border-radius:8px;background:var(--paper);display:grid;place-items:center;overflow:hidden">${pic(i)}</span>`) : ''; }).join('')}</div>
+  ${beautyOn() && S.makeup.length ? (() => { const ids = (t.mk || []).filter(mkById), op = MKO === 'trip'; return `<div class="card"><div class="row between" style="flex-wrap:nowrap"><p class="over" style="margin:0">Trucchi (${ids.length}) ${PTAG}</p><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm2" data-act="tripMk">${ic('shuffle')}${ids.length ? 'Riproponi' : 'Suggeriscimi'}</button><button class="btn sm2" data-act="mkChoose" data-src="trip" aria-expanded="${op}">${op ? 'Fatto' : ic('plus') + 'Scegli'}</button></div></div>
+    ${op ? mkGrid(ids, 'data-act="tripMkTog"') : ids.length ? ids.map(id => row(t.packed['b_' + id], mkName(mkById(id)), 'pack', 'b_' + id, `<span class="mini mkph" style="width:42px;height:42px;border-radius:8px">${mkPic(mkById(id))}</span>`)).join('') : '<p class="muted sm" style="margin:8px 0 0">Ti preparo un beauty essenziale: un trucco per il giorno e uno per la sera.</p>'}</div>`; })() : ''}
   <div class="card"><p class="over">Essenziali</p>${t.ess.map((e, k) => row(e.done, e.t, 'ess', k)).join('')}
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="essIn" placeholder="Aggiungi un essenziale"><button class="btn" data-act="essAdd">${ic('plus')}</button></div></div>
   <div class="row"><button class="btn" data-act="tripRegen">${ic('shuffle')}Rigenera lista capi</button><button class="btn danger" data-act="tripDel">${ic('trash')}Elimina viaggio</button></div></div>`;
@@ -648,6 +703,7 @@ const GT = {
 /* icone a colori, disegnate per Armadio */
 const CK = {c: '#D9643A', s: '#A9B89A', b: '#F2D98B', p: '#EBC4B8', w: '#FFFDFA', l: '#C9B6E4', d: '#7E9CC4'};
 const CI = {
+  lips: `<path d="M10 15V9l7-5v11Z" fill="#CB2A72"/><path d="M9 15h9v5H9Z" fill="${CK.b}"/><rect x="7.5" y="20" width="12" height="8" rx="1.5" fill="${CK.p}"/><path d="M25 8v5M22.5 10.5h5"/>`,
   stats: `<rect x="5" y="17" width="5.5" height="10" rx="1.5" fill="${CK.s}"/><rect x="13.25" y="10" width="5.5" height="17" rx="1.5" fill="${CK.b}"/><rect x="21.5" y="5" width="5.5" height="22" rx="1.5" fill="${CK.c}"/><path d="M3 27.5h26"/>`,
   ai: `<path d="M15 3.5l2.6 7.4 7.4 2.6-7.4 2.6L15 23.5l-2.6-7.4-7.4-2.6 7.4-2.6Z" fill="${CK.b}"/><path d="M25 19.5l1.1 2.9 2.9 1.1-2.9 1.1L25 27.5l-1.1-2.9-2.9-1.1 2.9-1.1Z" fill="${CK.c}"/><circle cx="7" cy="25.5" r="2.5" fill="${CK.l}"/>`,
   trip: `<rect x="4" y="10" width="24" height="17" rx="3" fill="${CK.c}"/><path d="M10.5 10.8v15.4M21.5 10.8v15.4" stroke="${CK.b}" stroke-width="2.6"/><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M12 10V7.5A2.5 2.5 0 0 1 14.5 5h3A2.5 2.5 0 0 1 20 7.5V10"/>`,
@@ -922,28 +978,33 @@ async function checkGoals() {
   }
 }
 
-/* ---------- per te: consigli personalizzati ---------- */
+/* ---------- il pezzo giusto: idee di acquisto con regole nostre, senza AI.
+   Il quarto valore 'f' segna i capi di taglio femminile ---------- */
 const STYLE_PICKS = {
-  Minimal: [['Camicia bianca ampia', 'camicie', 'bianco'], ['Pantaloni dritti in lana', 'pantaloni', 'grigio'], ['Maglione girocollo', 'maglioni', 'beige'], ['Sneakers in pelle', 'sneakers', 'bianco'], ['Borsa a secchiello', 'borse', 'nero'], ['Cappotto lungo', 'giacche', 'cammello']],
+  Minimal: [['Camicia bianca ampia', 'camicie', 'bianco'], ['Pantaloni dritti in lana', 'pantaloni', 'grigio'], ['Maglione girocollo', 'maglioni', 'beige'], ['Sneakers in pelle', 'sneakers', 'bianco'], ['Borsa a secchiello', 'borse', 'nero', 'f'], ['Cappotto lungo', 'giacche', 'cammello']],
   Classico: [['Blazer sfoderato', 'giacche', 'blu navy'], ['Camicia oxford', 'camicie', 'azzurro'], ['Mocassini in pelle', 'eleganti', 'marrone'], ['Trench', 'giacche', 'beige'], ['Pantaloni chino', 'pantaloni', 'beige'], ['Orologio con cinturino in pelle', 'orologi', 'marrone']],
   Casual: [['Felpa girocollo', 'maglioni', 'grigio'], ['Jeans a gamba dritta', 'jeans', 'denim'], ['T-shirt a righe', 'tshirt', 'blu navy'], ['Sneakers basse', 'sneakers', 'bianco'], ['Giacca in jeans', 'giacche', 'denim'], ['Borsa in tela', 'borse', 'beige']],
   Streetwear: [['Felpa con cappuccio oversize', 'maglioni', 'nero'], ['Pantaloni cargo', 'pantaloni', 'verde oliva'], ['Sneakers chunky', 'sneakers', 'bianco'], ['Cappellino', 'cappelli', 'nero'], ['Bomber', 'giacche', 'verde oliva'], ['T-shirt oversize', 'tshirt', 'grigio']],
-  Romantico: [['Abito midi a fiori', 'abiti', 'rosa'], ['Cardigan corto', 'maglioni', 'beige'], ['Gonna plissé', 'gonne', 'rosa'], ['Ballerine', 'eleganti', 'bordeaux'], ['Orecchini di perle', 'gioielli', 'bianco'], ['Camicetta con fiocco', 'camicie', 'bianco']],
+  Romantico: [['Abito midi a fiori', 'abiti', 'rosa', 'f'], ['Cardigan corto', 'maglioni', 'beige', 'f'], ['Gonna plissé', 'gonne', 'rosa', 'f'], ['Ballerine', 'eleganti', 'bordeaux', 'f'], ['Orecchini di perle', 'gioielli', 'bianco', 'f'], ['Camicetta con fiocco', 'camicie', 'bianco', 'f'], ['Camicia in lino', 'camicie', 'bianco'], ['Cardigan morbido', 'maglioni', 'bordeaux'], ['Pantaloni morbidi', 'pantaloni', 'beige'], ['Sciarpa leggera', 'sciarpe', 'rosa']],
+  Elegante: [['Cappotto sartoriale', 'giacche', 'nero'], ['Camicia bianca', 'camicie', 'bianco'], ['Pantaloni a sigaretta', 'pantaloni', 'nero'], ['Stringate lucide', 'eleganti', 'nero'], ['Maglione a collo alto', 'maglioni', 'bordeaux'], ['Abito a tubino', 'abiti', 'nero', 'f'], ['Cintura sottile', 'cinture', 'nero']],
   Sportivo: [['Felpa tecnica', 'maglioni', 'grigio'], ['Pantaloni da tuta', 'pantaloni', 'nero'], ['Sneakers da corsa', 'sneakers', 'azzurro'], ['Giacca a vento', 'giacche', 'arancio'], ['Zaino', 'borse', 'nero'], ['T-shirt tecnica', 'tshirt', 'bianco']],
-  Boho: [['Abito lungo', 'abiti', 'arancio'], ['Gilet in suede', 'giacche', 'cammello'], ['Sandali in cuoio', 'sandali', 'marrone'], ['Gonna lunga', 'gonne', 'verde oliva'], ['Cappello a tesa larga', 'cappelli', 'beige'], ['Collana lunga', 'gioielli', 'giallo']],
-  Business: [['Blazer doppiopetto', 'giacche', 'grigio'], ['Camicia in seta', 'camicie', 'bianco'], ['Pantaloni sartoriali', 'pantaloni', 'blu navy'], ['Décolleté', 'eleganti', 'nero'], ['Borsa strutturata', 'borse', 'cammello'], ['Maglione in cashmere', 'maglioni', 'grigio']]
+  Boho: [['Abito lungo', 'abiti', 'arancio', 'f'], ['Gilet in suede', 'giacche', 'cammello'], ['Sandali in cuoio', 'sandali', 'marrone'], ['Gonna lunga', 'gonne', 'verde oliva', 'f'], ['Cappello a tesa larga', 'cappelli', 'beige'], ['Camicia coreana in lino', 'camicie', 'beige'], ['Pantaloni larghi', 'pantaloni', 'cammello'], ['Collana lunga', 'gioielli', 'giallo', 'f']],
+  Business: [['Blazer doppiopetto', 'giacche', 'grigio'], ['Camicia in seta', 'camicie', 'bianco'], ['Pantaloni sartoriali', 'pantaloni', 'blu navy'], ['Décolleté', 'eleganti', 'nero', 'f'], ['Borsa strutturata', 'borse', 'cammello', 'f'], ['Maglione in cashmere', 'maglioni', 'grigio']]
 };
 const GAP_PICKS = {top: ['T-shirt in cotone pesante', 'tshirt', 'bianco'], bottom: ['Jeans dritti', 'jeans', 'denim'], outer: ['Giacca leggera', 'giacche', 'beige'], shoes: ['Sneakers bianche', 'sneakers', 'bianco'], acc: ['Borsa a tracolla', 'borse', 'nero']};
 const SLOTL = {top: 'parti sopra', bottom: 'pantaloni o gonne', outer: 'capispalla', shoes: 'scarpe', acc: 'accessori'};
 const ACCENTS = [['Maglione colorato', 'maglioni', 'verde'], ['Camicia a righe', 'camicie', 'azzurro'], ['Sciarpa', 'sciarpe', 'bordeaux'], ['Cardigan', 'maglioni', 'giallo']];
-const pairsOf = r => S.items.filter(i => slot(i.sub) !== slot(r.sub) && (NEUTRAL.has(i.color) || NEUTRAL.has(r.color) || i.color === r.color)).sort((a, b) => (b.wears || []).length - (a.wears || []).length);
+const pairsOf = r => S.items.filter(i => !onSale(i) && slot(i.sub) !== slot(r.sub) && (NEUTRAL.has(i.color) || NEUTRAL.has(r.color) || i.color === r.color)).sort((a, b) => (b.wears || []).length - (a.wears || []).length);
 const recId = r => (r.name + '|' + r.sub + '|' + r.color).toLowerCase();
 const owned = r => S.items.some(i => i.sub === r.sub && i.color === r.color);
 const wished = r => S.wish.some(w => w.name.toLowerCase() === r.name.toLowerCase() && w.sub === r.sub);
 const hidden = () => (S.profile && S.profile.hiddenRecs) || [];
 function ruleRecs() {
-  const ar0 = armoOn(), ok = r => !owned(r) && !hidden().includes(recId(r)) && !(ar0 && nearFace(r) && ar0.bad.includes(r.color));
-  const mk = (a, why) => ({name: a[0], sub: a[1], color: a[2], why});
+  const T = S.profile.taste || {}, no = new Set(neverSubs(T)), nv = T.never || [], noF = S.profile.form === 'm' && !S.items.some(i => i.sub === 'gonne' || i.sub === 'abiti');
+  const taste = r => !no.has(r.sub) && !(T.avoid || []).includes(r.color) && !(r.f && noF) && !(nv.includes('tacchi') && /Décolleté/.test(r.name)) && !(nv.includes('lana') && /lana|cashmere|cardigan|maglion/i.test(r.name)) && !(nv.includes('pelle') && /pelle|cuoio|suede|mocassin|stringate/i.test(r.name));
+  const ar0 = armoOn(), ok = r => taste(r) && !owned(r) && !hidden().includes(recId(r)) && !(ar0 && nearFace(r) && ar0.bad.includes(r.color));
+  const love = r => (T.love || []).includes(r.color) ? 3 : 0;
+  const mk = (a, why) => ({name: a[0], sub: a[1], color: (T.avoid || []).includes(a[2]) ? ['blu navy', 'grigio', 'beige', 'marrone', a[2]].find(c => !(T.avoid || []).includes(c)) || a[2] : a[2], f: a[3] === 'f', why});
   const st = stats(), gaps = [];
   ['top', 'bottom', 'shoes', 'outer', 'acc'].forEach(k => { if ((st.cats[k] || 0) < 2) gaps.push(mk(GAP_PICKS[k], (st.cats[k] ? 'Hai solo un capo tra ' : 'Non hai ancora ') + SLOTL[k])); });
   if (!Object.keys(st.colors).some(c => !NEUTRAL.has(c))) ACCENTS.slice(0, 2).forEach(a => gaps.push(mk(a, 'Un tocco di colore tra i tuoi neutri')));
@@ -955,17 +1016,14 @@ function ruleRecs() {
   const uniq = a => a.filter((r, i) => ok(r) && a.findIndex(x => recId(x) === recId(r)) === i);
   const AN = {maglioni: 'Maglione', camicie: 'Camicia', tshirt: 'T-shirt', body: 'Top', sciarpe: 'Sciarpa', giacche: 'Giacca'};
   const arm = ar0 ? ar0.top.flatMap((c, j) => [['maglioni', 'camicie', 'body', 'sciarpe', 'tshirt', 'giacche'][j % 6]].map(sub => ({name: `${AN[sub]} ${c}`, sub, color: c, why: 'Nei tuoi colori · ' + ar0.l}))) : [];
-  return [...(arm.length ? [{title: 'Nei colori della tua armocromia', items: uniq(arm).slice(0, 8)}] : []), {title: 'Scelti per il tuo stile', items: uniq(sty).sort((a, b) => pairsOf(b).length - pairsOf(a).length).filter(r => !fav.some(x => recId(x) === recId(r))).slice(0, 8)},
-    {title: 'Completano il tuo armadio', items: uniq(gaps).slice(0, 6)}, {title: 'Valorizzano i tuoi preferiti', items: uniq(fav)}].filter(x => x.items.length);
+  return [{title: 'Completano il tuo armadio', items: uniq(gaps).slice(0, 6)}, {title: 'Valorizzano i tuoi preferiti', items: uniq(fav)},
+    {title: 'Scelti per il tuo stile', items: uniq(sty).sort((a, b) => love(b) + pairsOf(b).length - love(a) - pairsOf(a).length).filter(r => !fav.some(x => recId(x) === recId(r))).slice(0, 8)},
+    {title: 'Nei colori della tua armocromia', prem: true, items: uniq(arm).slice(0, 8)}].filter(x => x.items.length);
 }
-const feed = () => { const seen = new Set(); return (S.recs && S.recs.sections ? S.recs.sections : ruleRecs()).map(x => ({...x, items: x.items.filter(r => { const k = recId(r); if (hidden().includes(k) || seen.has(k)) return false; seen.add(k); return true; })})).filter(x => x.items.length); };
-let RB = false;
-async function aiRecs() {
-  if (!aiOn()) return toast('L\'AI non è attiva su questo server');
-  RB = true; render();
-  try { S.recs = await api('POST', '/api/ai/recs', {}); } catch (e) { aiErr(e); }
-  RB = false; render();
-}
+const feed = () => { const seen = new Set(); return ruleRecs().map(x => ({...x, items: x.items.filter(r => { const k = recId(r); if (seen.has(k)) return false; seen.add(k); return true; })})).filter(x => x.items.length); };
+/* eBay: ricerca con il nome del capo. LH_ItemCondition=3000 = solo usato */
+const ebayUrl = (r, used) => `https://www.ebay.it/sch/i.html?_nkw=${encodeURIComponent([r.name, has1(r.name, r.color) ? '' : r.color, {f: 'donna', m: 'uomo'}[(S.profile && S.profile.form) || ''] || ''].filter(Boolean).join(' '))}${used ? '&LH_ItemCondition=3000' : ''}`;
+const has1 = (a, b) => String(a || '').toLowerCase().includes(String(b || '').toLowerCase().slice(0, -1));
 const RX = {};
 const SHOPC = {};
 let SHOPF = 'tutti', SHOPL = 4;
@@ -984,7 +1042,6 @@ async function shopSearch(r, cond) {
 }
 const shopList = (r) => (SHOPC[recId(r) + '|' + SHOPF + '|' + SHOPL] || {}).list || [];
 const money = (n, c) => { try { return n.toLocaleString('it-IT', {style: 'currency', currency: c}); } catch { return n.toFixed(2) + ' ' + c; } };
-function syncQueue() {}
 const prodRows = (r, k, list) => list.map((x, i) => `<div class="pr"><span class="mini">${prodPic(x, r)}</span><div style="flex:1"><div class="t">${esc(x.title)}</div><div class="muted xs">${esc(x.seller)}${x.rating ? ` · ★ ${esc(Number(x.rating).toFixed(1))} (${esc(x.count)})` : ''}${x.used ? ' · usato' : ''}${x.freeShip ? ' · spedizione gratis' : ''}</div>
       <div style="margin-top:4px"><span class="pz">${esc(money(x.price, x.cur))}</span>${x.list && x.list > x.price ? `<s>${esc(money(x.list, x.cur))}</s><span class="off">-${Math.round((1 - x.price / x.list) * 100)}%</span>` : ''}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px"><a class="btn" style="min-height:38px;padding:0 14px" href="${esc(x.url)}" target="_blank" rel="noopener">Vedi</a><button class="btn ib" style="min-height:38px;height:38px;width:44px" data-act="shopWish" data-k="${esc(k)}" data-i="${i}" aria-label="Salva in wishlist">${ic('heart')}</button></div></div>`).join('');
@@ -1005,34 +1062,34 @@ async function loadShop(k) {
 function recCard(r) { const k = recId(r); RX[k] = r; const w = wished(r), n = pairsOf(r).length;
   return `<div class="rc"><button class="tile" data-act="rec" data-k="${esc(k)}"><div class="ph">${shape(r.sub, r.color)}</div><div class="nm">${esc(r.name)}</div><div class="mt">Si abbina con ${n} tuoi capi</div>${r.why ? `<span class="why">${esc(r.why)}</span>` : ''}</button>
   <button class="hb ${w ? 'on' : ''}" data-act="recWish" data-k="${esc(k)}" aria-label="${w ? 'Già in wishlist' : 'Aggiungi alla wishlist'}">${ic('heart')}</button></div>`; }
-function vPerTe() {
-  const p = S.profile, secs = feed(); syncQueue(secs); const pause = activeGoals().find(g => g.type === 'nobuy' || g.type === 'second');
-  return `<div class="stack"><div class="top"><div><p class="over">Scelti in base ai tuoi gusti</p><h1>Per te</h1></div>
-  ${aiOn() ? `<button class="btn ai" data-act="recAI" ${RB ? 'disabled' : ''}>${RB ? '<i class="spin"></i>Scelgo…' : ic('spark') + (S.recs ? 'Rinnova' : 'Con l\'AI')}</button>` : ''}</div>
-  <div class="chips">${[...(p.styles || []), p.fit, S.items.length + ' capi'].filter(Boolean).map(x => `<span class="chip" style="cursor:default">${esc(x)}</span>`).join('')}<button class="chip" data-act="go" data-to="profilo">Modifica gusti</button></div>
+function vPezzo() {
+  const p = S.profile, secs = feed(), pause = activeGoals().find(g => g.type === 'nobuy' || g.type === 'second'), z = stats().sleeping.filter(i => !onSale(i)).length;
+  const head = `<div><p class="over">Idee dal tuo armadio</p><h1>Il pezzo giusto</h1><p class="muted sm" style="margin:6px 0 0">Pochi capi che si abbinano a quelli che hai già.</p></div>`;
+  if (!S.items.length) return `<div class="stack">${head}<div class="empty"><h3>Prima serve il tuo armadio</h3><p>Aggiungi almeno 5 capi: così capisco cosa completa davvero i tuoi outfit.</p><button class="btn pri" data-act="addItem">${ic('plus')}Aggiungi un capo</button></div></div>`;
+  return `<div class="stack">${head}
+  <div class="chips">${[...(p.styles || []), S.items.length + ' capi'].filter(Boolean).map(x => `<span class="chip" style="cursor:default">${esc(x)}</span>`).join('')}<button class="chip" data-act="tasteEdit">Modifica gusti</button></div>
   ${pause ? `<div class="note" style="display:flex;gap:10px;align-items:center">${gIcon(pause.type, 'on', true)}<span>Hai un obiettivo "${esc(GT[pause.type].t)}" in corso: salva quello che ti piace in wishlist${pause.type === 'second' ? ' e cercalo usato' : ' e decidi alla fine della pausa'}.</span></div>` : ''}
-  ${S.recs ? `<p class="muted xs">Consigli dell'AI del ${esc(new Date(S.recs.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'long'}))} · <button class="btn ghost xs" style="min-height:0;padding:0;font-size:12px;text-decoration:underline" data-act="recRule">torna ai consigli automatici</button></p>` : ''}
-  ${secs.length ? secs.map(x => `<div class="gap8"><h3>${esc(x.title)}</h3><div class="rail">${x.items.map(recCard).join('')}</div></div>`).join('') : `<div class="empty"><h3>Per ora è tutto</h3><p>Hai scartato o hai già tutti i capi che ti avrei proposto. Prova a cambiare i tuoi gusti nel profilo${aiOn() ? ' o chiedi all\'AI' : ''}.</p></div>`}
-  <p class="note">Il cuore aggiunge il capo alla wishlist. Più dici cosa ti piace e cosa no, più i consigli diventano tuoi.</p></div>`;
+  ${z ? `<button class="card row tastec" data-act="go" data-to="stats">${cic('wear', 34)}<span class="gr"><b>Prima guarda cosa hai</b><span class="muted sm">${z} ${z === 1 ? 'capo fermo' : 'capi fermi'} da più di 2 mesi: forse il pezzo giusto è già lì</span></span>${ic('right')}</button>` : ''}
+  ${secs.length ? secs.map(x => `<div class="gap8"><h3>${esc(x.title)}${x.prem ? ' ' + PTAG : ''}</h3><div class="rail">${x.items.map(recCard).join('')}</div></div>`).join('') : `<div class="empty"><h3>Per ora non ti manca nulla</h3><p>Hai già i capi che ti avrei proposto, o li hai scartati. Puoi cambiare i tuoi gusti per vedere altre idee.</p></div>`}
+  <p class="note">Il cuore salva il capo in wishlist. I disegni sono indicativi: foto, prezzi e taglie li vedi su eBay.</p></div>`;
 }
 function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w = wished(r), pr = (r.pairs && r.pairs.length ? r.pairs.map(itemById).filter(Boolean) : pairsOf(r)).slice(0, 6);
-  const q = encodeURIComponent(`${r.name} ${r.color}`);
   return `${shTop(esc(r.name), esc(SUBL[r.sub] + ' · ' + r.color))}<div class="big">${shape(r.sub, r.color)}</div>
   ${r.why ? `<p style="margin:14px 0 0"><span class="why" style="font-size:13px">${esc(r.why)}</span></p>` : ''}
   <div class="gap8" style="margin-top:16px"><p class="over">Lo abbini con</p>${pr.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${pr.map(i => tileItem(i)).join('')}</div>` : '<p class="muted sm">Ancora nessun capo adatto nel tuo armadio.</p>'}</div>
   ${CONFIG.shop ? `<div class="gap8 shopSec" style="margin-top:20px"><div class="row between"><p class="over">Nei negozi</p><div class="chips">${chipsHtml([['tutti', 'Tutti'], ['new', 'Nuovo'], ['secondhand', 'Usato']], SHOPF, 'shopF', `data-k="${esc(k)}"`)}</div></div>
     <div class="card" style="padding:4px 14px" id="shopBox"></div><p class="muted xs">Prodotti dal catalogo Shopify, aggiornati in tempo reale. Prezzo e disponibilità finali sul sito del negozio.</p></div>` : ''}
   <div class="row" style="margin-top:16px"><button class="btn ${w ? '' : 'pri'}" data-act="recWish" data-k="${esc(k)}" ${w ? 'disabled' : ''}>${ic('heart')}${w ? 'Già in wishlist' : 'Mi piace: in wishlist'}</button>
-  <a class="btn" href="https://www.google.com/search?tbm=shop&q=${q}" target="_blank" rel="noopener">${ic('ext')}Cerca nei negozi</a>
-  <a class="btn" href="https://www.vinted.it/catalog?search_text=${q}" target="_blank" rel="noopener">${ic('tag')}Cerca usato</a>
+  <a class="btn" href="${esc(ebayUrl(r, activeGoals().some(g => g.type === 'second')))}" target="_blank" rel="noopener">${ic('ext')}Cercalo su eBay</a>
+  <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
   <button class="btn ghost" data-act="recHide" data-k="${esc(k)}">Non fa per me</button></div>`; }); }
 
-const VIEWS = {obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza};
+const VIEWS = {obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
 function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
 function reSheet() { const c = $('#shc'); if (SHEET && c) c.innerHTML = SHEET(); }
-function closeSheet() { SHEET = null; $('#layer').innerHTML = ''; if (dictRec && dictOn) dictRec.stop(); }
+function closeSheet() { SHEET = null; BV = null; $('#layer').innerHTML = ''; if (dictRec && dictOn) dictRec.stop(); }
 const shTop = (t, sub = '') => `<div class="sh-top"><div>${sub ? `<p class="over">${sub}</p>` : ''}<h2>${t}</h2></div><button class="btn ib" data-act="close" aria-label="Chiudi">${ic('x')}</button></div>`;
 const after = () => { reSheet(); render(); };
 
@@ -1047,12 +1104,53 @@ function shItem(id) { DELC = null; openSheet(() => { const i = itemById(id); if 
   ${i.note ? `<div class="notebox">${ic('note')}<p>${esc(i.note)}</p></div>` : ''}
   ${tRange(i) ? `<p class="sm trow">${ic('temp')}Da indossare ${tRange(i)}</p>` : ''}
   ${armo() && nearFace(i) ? `<p class="sm trow">${ic('drop')}${armoFit(i) > 0 ? `Nei tuoi colori (${esc(armo().l)}): ti valorizza vicino al viso` : armoFit(i) < 0 ? `Per la tua armocromia è meglio lontano dal viso: abbinalo a una sciarpa o un gioiello nei tuoi colori` : `Colore neutro per la tua armocromia`}</p>` : ''}
+  ${onSale(i) ? `<div class="washrow"><span>${ic('tag')}<span><b>In vendita${i.sale.ask ? ' a ' + money(Number(i.sale.ask), 'EUR') : ''}</b><span class="xs muted" style="display:block">Dal ${fmtDay(i.sale.on, {day: 'numeric', month: 'long'})}. Dress me e Stylist non lo propongono</span></span></span><button class="btn" data-act="sell" data-id="${i.id}">Gestisci</button></div>` : ''}
   <div class="washrow ${isDirty(i) ? 'dirty' : ''}"><span>${ic('wash')}<span><b>${isDirty(i) ? 'Da lavare' : 'Pulito'}</b><span class="xs muted" style="display:block">${wearsSinceWash(i) ? `Indossato ${wearsSinceWash(i)} ${wearsSinceWash(i) === 1 ? 'volta' : 'volte'} ${i.washed ? 'dall\'ultimo lavaggio' : ''}` : i.washed ? 'Lavato il ' + fmtDay(i.washed, {day: 'numeric', month: 'short'}) : 'Nessun utilizzo dall\'ultimo lavaggio'}${Number(i.washEvery) > 0 ? ` · da lavare ogni ${i.washEvery} utilizzi` : ''}</span></span></span>
   <button class="btn" data-act="${isDirty(i) ? 'washed' : 'toWash'}" data-id="${i.id}">${isDirty(i) ? `${ic('check')}Lavato` : 'Da lavare'}</button></div>
   <div class="kpis" style="margin-top:16px"><div class="kpi"><span class="over">Indossato</span><b>${n}×</b></div><div class="kpi"><span class="over">Ultima volta</span><b>${l ? (daysAgo(l) === 0 ? 'oggi' : daysAgo(l) + ' gg') : '—'}</b></div><div class="kpi"><span class="over">Costo per uso</span><b>${c != null ? eur(c) : '—'}</b></div></div>
   <p class="muted sm" style="margin:12px 0">${[i.brand, i.color, i.price ? eur(i.price) : '', i.bought ? 'preso il ' + fmtDay(i.bought, {day: 'numeric', month: 'short', year: 'numeric'}) : '', i.second ? 'seconda mano' : '', (i.seasons || []).join(', ')].filter(Boolean).map(esc).join(' · ')}</p>
-  <div class="row"><button class="btn pri" data-act="wearItem" data-id="${i.id}" ${(i.wears || []).includes(today()) ? 'disabled' : ''}>${ic('check')}${(i.wears || []).includes(today()) ? 'Indossato oggi' : "L'ho messo oggi"}</button><button class="btn" data-act="styleWith" data-id="${i.id}">${ic('shuffle')}Abbinalo</button><button class="btn" data-act="editItem" data-id="${i.id}">${ic('edit')}Modifica</button>
+  <div class="row"><button class="btn pri" data-act="wearItem" data-id="${i.id}" ${(i.wears || []).includes(today()) ? 'disabled' : ''}>${ic('check')}${(i.wears || []).includes(today()) ? 'Indossato oggi' : "L'ho messo oggi"}</button><button class="btn" data-act="styleWith" data-id="${i.id}">${ic('shuffle')}Abbinalo</button><button class="btn" data-act="editItem" data-id="${i.id}">${ic('edit')}Modifica</button>${onSale(i) ? '' : `<button class="btn" data-act="sell" data-id="${i.id}">${ic('tag')}Vendilo</button>`}
   <button class="btn danger" data-act="delItem" data-id="${i.id}">${ic('trash')}${DELC === i.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`; }); }
+
+/* vendilo: prepara l'annuncio, senza AI. La bozza resta nel capo (item.sale) */
+let SL = null;
+const slSearch = i => encodeURIComponent([i.brand, SUBL[i.sub], i.color].filter(Boolean).join(' '));
+const slHint = () => { const i = itemById(SL.id), r = i && sellPrice(i.price, SL.cond); return !i ? '' : r ? `Indicativo: <b>${r[0] === r[1] ? money(r[0], 'EUR') : `da ${money(r[0], 'EUR')} a ${money(r[1], 'EUR')}`}</b>, partendo da ${money(Number(i.price), 'EUR')} pagati.` : Number(i.price) > 0 ? 'Scegli le condizioni per avere un prezzo indicativo.' : 'Non so quanto l’hai pagato: tocca «Già venduti» per vedere a quanto sono stati venduti capi simili.'; };
+const slText = () => { const i = itemById(SL.id); return SL.txt != null ? SL.txt : sellText(i, SL); };
+function slSave(me = SL) { clearTimeout(me.t); const i = itemById(me.id); if (!i) return; const {cond, size, mat, meas, flaw, ask, txt, on} = me; return saveRec('items', {...i, sale: {cond, size, mat, meas, flaw, ask, txt, on}}); }
+const slLater = () => { const me = SL; clearTimeout(me.t); me.t = setTimeout(() => slSave(me), 700); };
+function slSync() { const a = $('#slTitle'), b = $('#slTxt'), h = $('#slHint'), i = itemById(SL.id); if (a) a.value = sellTitle(i, SL); if (b && SL.txt == null) b.value = slText(); if (h) h.innerHTML = slHint(); }
+async function slPhoto(i) {
+  if (!i.photo) return; const me = SL, im = new Image(); await new Promise((r, j) => { im.onload = r; im.onerror = j; im.src = i.photo; });
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); me.jpg = c.toDataURL('image/jpeg', .92);
+  const b = $('#slPh'); if (b && SL === me) { b.href = me.jpg; b.hidden = false; }
+}
+function shSell(id) {
+  const i0 = itemById(id); if (!i0) return; const o = i0.sale || {};
+  SL = {id, cond: o.cond || '', size: o.size || '', mat: o.mat || '', meas: o.meas || '', flaw: o.flaw || '', ask: o.ask || '', txt: o.txt ?? null, on: o.on || null, sold: false, jpg: null, t: null};
+  openSheet(() => { const i = itemById(id); if (!i) return shTop('Capo eliminato');
+    if (SL.sold) return `${shTop('Venduto!', esc(i.name))}<div class="gap16"><label class="f"><span>Quanto hai incassato? (€)</span><input type="number" inputmode="decimal" min="0" step="0.5" data-sl="got" value="${esc(SL.got)}"></label>
+      <p class="note" style="margin:0">Il capo esce dall’armadio e dagli outfit che lo contengono. L’incasso resta nelle Statistiche.</p>
+      <div class="row"><button class="btn pri" data-act="slDone">${ic('check')}Conferma e togli dall’armadio</button><button class="btn" data-act="slBack">Indietro</button></div></div>`;
+    const inp = (k, l, ph, n) => `<label class="f"><span>${l}</span><input type="text" data-sl="${k}" maxlength="${n}" placeholder="${ph}" value="${esc(SL[k])}"></label>`;
+    return `${shTop('Vendilo', esc(i.name))}<div class="gap16">
+    <div class="slhead"><div class="mini">${pic(i)}</div><p class="muted sm" style="margin:0">Preparo l’annuncio, poi lo pubblichi tu su eBay.</p></div>
+    <div><p class="over">1 · Condizioni</p><div class="chips wrap" style="margin-top:8px">${chipsHtml(SELL_CONDS.map(c => [c[0], c[1]]), SL.cond, 'slCond')}</div></div>
+    <div class="two">${inp('size', 'Taglia', 'es. M o 42', 20)}${inp('mat', 'Materiale', 'es. 100% cotone', 80)}</div>
+    ${inp('meas', 'Misure · facoltativo', 'es. spalle 42 cm, lunghezza 68 cm', 160)}${inp('flaw', 'Difetti · facoltativo', 'es. piccolo segno sulla manica', 200)}
+    <div><p class="over">2 · Prezzo</p><p class="sm" id="slHint" style="margin:0 0 8px">${slHint()}</p><div class="two" style="align-items:end"><label class="f"><span>Il tuo prezzo (€)</span><input type="number" inputmode="decimal" min="0" step="0.5" data-sl="ask" value="${esc(SL.ask)}"></label><a class="btn" href="https://www.ebay.it/sch/i.html?_nkw=${slSearch(i)}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">${ic('ext')}Già venduti</a></div></div>
+    <div class="gap8"><p class="over">3 · Annuncio</p><label class="f"><span>Titolo</span><input type="text" id="slTitle" readonly value="${esc(sellTitle(i, SL))}"></label><button class="btn" data-act="slCopy" data-k="slTitle">${ic('copy')}Copia titolo</button>
+    <label class="f"><span>Descrizione</span><textarea id="slTxt" data-sl="txt" rows="11" maxlength="1500">${esc(slText())}</textarea></label><div class="row"><button class="btn" data-act="slCopy" data-k="slTxt">${ic('copy')}Copia descrizione</button><button class="btn ghost" data-act="slAuto" id="slAuto" ${SL.txt == null ? 'hidden' : ''}>Riscrivila dai dati</button></div></div>
+    <div class="gap8"><p class="over">4 · Foto</p><p class="sm" style="margin:0">Fanne di nuove con luce naturale: davanti, dietro, etichetta con taglia e materiale, e un primo piano dei difetti. Vendono meglio di una foto senza sfondo.</p>${i.photo ? `<a class="btn" id="slPh" download="${esc(String(i.name).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'capo')}.jpg" ${SL.jpg ? `href="${SL.jpg}"` : 'hidden'}>${ic('cam')}Scarica la foto che hai già</a>` : ''}</div>
+    ${['profumi', 'calze'].includes(i.sub) ? '<p class="note" style="margin:0">Profumi e calze: di solito si possono vendere solo se nuovi. Controlla le regole del sito prima di pubblicare.</p>' : ''}
+    <div class="gap8"><p class="over">5 · Pubblica</p><a class="btn full" href="https://www.ebay.it/sl/sell" target="_blank" rel="noopener">${ic('ext')}Apri eBay</a>
+    ${SL.on ? `<button class="btn pri full" data-act="slSold">${ic('check')}L’ho venduto</button><button class="btn full" data-act="slOff">Togli dalla vendita</button>` : `<button class="btn pri full" data-act="slOn">${ic('tag')}Segna come in vendita</button><p class="muted xs" style="margin:0">Resta nel tuo armadio con l’etichetta «In vendita», ma Dress me e lo Stylist non lo propongono più.</p>`}</div></div>`; });
+  slPhoto(i0).catch(() => {});
+}
+async function removeItem(id) {
+  for (const o of S.outfits.filter(o => o.items.includes(id))) { o.items = o.items.filter(x => x !== id); await saveRec('outfits', o); }
+  await delRec('items', id);
+}
 
 /* gestione categoria personalizzata */
 let CT = null;
@@ -1484,6 +1582,7 @@ function shForm(item, fromWish) {
   F.fromWish = fromWish || null; F.busy = false; F.aiNote = '';
   openSheet(() => `${shTop(F.id ? 'Modifica capo' : 'Nuovo capo')}<div class="gap16">
   <label class="drop ${F.cut ? 'cut' : ''}" style="aspect-ratio:16/10">${F.cutBusy ? '<span class="cutwork"><i class="spin"></i>Tolgo lo sfondo…</span>' : ''}${F.photo ? `<img src="${esc(F.photo)}" alt="">` : `${ic('cam')}<b>Aggiungi una foto</b><span class="muted sm">${aiOn() ? "L'AI riconosce tipo, colore e stagione" : 'Facoltativa: senza foto usiamo un disegno'}</span>`}<input type="file" accept="image/*" data-file="item"></label>
+  ${F.id || F.photo ? '' : bvBtn('c')}
   ${F.photo ? `<div class="cutbar"><div class="row" style="gap:8px"><button class="btn" data-act="fCut" ${F.cutBusy ? 'disabled' : ''}>${ic('cut')}${F.cut ? 'Rifai' : 'Rimuovi sfondo'}</button><button class="btn" data-act="fCutEdit" ${F.cutBusy ? 'disabled' : ''}>${ic('edit')}Ritocca a mano</button>${F.cut ? `<button class="btn ghost" data-act="fCutUndo">Annulla</button>` : ''}</div>
   ${F.cut ? `<div class="row" style="gap:8px;align-items:center"><span class="muted sm">Sensibilità</span><div class="chips">${chipsHtml([['0', 'Delicata'], ['1', 'Media'], ['2', 'Forte']], String(F.cutLv ?? 1), 'fCutLv')}</div></div>` : `<p class="muted xs" style="margin:0">Avviene tutto sul tuo dispositivo. Se il risultato non ti convince, con Ritocca a mano puoi contornare il capo con il dito.</p>`}
   <details class="ce-tips in-form" ${F.cutFail ? 'open' : ''}><summary>Come fotografare per uno scontorno automatico perfetto</summary>${cutTips()}</details></div>` : ''}
@@ -1520,7 +1619,7 @@ async function analyze(image) {
 
 /* scheda outfit */
 function shOutfit(id) { DELC = null; openSheet(() => { const o = S.outfits.find(x => x.id === id); if (!o) return shTop('Outfit eliminato');
-  return `${shTop(esc(o.name), esc([(OCC.find(x => x[0] === o.occ) || [, ''])[1], o.lookbook].filter(Boolean).join(' · ')))}${collage(o.items)}
+  return `${shTop(esc(o.name), esc([(OCC.find(x => x[0] === o.occ) || [, ''])[1], o.lookbook].filter(Boolean).join(' · ')))}${collage(o.items)}${mkPanel(o.items, o.occ, o.mk, 'outfit:' + o.id)}
   <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${o.items.map(itemById).filter(Boolean).map(i => tileItem(i)).join('')}</div>
   <div class="row" style="margin-top:16px;flex-wrap:nowrap"><input type="date" id="odate" value="${today()}" aria-label="Data"><button class="btn pri" data-act="planOutfit" data-id="${o.id}">Pianifica</button></div>
   <div class="row" style="margin-top:12px"><button class="btn" data-act="wearOutfit" data-id="${o.id}">${ic('check')}Indossato oggi</button><button class="btn" data-act="editOutfit" data-id="${o.id}">${ic('edit')}Modifica</button><button class="btn danger" data-act="delOutfit" data-id="${o.id}">${ic('trash')}${DELC === o.id ? 'Conferma' : 'Elimina'}</button></div>`; }); }
@@ -1547,11 +1646,12 @@ function openComposer(o, date) {
   const its = o ? o.items.map(itemById).filter(Boolean) : [];
   const sel = {}, used = new Set();
   const lay = its.some(i => i.sub === 'abiti') ? 2 : its.some(i => slot(i.sub) === 'outer') ? 4 : 3;
-  CP = {o: o || null, date: date || null, lay, acc: its.some(i => CROWS.acc.f(i)), sel, pin: {}, f: {sea: '', clean: true, cat: ''}, fopen: false, extra: []};
+  CP = {o: o || null, date: date || null, lay, acc: its.some(i => CROWS.acc.f(i)), sel, pin: {}, f: {sea: '', clean: true, cat: ''}, fopen: false, extra: [], occ: (o && o.occ) || TODAY.occ || 'casual', mk: (o && o.mk) || null}; MKO = '';
   for (const r of Object.keys(CROWS)) { const it = its.find(i => CROWS[r].f(i) && !used.has(i.id)); if (it) { sel[r] = it.id; used.add(it.id); } }
   CP.extra = its.filter(i => !used.has(i.id)).map(i => i.id);
   CP.layers = sel.top3 ? 2 : sel.top2 ? 1 : 0;
   if (!o) cpShuffle(true);
+  if (CP.mk) CP.mk = {...CP.mk, k: cpIds().join()};
   let z = $('#composer'); if (!z) { z = document.createElement('div'); z.id = 'composer'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'Crea outfit'); document.body.appendChild(z); }
   drawComposer();
 }
@@ -1570,7 +1670,9 @@ function drawComposer() {
     const lab = (r === 'top' || r === 'dress') && CP.layers ? (r === 'top' ? 'Sopra · base' : 'Abito · base') : R.l;
     const ctl = (r === 'top' || r === 'dress') && (CP.layers || 0) < 2 ? `<button class="cpadd" data-act="cpLayer">${ic('plus')}strato</button>` : (r === 'top2' && CP.layers === 1) || r === 'top3' ? `<button class="cpadd" data-act="cpLayerDel" aria-label="Togli questo strato">${ic('x')}</button>` : '';
     return `<section class="cprow" data-r="${r}"><span class="cplab"><i style="background:${({top: '#4F7DF0', top2: '#8B5CF6', top3: '#E2457E', dress: '#E2457E', bottom: '#3FB37A', shoes: '#8B5E3C', outer: '#E0A22A', acc: '#F0643A'})[r] || 'var(--clay)'}"></i>${lab}${ctl}</span>${list.length || R.opt ? `<div class="cpcar" data-r="${r}">${cards.join('')}</div>` : `<div class="cpempty">Nessun capo qui${nf ? ' con questi filtri' : ''}${r === 'dress' ? ': prova la vista con 3 righe' : ''}.</div>`}</section>`; }).join('')}</div>
+  <div class="cp-mk" id="cpmk"></div>
   <div class="cp-dock"><div class="cp-seg" role="group" aria-label="Righe">${[[2, 'Abito', 'abiti', 'Abito e scarpe'], [3, 'Base', 'tshirt', 'Sopra, sotto e scarpe'], [4, 'Strati', 'giacche', 'Con capospalla']].map(([n, l, sub, t]) => `<button class="cp-l ${CP.lay === n ? 'on' : ''}" data-act="cpLay" data-v="${n}" aria-pressed="${CP.lay === n}" title="${t}">${miniSil(sub)}<span>${l}</span></button>`).join('')}</div><button class="cp-l cp-acc ${CP.acc ? 'on' : ''}" data-act="cpAcc" aria-pressed="${CP.acc}" title="Aggiungi la riga degli accessori">${miniSil('borse')}<span>Accessori</span></button><button class="cp-mix" data-act="cpDice">${ic('shuffle')}<span>Mescola</span></button></div>`;
+  drawCpMk();
   z.querySelectorAll('.cpcar').forEach(car => { const cur = car.querySelector('.cpit.cur') || car.querySelector('.cpit'); if (cur) { car.scrollLeft = cur.offsetLeft - (car.clientWidth - cur.offsetWidth) / 2; if (!cur.classList.contains('cur')) cpPick(car); }
     let tm; car.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => cpPick(car), 90); }, {passive: true}); });
 }
@@ -1581,7 +1683,7 @@ function cpPick(car) {
   car.querySelectorAll('.cpit').forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = el; } });
   if (!best) return; const r = car.dataset.r, id = best.dataset.id || null;
   if (CP.sel[r] !== id && CP.pin[r]) CP.pin[r] = false;
-  CP.sel[r] = id; car.querySelectorAll('.cpit').forEach(el => el.classList.toggle('cur', el === best));
+  const chg = CP.sel[r] !== id; CP.sel[r] = id; if (chg) drawCpMk(); car.querySelectorAll('.cpit').forEach(el => el.classList.toggle('cur', el === best));
   car.querySelectorAll('.cppin').forEach(b => b.classList.toggle('on', !!CP.pin[r] && b.closest('.cpit') === best));
 }
 function cpScrollTo(r, id, smooth = true) {
@@ -1612,8 +1714,9 @@ function cpShuffle(silent) {
 function closeComposer() { const z = $('#composer'); if (z) z.remove(); CP = null; }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && CP && !$('#zoom')) { ev.stopImmediatePropagation(); closeComposer(); } }, true);
 function shMaker(o, date) { openComposer(o, date); }
-function shMakerDetails(o, date, items) {
+function shMakerDetails(o, date, items, mk) {
   MK = o ? {id: o.id, items: [...items], name: o.name, occ: o.occ || 'casual', lookbook: o.lookbook || '', date: date || null, cat: 'vestiti', created: o.created, style: o.style, season: o.season} : {id: null, items: [...items], name: '', occ: TODAY.occ || 'casual', lookbook: '', date: date || null, cat: 'vestiti'};
+  MK.mk = mk || null;
   const lbs = [...new Set(S.outfits.map(x => x.lookbook).filter(Boolean))];
   openSheet(() => `${shTop(MK.id ? 'Modifica outfit' : 'Crea outfit', MK.date ? 'Per ' + esc(fmtDay(MK.date)) : '')}<div class="gap16">
   ${collage(MK.items)}
@@ -1621,6 +1724,7 @@ function shMakerDetails(o, date, items) {
   <div class="gap8"><p class="over">Occasione</p><div class="chips">${chipsHtml(OCC, MK.occ, 'mkOcc')}</div></div>
   <label class="f"><span>Lookbook</span><input type="text" data-mk="lookbook" value="${esc(MK.lookbook)}" list="lbs" placeholder="Es. Lavoro, Weekend, Viaggio a Lisbona"><datalist id="lbs">${lbs.map(l => `<option value="${esc(l)}">`).join('')}</datalist></label>
   <button class="btn full" data-act="mkBack">${ic('left')}Cambia i capi</button>
+  ${mkPanel(MK.items, MK.occ, MK.mk, 'maker')}
   <button class="btn pri full" data-act="saveOutfit" ${MK.items.length ? '' : 'disabled'}>Salva outfit${MK.date ? ' e pianifica' : ''}</button></div>`);
 }
 
@@ -1637,7 +1741,7 @@ function shSuggest(o = {}) {
     ${SG.ai ? (aiOn() ? `<label class="f"><span>Dettagli (facoltativo)</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><textarea id="sgNote" data-sg="note" placeholder="Es. aperitivo all'aperto, voglio qualcosa di rilassato ma curato">${esc(SG.note)}</textarea>${dict ? `<button class="btn ib mic ${dictOn ? 'on' : ''}" data-act="mic" aria-label="Detta">${ic('mic')}</button>` : ''}</div></label>
       <button class="btn ai full" data-act="sgAsk" ${SG.busy ? 'disabled' : ''}>${SG.busy ? '<i class="spin"></i>Sto componendo…' : ic('spark') + (SG.ids ? 'Proponine un altro' : 'Proponi un outfit')}</button>`
       : `<p class="note">L'AI non è attiva su questo server: uso gli abbinamenti automatici.</p>`) : ''}
-    ${SG.ids ? `${SG.name ? `<h3>${esc(SG.name)}</h3>` : ''}${collage(SG.ids)}${accPanel(SG.ids, 'accS', SG)}${SG.why ? `<p class="aiout">${esc(SG.why)}</p>` : ''}${styleAdvice(SG.ids, SG.style)}
+    ${SG.ids ? `${SG.name ? `<h3>${esc(SG.name)}</h3>` : ''}${collage(SG.ids)}${accPanel(SG.ids, 'accS', SG)}${SG.why ? `<p class="aiout">${esc(SG.why)}</p>` : ''}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
       <div class="row">${!SG.ai || !aiOn() ? `<button class="btn" data-act="sgShuffle">${ic('shuffle')}Mescola</button>` : ''}<button class="btn" data-act="sgSave">Salva outfit</button><button class="btn pri" data-act="sgPlan">${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div>` : ''}</div>`; });
   if (SG.ai && !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), null, SG.style, SG.sea); reSheet(); }
 }
@@ -1648,9 +1752,317 @@ async function stylistAsk() {
   try {
     const r = await api('POST', '/api/ai/stylist', {occ: SG.occ, style: SG.style || undefined, season: SG.sea || undefined, weather: {temp: Number(w.temp) || 0, cond: String(w.cond || ''), city: w.city || undefined, rain: w.rain || undefined},
       when: SG.date && SG.date !== today() ? fmtDay(SG.date) : undefined, note: SG.note || undefined, exclude: SG.ids || undefined});
-    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why});
+    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
   } catch (e) { aiErr(e); }
   SG.busy = false; reSheet();
+}
+
+/* ---------- trucchi: beauty case e abbinamento con l'outfit ---------- */
+const beautyOn = () => mkOn(S.profile, S.makeup);
+/* la sezione resta visibile se ci sono prodotti, anche con gli abbinamenti spenti */
+const mkShow = () => S.makeup.length > 0 || S.profile.makeup !== false;
+const mkTabs = cur => !mkShow() && cur !== 'trucchi' ? '' : `<div class="mktabs" role="group" aria-label="Sezioni dell’armadio">${[['armadio', 'Capi', S.items.length], ['trucchi', 'Trucchi', S.makeup.filter(m => !m.done).length]].map(([k, l, n]) => `<button class="${cur === k ? 'on' : ''}" data-act="go" data-to="${k}" aria-pressed="${cur === k}">${l}${n ? `<span>${n}</span>` : ''}</button>`).join('')}</div>`;
+const mkById = id => S.makeup.find(m => m.id === id);
+const MKPEN = ['M44 24 50 8 56 24Z', 'M44 24H56V32H44Z', 'M44 32H56V92H44Z'], MKTUBE = ['M36 48H64V92H36Z', 'M42 42H58V48H42Z', 'M38 10H62V42H38Z'];
+const MKSH = {
+  rossetto: ['M38 50V26L58 12V50Z', 'M34 50H62V62H34Z', 'M30 62H66V90H30Z'], matitalabbra: MKPEN, eyeliner: MKPEN, sopracciglia: MKPEN, gloss: MKTUBE, correttore: MKTUBE,
+  mascara: ['M42 10H58V44H42Z', 'M40 44H60V50H40Z', 'M38 50H62V92H38Z'], fondotinta: ['M30 40H70V90H30Z', 'M42 30H58V40H42Z', 'M36 10H64V30H36Z'],
+  smalto: ['M30 52Q30 48 38 48H62Q70 48 70 52V90H30Z', 'M42 42H58V48H42Z', 'M42 8H58V42H42Z']
+};
+/* compatti (cipria, blush, terra, illuminante, ombretto): tutti rotondi */
+const mkSvg = m => { const T = MK_TYPES[m.type] || {}, h = T.noShade || !MK_SHADES[m.shade] ? '#D9B08F' : MK_SHADES[m.shade].h, p = MKSH[m.type];
+  return `<svg class="it mksvg" viewBox="0 0 100 100" aria-hidden="true" stroke="rgba(0,0,0,.22)" stroke-width="1.4" stroke-linejoin="round">${p ? `<path d="${p[2]}" fill="#2A2422"/><path d="${p[1]}" fill="#D9B56A"/><path d="${p[0]}" fill="${h}"/>` : `<circle cx="50" cy="50" r="38" fill="#2A2422"/><circle cx="50" cy="50" r="32" fill="#D9B56A"/><circle cx="50" cy="50" r="29" fill="${h}"/><path d="M34 40Q50 28 66 40" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>`}</svg>`; };
+const mkPic = m => m.photo ? `<img src="${esc(m.photo)}" alt="">` : mkSvg(m);
+const mkSub = m => [MK_TYPES[m.type] && MK_TYPES[m.type].l, m.shade && MK_SHADES[m.shade] ? MK_SHADES[m.shade].l : m.code].filter(Boolean).join(' · ');
+let MKN = 0, MKZ = '', MF = null, MKO = '', MKPZ = ''; /* MKN: quale proposta; MKO: pannello con la scelta aperta; MKPZ: zona mostrata nella scelta */
+function mkPick(ids, occ) {
+  const cs = ids.map(itemById).filter(i => i && slot(i.sub) !== 'acc').map(i => i.color), a = armoOn(), t = (S.profile && S.profile.taste) || {};
+  return suggestMakeup(S.makeup, {colors: cs, occ, season: a ? a.s : null, look: t.mk, time: t.mk ? t.mkt : undefined, n: MKN});
+}
+/* trucco proposto dallo Stylist AI, valido solo per quell'outfit */
+const sgMk = () => SG && SG.mk && SG.ids && SG.mk.k === SG.ids.join() ? SG.mk : null;
+/* per ora solo etichette: il blocco vero arriva con i pagamenti (vedi DA-FARE.md) */
+const PTAG = '<span class="ptag">Premium</span>';
+/* trucco mostrato per un outfit: quello scelto, salvato o dell'AI; altrimenti calcolato qui */
+function mkShown(ids, occ, saved) {
+  if (!beautyOn() || !ids || !ids.length) return null;
+  if (saved && saved.none) return {items: [], why: '', none: true};
+  const have = saved && (saved.items || []).filter(mkById);
+  if (have && have.length) return {items: have, why: saved.why || '', ...(saved.ai ? {ai: true} : {})};
+  const r = mkPick(ids, occ); return r && {items: r.ids, why: r.why};
+}
+const mkSaved = (ids, occ, saved) => { const m = mkShown(ids, occ, saved); return m ? {mk: m} : {}; };
+/* passa a una proposta diversa da quella mostrata prima, se i prodotti lo permettono */
+function mkNext(ids, occ, prev) {
+  const was = prev ? prev.items.join() : '', n0 = MKN;
+  for (let i = 1; i <= 12; i++) { MKN = n0 + i; const r = mkPick(ids, occ); if (!r || r.ids.join() !== was) return r; }
+  MKN = n0 + 1; return mkPick(ids, occ);
+}
+/* Mescola: un outfit diverso da quello di prima e, insieme, un altro trucco */
+function remix(prevIds, occ, saved, make) {
+  const key = a => [...(a || [])].sort().join(), was = key(prevIds), mk = mkShown(prevIds, occ, saved); let ids = make();
+  for (let i = 0; i < 12 && key(ids) === was; i++) ids = make();
+  if (beautyOn()) mkNext(ids, occ, mk);
+  return ids;
+}
+const todayMk = () => TODAY.mk && TODAY.ids && TODAY.mk.k === TODAY.ids.join() ? TODAY.mk : null;
+const cpIds = () => { const rs = cpRows(); return [...new Set([...['outer', 'top', 'top2', 'top3', 'dress', 'bottom', 'shoes', 'acc'].filter(r => rs.includes(r)).map(r => CP.sel[r]).filter(Boolean), ...CP.extra.filter(id => itemById(id))])]; };
+/* nel compositore una scelta fatta a mano resta anche cambiando i capi */
+const cpMk = () => CP.mk && (CP.mk.man || CP.mk.none || CP.mk.k === cpIds().join()) ? CP.mk : null;
+/* dove si salva il trucco di un pannello: look del giorno, outfit salvato o scelta in corso */
+async function mkStore(src, ids, v) {
+  const [t, a, b] = src.split(':'), k = ids.join();
+  if (t === 'today') TODAY.mk = {...v, k}; else if (t === 'sg') SG.mk = {...v, k}; else if (t === 'maker') MK.mk = v; else if (t === 'cp') CP.mk = {...v, k};
+  const o = t === 'outfit' && S.outfits.find(x => x.id === a), l = t === 'look' && looksOf(a).find(x => x.id === b), {man, ...keep} = v;
+  if (o) o.mk = keep; if (l) l.mk = keep;
+  mkRedraw();
+  if (o) await saveRec('outfits', o); if (l) await savePlan(a);
+}
+function mkRedraw() { render(); if (CP) return drawCpMk(); if (!SHEET) return; const n = $('#dNote'), v = n && n.value; mkForm(); if (n) $('#dNote').value = v; }
+/* trucco di un look in agenda: prima quello del giorno, poi quello dell'outfit */
+const mkLook = (d, l) => { const o = S.outfits.find(x => x.id === l.outfit) || {}; return mkPanel(lookIds(l), o.occ || l.occ, l.mk || o.mk, `look:${d}:${l.id}`); };
+const mkGrid = (sel, act) => { const zs = MK_ZONES.filter(z => S.makeup.some(m => !m.done && (MK_TYPES[m.type] || {}).z === z[0]));
+  return `<div class="chips" style="margin-top:10px">${chipsHtml([['', 'Tutti'], ...zs], MKPZ, 'mkPickZone')}</div><div class="grid c4 mkgrid" style="margin-top:8px">${S.makeup.filter(m => !m.done && (!MKPZ || (MK_TYPES[m.type] || {}).z === MKPZ)).map(m => `<button class="tile ${sel.includes(m.id) ? 'sel' : ''}" ${act} data-id="${m.id}" aria-pressed="${sel.includes(m.id)}"><div class="ph">${mkPic(m)}${mkState(m) === 'oltre' ? '<span class="badge oltre">Scaduto</span>' : ''}</div><div class="nm xs">${esc(mkName(m))}</div></button>`).join('')}</div>`; };
+/* pannello sotto un outfit; src dice dove salvare; mini: una riga sola, per il compositore */
+function mkPanel(ids, occ, saved, src, mini) {
+  if (!beautyOn() || !ids || !ids.length) return '';
+  const r = mkShown(ids, occ, saved);
+  if (!r) return mini ? '' : `<button class="mkp mkadd" data-act="go" data-to="trucchi">${cic('lips', 30)}<span class="gr"><b>Trucco da abbinare</b><span class="muted sm">Aggiungi i tuoi prodotti e te ne propongo alcuni per ogni look</span></span>${ic('right')}</button>`;
+  const open = MKO === src, at = `data-src="${esc(src)}" data-k="${esc(ids.join())}" data-o="${esc(occ || '')}" data-m="${esc(r.items.join())}"`, ms = r.items.map(mkById).filter(Boolean);
+  if (mini && !open) return `<div class="mkmini"><span class="over">Trucco</span><div class="mkth">${r.none ? '<span class="muted sm">Senza trucco</span>' : ms.map(m => `<span class="mkph" title="${esc(mkName(m))}" role="img" aria-label="${esc(mkName(m))}">${mkPic(m)}</span>`).join('')}</div><button class="btn sm2 mki" data-act="mkMore" ${at} aria-label="Cambia trucco">${ic('shuffle')}</button><button class="btn sm2" data-act="mkChoose" ${at}>Scegli</button></div>`;
+  return `<div class="mkp"><div class="row between" style="flex-wrap:nowrap;gap:8px"><p class="over" style="margin:0">Trucco abbinato${ms.length ? ' · ' + ms.length : ''}${r.ai || /armocromia/.test(r.why) ? ' ' + PTAG : ''}</p><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm2" data-act="mkMore" ${at}>${ic('shuffle')}Cambia</button><button class="btn sm2" data-act="mkChoose" ${at} aria-expanded="${open}">${open ? 'Fatto' : ic('plus') + 'Scegli'}</button></div></div>
+  ${r.none ? '<p class="muted sm" style="margin:8px 0 0">Senza trucco per questo look.</p>' : `<div class="mkrow">${ms.map(m => `<button data-act="${CP || SHEET ? 'mkChoose' : 'mkOpen'}" ${CP || SHEET ? at : `data-id="${m.id}"`}><span class="mkph">${mkPic(m)}</span><b>${esc(mkName(m))}</b></button>`).join('')}</div>${r.why ? `<p class="sm" style="margin:8px 0 0">${esc(r.why)}</p>` : ''}`}
+  ${open ? mkGrid(r.items, `data-act="mkTog" ${at}`) + (r.none ? '' : `<button class="btn ghost sm" style="margin-top:6px" data-act="mkNone" ${at}>Senza trucco</button>`) : ''}</div>`;
+}
+function drawCpMk() { const e = $('#cpmk'); if (!e || !CP) return; const ids = cpIds(); e.innerHTML = mkPanel(ids, CP.occ, cpMk(), 'cp', true); e.classList.toggle('open', MKO === 'cp'); }
+/* trucchi da mettere in valigia: uno per il giorno, uno per la sera */
+function packMk(t) {
+  const cs = t.items.map(itemById).filter(i => i && slot(i.sub) !== 'acc').map(i => i.color), a = armoOn(), tt = (S.profile && S.profile.taste) || {};
+  const f = occ => (suggestMakeup(S.makeup, {colors: cs, occ, season: a ? a.s : null, look: tt.mk, time: '20'}) || {ids: []}).ids;
+  return [...new Set([...f('casual'), ...f('cena')])].slice(0, 9);
+}
+const sampleMk = () => [['fondotinta', '', '220 Beige', 'satinato', 180, 12, 32], ['correttore', '', 'Light', '', 100, 12, 14], ['blush', 'pesca', '', 'satinato', 270, 24, 18], ['ombretto', 'champagne', '', 'brillante', 300, 24, 12], ['ombretto', 'marrone', '', 'opaco', 300, 24, 12], ['mascara', 'nero', '', '', 45, 6, 15], ['rossetto', 'nuderosa', '', 'satinato', 110, 18, 20], ['rossetto', 'mattone', '', 'opaco', 70, 18, 22], ['rossetto', 'rosso', '', 'opaco', 360, 18, 25], ['gloss', 'trasparente', '', 'lucido', 160, 12, 10]]
+  .map(([type, shade, code, fin, ago, pao, price], i) => ({id: uid(), type, shade, code, name: '', brand: '', fin, photo: null, opened: addDays(today(), -ago), pao, price, done: false, created: new Date(Date.now() - i * 1000).toISOString()}));
+const mkDay = d => fmtDay(d, {day: 'numeric', month: 'short', year: 'numeric'});
+const mkWhen = m => { const e = mkEnd(m); return !e ? '' : mkState(m) === 'oltre' ? `Da sostituire dal ${mkDay(e)}` : `Da usare entro il ${mkDay(e)}`; };
+function vTrucchi() {
+  const live = S.makeup.filter(m => !m.done), done = S.makeup.filter(m => m.done), zoneOf = m => (MK_TYPES[m.type] || {}).z;
+  if (MKZ && !live.some(m => zoneOf(m) === MKZ)) MKZ = '';
+  const list = live.filter(m => !MKZ || zoneOf(m) === MKZ), old = live.filter(m => mkState(m) === 'oltre').length, soon = live.filter(m => mkState(m) === 'presto').length;
+  const plan = looksOf(today())[0], ids = plan ? lookIds(plan) : TODAY.ids || [];
+  const tile = m => { const st = mkState(m); return `<button class="tile" data-act="mkOpen" data-id="${m.id}"><div class="ph">${mkPic(m)}${st !== 'ok' ? `<span class="badge ${st}">${st === 'oltre' ? 'Da sostituire' : 'Entro un mese'}</span>` : ''}</div><div class="nm">${esc(mkName(m))}</div><div class="mt">${esc(m.brand || MK_FIN[m.fin] || (MK_ZONES.find(z => z[0] === zoneOf(m)) || [, ''])[1])}</div></button>`; };
+  return `<div class="stack"><div class="top"><div><p class="over">Il tuo beauty case</p><h1>Trucchi</h1></div>${live.length ? `<button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi</button>` : ''}</div>
+  ${mkTabs('trucchi')}
+  ${old || soon ? `<div class="washbar mkwarn"><b>${old ? `${old} ${old === 1 ? 'prodotto aperto' : 'prodotti aperti'} da troppo tempo` : `${soon} ${soon === 1 ? 'prodotto' : 'prodotti'} da usare entro un mese`}</b></div>` : ''}
+  ${live.length ? `<div class="chips">${chipsHtml([['', 'Tutti'], ...MK_ZONES.filter(z => live.some(m => zoneOf(m) === z[0]))], MKZ, 'mkZone')}</div>
+  <div class="grid c3 mkgrid">${list.map(tile).join('')}</div>` : `<div class="empty"><h3>Il beauty case è vuoto</h3><p>Aggiungi i prodotti che usi davvero: sotto ogni outfit troverai quali abbinare.</p><button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi un trucco</button></div>`}
+  ${live.length && ids.length && beautyOn() ? `<div class="card"><p class="over" style="margin:0 0 8px">Con il look di oggi</p>${collage(ids)}${plan ? mkLook(today(), plan) : mkPanel(ids, TODAY.occ, todayMk(), 'today')}</div>` : ''}
+  ${done.length ? `<div class="gap8"><p class="over">Finiti</p><div class="card" style="padding:0 16px">${done.map(m => `<div class="li"><div class="mini">${mkPic(m)}</div><div class="gr"><b>${esc(mkName(m))}</b><div class="muted sm">${esc([m.brand, m.code].filter(Boolean).join(' · ') || mkSub(m))}</div></div><button class="btn sm" data-act="mkRebuy" data-id="${m.id}">Ricomprato</button></div>`).join('')}</div></div>` : ''}
+  ${live.length ? `<div class="card mkprem"><h3>Con il Premium</h3><ul><li>Trucco scelto in base alla tua armocromia</li><li>Outfit e trucco insieme dallo Stylist AI</li><li>Beauty già pronto in valigia</li></ul><p class="muted sm">Per ora è tutto aperto: puoi usare ogni funzione.</p></div>` : ''}
+  <div class="row between" style="flex-wrap:nowrap"><span class="gr"><b>Trucco negli outfit</b><span class="muted sm" style="display:block">${beautyOn() ? 'L’abbinamento compare sotto i look' : 'I look non mostrano l’abbinamento'}</span></span><button class="chip ${beautyOn() ? 'on' : ''}" data-act="mkToggle" aria-pressed="${beautyOn()}">${beautyOn() ? 'Attivo' : 'Spento'}</button></div></div>`;
+}
+function shMkItem(id) { DELC = null; openSheet(() => { const m = mkById(id); if (!m) return shTop('Trucco eliminato');
+  return `${shTop(esc(mkName(m)), esc((MK_TYPES[m.type] || {l: ''}).l))}<div class="big" style="max-height:240px">${mkPic(m)}</div>
+  <p class="muted sm" style="margin:12px 0">${[m.brand, m.shade && MK_SHADES[m.shade] ? MK_SHADES[m.shade].l : '', m.code, MK_FIN[m.fin], m.price ? eur(m.price) : ''].filter(Boolean).map(esc).join(' · ')}</p>
+  ${mkEnd(m) ? `<div class="washrow ${mkState(m) !== 'ok' ? 'dirty' : ''}"><span><span><b>${esc(mkWhen(m))}</b><span class="xs muted" style="display:block">Aperto il ${esc(mkDay(m.opened))} · ${Number(m.pao)} mesi secondo la confezione</span></span></span></div>` : `<p class="note">Aggiungi data di apertura e mesi indicati sulla confezione: ti avviso quando è ora di sostituirlo.</p>`}
+  <div class="row" style="margin-top:16px"><button class="btn pri" data-act="mkEdit" data-id="${m.id}">${ic('edit')}Modifica</button>${m.done ? '' : `<button class="btn" data-act="mkDone" data-id="${m.id}">${ic('check')}L'ho finito</button>`}<button class="btn danger" data-act="mkDel" data-id="${m.id}">${ic('trash')}${DELC === m.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`; }); }
+const mkSwatches = (cur, act) => `<div class="mksw">${Object.entries(MK_SHADES).map(([k, s]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}" aria-label="${s.l}" aria-pressed="${cur === k}" title="${s.l}"><span style="background:${s.m ? 'linear-gradient(135deg,#ffffffb0,transparent 55%),' : ''}${s.h}"></span></button>`).join('')}</div>`;
+function shMk(m) {
+  MF = m ? {...m} : {id: null, type: 'rossetto', shade: 'nuderosa', code: '', name: '', brand: '', fin: '', photo: null, opened: '', pao: '', price: ''}; MF.busy = false; MF.aiNote = '';
+  openSheet(() => { const T = MK_TYPES[MF.type], same = !MF.id && !T.noShade ? S.makeup.filter(x => !x.done && x.type === MF.type && x.shade === MF.shade) : [];
+    return `${shTop(MF.id ? 'Modifica trucco' : 'Nuovo trucco')}<div class="gap16">
+  <label class="drop" style="aspect-ratio:16/9">${MF.photo ? `<img src="${esc(MF.photo)}" alt="">` : `${ic('cam')}<b>Aggiungi una foto</b><span class="muted sm">${aiOn() ? 'L’AI riconosce tipo e tonalità' : 'Facoltativa: senza foto usiamo un disegno'}</span>`}<input type="file" accept="image/*" data-file="makeup"></label>
+  ${MF.id || MF.photo ? '' : bvBtn('m')}
+  ${MF.busy ? '<p class="muted"><i class="spin"></i> L’AI sta guardando il prodotto…</p>' : MF.aiNote ? `<p class="aiout" id="mknote">${esc(MF.aiNote)}</p>` : ''}
+  ${MK_ZONES.map(([z, l]) => `<div class="gap8"><p class="over">${l}</p><div class="chips wrap">${chipsHtml(Object.entries(MK_TYPES).filter(x => x[1].z === z).map(([k, x]) => [k, x.l]), MF.type, 'mkType')}</div></div>`).join('')}
+  ${T.noShade ? '' : `<div class="gap8"><p class="over">Tonalità · ${esc(MK_SHADES[MF.shade] ? MK_SHADES[MF.shade].l : 'scegli la più vicina')}</p>${mkSwatches(MF.shade, 'mkShade')}</div>
+  ${same.length ? `<p class="note" id="mksame">Hai già ${same.length === 1 ? 'un prodotto simile' : same.length + ' prodotti simili'}: ${esc(same.slice(0, 2).map(x => [mkName(x), x.brand].filter(Boolean).join(' ')).join(', '))}.</p>` : ''}`}
+  <div class="gap8"><p class="over">Finitura · facoltativa</p><div class="chips wrap">${chipsHtml(Object.entries(MK_FIN), MF.fin, 'mkFin')}</div></div>
+  <div class="two"><label class="f"><span>Marca</span><input type="text" data-mf="brand" maxlength="40" value="${esc(MF.brand)}"></label><label class="f"><span>Codice tonalità</span><input type="text" data-mf="code" maxlength="30" value="${esc(MF.code)}" placeholder="Es. 220"></label></div>
+  <label class="f"><span>Nome · facoltativo</span><input type="text" data-mf="name" maxlength="40" value="${esc(MF.name)}" placeholder="${esc(mkName({...MF, name: ''}))}"></label>
+  <div class="gap8"><p class="over">Quanto dura da aperto · facoltativo</p><p class="muted sm">Cerca sulla confezione il barattolo aperto con un numero, per esempio 12M.</p><div class="chips wrap">${chipsHtml([...new Set([...MK_PAO, ...(Number(MF.pao) > 0 ? [Number(MF.pao)] : [])])].sort((a, b) => a - b).map(n => [String(n), n + ' mesi']), String(MF.pao || ''), 'mkPao')}</div></div>
+  <div class="two"><label class="f"><span>Aperto il</span><input type="date" data-mf="opened" max="${today()}" value="${esc(MF.opened)}"></label><label class="f"><span>Prezzo (€)</span><input type="number" inputmode="decimal" min="0" data-mf="price" value="${esc(MF.price || '')}"></label></div>
+  <p class="sm" id="mkhint" style="margin:0">${esc(mkWhen(MF))}</p>
+  <button class="btn pri full" data-act="mkSave">${MF.id ? 'Salva modifiche' : 'Aggiungi ai trucchi'}</button></div>`; });
+}
+function mkHint() { const e = $('#mkhint'); if (e) e.textContent = mkWhen(MF); }
+/* ridisegna il foglio senza perdere il punto in cui si era */
+const mkForm = () => { const s = $('.sheet'), y = s ? s.scrollTop : 0; reSheet(); if (s) s.scrollTop = y; };
+async function mkAnalyze(image) {
+  const f = MF; f.busy = true; mkForm();
+  try { const r = await api('POST', '/api/ai/makeup-photo', {image}); if (MF !== f) return;
+    if (!r.type) f.aiNote = 'Non riconosco il prodotto: compila tu i dettagli';
+    else { f.type = r.type; if (r.shade) f.shade = r.shade; if (r.fin) f.fin = r.fin; ['code', 'name', 'brand', 'pao'].forEach(k => { if (r[k] && !f[k]) f[k] = r[k]; }); f.aiNote = 'Compilato dall’AI: controlla e correggi se serve'; } }
+  catch (e) { aiErr(e); }
+  f.busy = false; if (MF === f && $('#mkhint')) mkForm();
+}
+
+/* ---------- tutto pronto per…: controlli e tempi per un giorno pianificato ---------- */
+let RD = null;
+const rdName = d => (S.plans[d] && String(S.plans[d].note || '').trim()) || '';
+const rdEv = d => (S.plans[d] && S.plans[d].ev) || {};
+const rdMk = (d, l) => { const o = S.outfits.find(x => x.id === l.outfit) || {}; return mkShown(lookIds(l), o.occ || l.occ, l.mk || o.mk); };
+const rdMins = () => { const t = (S.profile && S.profile.taste) || {}, p = (S.profile && S.profile.prep) || {}; return {trucco: t.mk && t.mk !== 'no' && t.mkt ? Number(t.mkt) : 10, ...p}; };
+function ready(d) {
+  const L = looksOf(d), its = [...new Set(L.flatMap(lookIds))].map(itemById).filter(Boolean), mk = [...new Set(L.flatMap(l => (rdMk(d, l) || {items: []}).items))].map(mkById).filter(Boolean), t = today(), wx = wxFor(d);
+  const earlier = Object.keys(S.plans).filter(x => x >= t && x < d).sort().flatMap(x => looksOf(x).filter(l => !l.worn).map(l => ({day: x, ids: lookIds(l)})));
+  const issues = checkReady({day: d, today: t, earlier, makeup: mk, allMakeup: S.makeup, wx: wx.fc || (d === t && wx.at) ? {temp: Number(wx.temp), cond: wx.cond, rain: wx.rain} : null,
+    items: its.map(i => ({id: i.id, name: i.name, sub: i.sub, dirty: isDirty(i), washEvery: i.washEvery, since: wearsSinceWash(i), tmin: i.tmin, tmax: i.tmax})), hasShoes: its.some(i => slot(i.sub) === 'shoes'), hasOuter: its.some(i => slot(i.sub) === 'outer')});
+  const ev = rdEv(d), todo = issues.filter(i => i.level !== 'info'), out = ev.out || (L.find(l => l.time) || {}).time || '';
+  return {L, its, mk, issues, todo, ev, out, tl: timeline(out, rdMins(), mk.length > 0), ok: !todo.length};
+}
+/* il prossimo evento dei prossimi 7 giorni: un giorno con una nota e un look */
+const rdNext = () => Object.keys(S.plans).filter(d => d >= today() && between(today(), d) <= 7 && rdName(d) && looksOf(d).some(l => !l.worn && lookIds(l).length) && !rdEv(d).off).sort()[0];
+const rdWhen = d => { const n = between(today(), d); return n === 0 ? 'oggi' : n === 1 ? 'domani' : fmtDay(d, {weekday: 'long', day: 'numeric', month: 'long'}); };
+const rdFix = (i, d) => i.fix.map(f => f === 'washed' ? `<button class="btn sm2" data-act="washed" data-id="${i.id}">${ic('check')}Lavato</button>` : f === 'look' ? `<button class="btn sm2" data-act="rdLook" data-d="${d}">Cambia look</button>`
+  : f === 'swapMk' ? `<button class="btn sm2" data-act="rdSwap" data-d="${d}" data-id="${i.id}" data-alt="${i.alt}">Usa l’altro</button>` : f === 'wishMk' ? `<button class="btn sm2" data-act="rdWish" data-id="${i.id}">${ic('heart')}In wishlist</button>` : '').join('');
+const rdRow = (i, d) => `<div class="rdi ${i.level}"><span class="rdd" aria-hidden="true">${ic(i.level === 'info' ? 'eye' : i.key.startsWith('wash') || i.key.startsWith('reuse') ? 'wash' : i.key.startsWith('mk') ? 'drop' : ['wet', 'cold'].includes(i.key) || i.key.startsWith('temp') ? 'temp' : 'hanger')}</span><div class="gr"><b>${esc(i.title)}</b><p class="muted sm">${esc(i.text)}</p>${i.fix.length ? `<div class="row">${rdFix(i, d)}</div>` : ''}</div></div>`;
+function rdCard() {
+  const d = rdNext(); if (!d) return '';
+  const r = ready(d), n = r.todo.length;
+  return `<div class="card rdc ${r.ok ? 'ok' : ''}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><p class="over">${r.ok ? 'Tutto pronto per' : 'Da preparare per'} · ${esc(rdWhen(d))}</p><h3>${esc(rdName(d))}</h3></div><button class="btn ghost sm" style="min-height:40px" data-act="rdHide" data-d="${d}">Nascondi</button></div>
+  ${r.ok ? `<p class="muted sm" style="margin:8px 0 0">Il look è in ordine.${r.tl ? ` Inizia a prepararti alle <b>${r.tl.start}</b>.` : ''}</p>` : rdRow(r.todo[0], d)}
+  <button class="btn full" style="margin-top:12px" data-act="rdOpen" data-d="${d}">${n > 1 ? `Vedi ${n === 2 ? 'l’altra cosa' : `le altre ${n - 1} cose`} da sistemare` : r.tl ? 'Vedi controlli e orari' : 'Controlla e calcola gli orari'}</button></div>`;
+}
+function rdNow(d, tl) {
+  if (d !== today() || !tl || tl.prevDay) return '';
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), s = toMin(tl.start), w = x => x >= 60 ? `${Math.floor(x / 60)} h${x % 60 ? ` e ${x % 60} min` : ''}` : `${x} min`;
+  return m < s ? `Inizia tra ${w(s - m)}` : m < s + tl.tot ? `È ora: hai ancora ${w(s + tl.tot - m)}` : 'L’ora di uscita è passata';
+}
+function shReady(d) {
+  RD = d;
+  openSheet(() => { const r = ready(d), done = r.ev.done || {}, mins = rdMins(), info = r.issues.filter(i => i.level === 'info'), name = rdName(d);
+    const cal = r.L.length ? readyCalendar({title: name || 'Look pianificato', day: d, out: r.out, start: r.tl && r.tl.start, prevDay: r.tl && r.tl.prevDay, look: [r.its.map(i => i.name).join(', '), r.mk.length ? 'Trucco: ' + r.mk.map(mkName).join(', ') : ''].filter(Boolean).join('\n'), wash: r.todo.filter(i => i.key.startsWith('wash:') && i.by && i.by > today()).map(i => ({name: i.title, by: i.by})), stamp: new Date()}) : '';
+    return `${shTop(esc(name || 'Il tuo look'), `${r.ok ? 'Tutto pronto per' : 'Da preparare per'} · ${esc(rdWhen(d))}`)}<div class="gap16">
+    ${r.its.length ? collage(r.its.map(i => i.id)) : ''}
+    ${r.ok ? `<div class="rdok">${ic('check')}<div><b>Il look è in ordine</b><p class="muted sm">${info.length ? 'C’è solo qualcosa da tenere d’occhio.' : 'Capi puliti e niente da sostituire.'}</p></div></div>` : `<div><p class="over">Da sistemare · ${r.todo.length}</p>${r.todo.map(i => rdRow(i, d)).join('')}</div>`}
+    ${info.length ? `<div><p class="over">Da tenere d’occhio</p>${info.map(i => rdRow(i, d)).join('')}</div>` : ''}
+    <div><p class="over">Ultimi controlli</p>${READY_TICKS.map(([k, l]) => `<button class="ck ${done[k] ? 'on' : ''}" data-act="rdTick" data-k="${k}" aria-pressed="${!!done[k]}"><span class="bx">${done[k] ? ic('check') : ''}</span><span class="tx">${l}</span></button>`).join('')}</div>
+    <div class="card gap8"><label class="f"><span>A che ora esci?</span><input type="time" id="rdOut" data-rd="out" value="${esc(r.out)}"></label>
+    <div id="rdtl">${rdTimes(d, r)}</div></div>
+    ${cal ? `<a class="btn full" href="data:text/calendar;charset=utf-8;base64,${b64(cal)}" download="armadio-promemoria.ics">${ic('cal')}Promemoria nel calendario</a><p class="muted xs" style="margin:6px 0 0">Scarica un file da aprire con il calendario del telefono: ti avvisa quando ${r.tl ? 'iniziare a prepararti' : 'arriva il giorno'}${r.todo.some(i => i.key.startsWith('wash:') && i.by > today()) ? ' e quando fare il bucato' : ''}.</p>` : ''}</div>`; });
+}
+function rdTimes(d, r) {
+  if (!r.tl) return '<p class="muted sm" style="margin:0">Con l’ora di uscita ti dico quando iniziare.</p>';
+  const mins = rdMins(), now = rdNow(d, r.tl);
+  return `<p class="rdst">Inizia alle <b>${r.tl.start}</b>${r.tl.prevDay ? ' del giorno prima' : ''}</p>${now ? `<p class="sm" style="margin:0 0 8px;color:var(--clay);font-weight:700">${now}</p>` : ''}
+  ${READY_STEPS.filter(([k]) => k !== 'trucco' || r.mk.length).map(([k, l, def]) => { const m = Math.max(0, Number(mins[k] ?? def)), s = r.tl.steps.find(x => x.k === k); return `<div class="rds"><span class="num">${s ? s.at : '—'}</span><span class="gr">${l}</span><button class="btn ib" data-act="rdMin" data-k="${k}" data-v="-5" aria-label="${l}: 5 minuti in meno" ${m <= 0 ? 'disabled' : ''}>${ic('minus')}</button><b class="num">${m} min</b><button class="btn ib" data-act="rdMin" data-k="${k}" data-v="5" aria-label="${l}: 5 minuti in più">${ic('plus')}</button></div>`; }).join('')}`;
+}
+const b64 = s => { let o = ''; for (const c of new TextEncoder().encode(s)) o += String.fromCharCode(c); return btoa(o); };
+async function rdSet(d, v) { const p = S.plans[d]; if (!p) return; p.ev = {...(p.ev || {}), ...v}; await savePlan(d); }
+
+/* ---------- più capi insieme: da un video o da più foto ---------- */
+let BV = null;
+const bvSelect = it => `<select data-bv="${it.n}:kind" aria-label="Tipo">${Object.entries(SUBS).map(([c, l]) => `<optgroup label="${CATS[c]}">${l.map(([v, t]) => `<option value="c:${v}" ${it.kind === 'c:' + v ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}<optgroup label="Trucchi">${Object.entries(MK_TYPES).map(([k, x]) => `<option value="m:${k}" ${it.kind === 'm:' + k ? 'selected' : ''}>${x.l}</option>`).join('')}</optgroup></select>`;
+const bvMk = it => it.kind[0] === 'm';
+const bvSame = it => { const k = it.kind.slice(2); return bvMk(it) ? S.makeup.some(m => !m.done && m.type === k && (MK_TYPES[k].noShade ? it.code && m.code === it.code : m.shade === it.shade)) : S.items.some(i => i.sub === k && i.color === it.color); };
+function bvCard(it) {
+  const mk = bvMk(it), T = mk && MK_TYPES[it.kind.slice(2)], sw = mk ? (T.noShade ? '' : (MK_SHADES[it.shade] || {}).h) : HEX[it.color];
+  return `<div class="bvc ${it.on ? 'on' : ''}"><div class="bvp"><button data-act="bvTog" data-n="${it.n}" aria-pressed="${it.on}" aria-label="${it.on ? 'Non aggiungere' : 'Aggiungi'} ${esc(it.name || 'questo')}"><img src="${it.photo}" alt=""><span class="bx">${it.on ? ic('check') : ''}</span></button>${it.box ? `<button class="bvz" data-act="bvCrop" data-n="${it.n}">${it.full ? 'Ritaglia' : 'Foto intera'}</button>` : ''}</div>
+  <div class="bvf"><input type="text" data-bv="${it.n}:name" maxlength="60" value="${esc(it.name)}" placeholder="Nome" aria-label="Nome">${bvSelect(it)}
+  ${mk && T.noShade ? `<input type="text" data-bv="${it.n}:code" maxlength="30" value="${esc(it.code || '')}" placeholder="Codice tonalità" aria-label="Codice tonalità">` : `<div class="bvcol"><i style="background:${sw || 'transparent'}"></i><select data-bv="${it.n}:${mk ? 'shade' : 'color'}" aria-label="${mk ? 'Tonalità' : 'Colore'}">${(mk ? Object.entries(MK_SHADES).map(([k, s]) => [k, s.l]) : COLORS.map(c => [c[0], c[0]])).map(([k, l]) => `<option value="${k}" ${(mk ? it.shade : it.color) === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`}
+  ${it.on && bvSame(it) ? '<p class="xs" style="color:var(--danger);margin:0">Forse ce l’hai già: controlla</p>' : ''}</div></div>`;
+}
+const nextMonth = () => { const [y, m] = today().split('-').map(Number); return ymd(new Date(y, m, 1)); };
+const bvLeft = q => `${q.left === 1 ? 'Te ne resta 1' : `Te ne restano ${q.left}`} su ${q.limit} questo mese`;
+function shBatch(from) {
+  MF = null; BV = {step: 'start', from, items: [], frames: [], msg: '', run: 0, id: uid() + uid(), q: null};
+  if (aiOn()) { const B = BV; api('GET', '/api/ai/video-quota').then(q => { B.q = q; if (BV !== B || B.step !== 'start') return; const e = $('#bvq'); /* solo il testo: ridisegnare farebbe perdere un file appena scelto */ if (q.left && e) e.textContent = bvLeft(q); else mkForm(); }).catch(() => {}); }
+  openSheet(() => { const n = BV.items.filter(i => i.on).length;
+    if (BV.step === 'busy') return `${shTop('Un momento…')}<div class="bvbusy"><i class="spin"></i><h3>${esc(BV.msg)}</h3><div class="obbar"><i class="on" style="flex:${Math.max(.03, BV.pct || 0)}"></i><i style="flex:${1.001 - (BV.pct || 0)}"></i></div><p class="muted sm">Tieni aperta questa pagina.</p><button class="btn" data-act="bvStop">Annulla</button></div>`;
+    if (BV.step === 'list') return `${shTop(!BV.found ? 'Scegli cosa aggiungere' : BV.found === 1 ? 'Ho trovato 1 cosa' : `Ho trovato ${BV.found} cose`, 'Controlla prima di aggiungere')}<p class="muted sm" style="margin:8px 0 12px">${esc(BV.msg || 'Tocca una foto per escluderla. Nome, tipo e colore si possono correggere.')}</p><div class="bvl">${BV.items.map(bvCard).join('')}</div>
+    <div class="bvfoot"><button class="btn pri full" data-act="bvSave" ${n && !BV.saving ? '' : 'disabled'}>${BV.saving ? 'Salvo…' : n ? `Aggiungi ${n} ${n === 1 ? 'elemento' : 'elementi'}` : 'Scegli cosa aggiungere'}</button></div>`;
+    return `${shTop('Aggiungi più cose insieme')}<div class="gap16"><p class="muted" style="margin:8px 0 0">Riprendi ${BV.from === 'm' ? 'i trucchi' : 'i capi'} uno dopo l’altro: ${aiOn() ? 'l’AI li riconosce e tu confermi quali aggiungere.' : 'scegli i fotogrammi migliori e completa i dettagli.'}</p>
+    ${BV.msg ? `<p class="note" id="bverr">${esc(BV.msg)}</p>` : ''}
+    <div class="bvsrc">${BV.q && !BV.q.left ? `<div class="bvoff" id="bvoff">${ic('play')}<b>Video</b><span>Hai usato i ${BV.q.limit} di questo mese. Tornano il ${esc(fmtDay(nextMonth(), {day: 'numeric', month: 'long'}))}</span></div>` : `<label>${ic('play')}<b>Video</b><span>Registralo ora o sceglilo. Massimo 2 minuti</span><b id="bvq" class="xs">${BV.q ? bvLeft(BV.q) : ''}</b><input type="file" accept="video/*" data-file="bvideo"></label>`}<label>${ic('cam')}<b>Più foto</b><span>Fino a 15 insieme</span><input type="file" accept="image/*" multiple data-file="bphotos"></label></div>
+    <div class="card gap8"><p class="over">Per un buon risultato</p><ul class="bvtips"><li>Un elemento alla volta, fermo circa 2 secondi</li><li>Luce naturale e sfondo semplice</li><li>Capi stesi o su una gruccia, trucchi con l’etichetta visibile</li><li>Meglio se non ci sono persone nell’inquadratura</li></ul></div>
+    <p class="muted xs">Il video resta sul tuo dispositivo${aiOn() ? ': all’AI arrivano solo alcuni fotogrammi' : ''}.</p></div>`; });
+}
+async function bvStart(files, video) {
+  const run = BV.run = Math.random(), B = BV, stop = () => BV !== B || B.run !== run, say = (msg, pct) => { if (stop()) return; B.step = 'busy'; B.msg = msg; B.pct = pct; mkForm(); };
+  let frames = [], skipped = 0;
+  try {
+    say(video ? 'Guardo il video' : 'Preparo le foto', 0);
+    if (video) frames = await videoFrames(files[0], {onProgress: p => { const bar = document.querySelectorAll('.bvbusy .obbar i'); if (bar.length && !stop()) { bar[0].style.flex = Math.max(.03, p * .5); bar[1].style.flex = 1 - p * .5; } }, stopped: stop});
+    else for (const f of files.slice(0, 15)) { if (stop()) return; try { frames.push(await photoFrame(f)); } catch { skipped++; } }
+  } catch (e) {
+    if (stop()) return; B.step = 'start'; B.msg = e.message === 'lungo' ? 'Il video dura più di 2 minuti: dividilo in più parti.' : 'Non riesco a leggere questo video su questo dispositivo. Prova con un video MP4 o carica più foto.'; return mkForm();
+  }
+  if (stop()) return;
+  if (!frames.length) { B.step = 'start'; B.msg = video ? 'Nel video non trovo immagini abbastanza chiare: riprova con più luce.' : 'Non riesco a leggere queste foto: prova con JPG o PNG.'; return mkForm(); }
+  B.frames = frames; B.items = []; let left = [], err = '';
+  if (aiOn()) {
+    const k = Math.max(1, Math.min(5, CONFIG.aiImages || 5)), tot = Math.ceil(frames.length / k);
+    for (let j = 0; j < tot; j++) {
+      say(tot > 1 ? `Riconosco cosa c’è: ${j + 1} di ${tot}` : 'Riconosco cosa c’è', .5 + .5 * j / tot);
+      try {
+        const part = frames.slice(j * k, (j + 1) * k), r = await api('POST', '/api/ai/batch', {images: part.map(f => f.data), known: B.items.map(i => [i.name, i.kind.slice(2), bvMk(i) ? i.shade || i.code : i.color].join(', ').slice(0, 90)), video, ...(video ? {upload: B.id} : {})});
+        if (stop()) return;
+        for (const x of r.items) { const f = part[x.frame]; if (!f) continue; B.items.push({...x, n: B.items.length, on: true, f, full: false, photo: await cropFrame(f, x.box)}); }
+      } catch (e) { if (stop()) return; err = (e && e.message) || 'L’AI non ha risposto'; left = frames.slice(j * k); break; }
+    }
+  } else left = frames;
+  B.found = B.items.length;
+  /* senza AI, o se si ferma a metà: i fotogrammi restano da completare a mano */
+  for (const f of left) B.items.push({n: B.items.length, on: false, f, box: null, full: true, name: '', kind: B.from === 'm' ? 'm:rossetto' : 'c:tshirt', color: 'nero', shade: 'nuderosa', code: '', brand: '', seasons: [], fin: '', pao: 0, photo: await cropFrame(f, null)});
+  if (stop()) return;
+  if (!B.items.length) { B.step = 'start'; B.msg = 'Non riconosco capi o trucchi: riprova inquadrando un elemento alla volta.'; return mkForm(); }
+  B.msg = err ? `${err} Qui sotto trovi i fotogrammi rimasti: scegli quelli che vuoi e completa tu i dettagli.` : !aiOn() ? 'Tocca le foto da aggiungere e completa nome, tipo e colore.' : skipped ? `${skipped} foto non ${skipped === 1 ? 'è leggibile ed è stata saltata' : 'sono leggibili e sono state saltate'}. Controlla il resto.` : '';
+  B.step = 'list'; mkForm(); const sh = $('.sheet'); if (sh) sh.scrollTop = 0;
+}
+async function bvSave() {
+  const B = BV, pick = B.items.filter(i => i.on); if (!pick.length || B.saving) return;
+  B.saving = true; mkForm(); const now = Date.now(), t = v => String(v || '').trim(); let nc = 0, nm = 0; const jobs = [];
+  pick.forEach((it, j) => { const created = new Date(now - j).toISOString(), k = it.kind.slice(2);
+    if (bvMk(it)) { const no = MK_TYPES[k].noShade; nm++; jobs.push(saveRec('makeup', {id: uid(), type: k, shade: no ? '' : it.shade || 'nuderosa', code: t(it.code).slice(0, 30), name: t(it.name).slice(0, 40), brand: t(it.brand).slice(0, 40), fin: it.fin || '', photo: it.photo, opened: '', pao: Number(it.pao) || 0, price: 0, done: false, created})); }
+    else { nc++; jobs.push(saveRec('items', {id: uid(), name: t(it.name).slice(0, 60) || `${SUBL[k]} ${it.color}`, cat: catOf(k), sub: k, color: it.color, seasons: it.seasons || [], brand: t(it.brand).slice(0, 40), price: 0, bought: '', second: false, photo: it.photo, groups: [], tags: [], note: '', washEvery: null, dirty: false, washed: null, tmin: null, tmax: null, wears: [], created})); } });
+  await Promise.all(jobs); BV = null; closeSheet();
+  if (nc && !nm) go('armadio'); else if (nm && !nc) go('trucchi'); else render();
+  toast(`Aggiunti: ${[nc ? `${nc} ${nc === 1 ? 'capo' : 'capi'}` : '', nm ? `${nm} ${nm === 1 ? 'trucco' : 'trucchi'}` : ''].filter(Boolean).join(' e ')}`);
+}
+const bvBtn = k => `<button class="btn full" data-act="batch" data-v="${k}">${ic('play')}Aggiungine più di uno con un video o più foto</button>`;
+
+/* assistente: guida pronta per le domande frequenti, AI per quelle scritte */
+let AS = {msgs: [], txt: '', busy: false, open: false, ren: false};
+const asGuide = () => guideFor({weather: CONFIG.weather !== false, account: CONFIG.account !== false});
+/* il nome lo sceglie l'utente (nel profilo); se è vuoto resta Filo */
+const BOT = 'Filo', BOTMAX = 16;
+const botClean = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, BOTMAX);
+const botName = () => botClean(S.profile && S.profile.botName) || BOT;
+const askBot = () => `Chiedi ${/^[aàá]/i.test(botName()) ? 'ad' : 'a'} ${botName()}`;
+/* Filo, l'assistente: un bottone con i fori per occhi e un filo cucito per sorriso */
+const filo = (s = 28) => `<svg class="filo" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#D9643A"/><circle cx="20" cy="20" r="14" fill="#F08A5D"/><circle cx="20" cy="20" r="14" fill="none" stroke="#B94D27" stroke-width="1.2"/><g class="fe" fill="#2A1710"><circle cx="15" cy="17" r="2.7"/><circle cx="25" cy="17" r="2.7"/></g><g fill="#fff"><circle cx="15.9" cy="16.1" r=".9"/><circle cx="25.9" cy="16.1" r=".9"/></g><path d="M13.5 23.5Q20 30.5 26.5 23.5" fill="none" stroke="#FFFDFA" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.4 3"/></svg>`;
+/* azioni dei pulsanti: le altre chiavi sono nomi di schermate */
+const ASGO = {nuovoCapo: () => shForm(null), creaOutfit: () => shMaker(null), dressMe: () => shSuggest({}), stylist: () => shSuggest({ai: true}), nuovoObiettivo: () => shGoal(), meteo: () => shWeather(), nuovaCategoria: () => shCat(null), gusti: () => A.tasteEdit(), nuovoTrucco: () => shMk(), piuInsieme: () => shBatch('c')};
+function asTips() {
+  const r = route(), asked = new Set(AS.msgs.filter(m => m.me).map(m => m.t)), g = asGuide().filter(t => !asked.has(t.q));
+  const here = g.filter(t => t.on.includes(r)), rest = g.filter(t => !t.on.includes(r) && ['inizio', 'indossato', 'outfit', 'punti'].includes(t.id));
+  return [...here, ...rest].slice(0, 4);
+}
+function shAssist() {
+  AS.open = true;
+  openSheet(() => `<div class="sh-top"><div class="ashead">${filo(52)}<div><p class="over">Il tuo assistente</p><h2 class="asname">${esc(botName())}<button class="asedit" data-act="asRen" aria-label="Cambia il nome dell’assistente" aria-expanded="${AS.ren}">${ic('edit')}</button></h2></div></div><button class="btn ib" data-act="close" aria-label="Chiudi">${ic('x')}</button></div>
+  ${AS.ren ? `<div class="asren"><label class="f"><span>Come vuoi chiamarlo?</span><input type="text" id="botIn" maxlength="${BOTMAX}" value="${esc(botName())}" autocomplete="off"></label><div class="row"><button class="btn pri" data-act="asRenSave">Salva</button>${botName() !== BOT ? `<button class="btn" data-act="asRenReset">Torna a ${BOT}</button>` : ''}<button class="btn ghost" data-act="asRen">Annulla</button></div></div>` : ''}<div class="aschat" aria-live="polite">
+    ${AS.msgs.length ? AS.msgs.map(m => `<div class="asm ${m.me ? 'me' : ''}"><p>${esc(m.t)}</p>${(m.acts || []).length ? `<div class="row">${m.acts.map(k => `<button class="btn sm" data-act="asGo" data-v="${k}">${esc(ASSIST_ACTS[k])}${ic('right')}</button>`).join('')}</div>` : ''}</div>`).join('') : `<div class="asm"><p>Ciao${uName() ? ' ' + esc(uName()) : ''}! Sono ${esc(botName())} e ti aiuto a usare Armadio al meglio. Scegli una domanda${aiOn() ? ' o scrivi la tua' : ' o cerca nella guida'}.</p></div>`}
+    ${AS.busy ? '<div class="asm"><p class="muted"><i class="spin"></i> Ci penso…</p></div>' : ''}</div>
+  ${AS.busy ? '' : `<div class="astips">${asTips().map(t => `<button class="chip" data-act="asTip" data-v="${t.id}">${esc(t.q)}</button>`).join('')}</div>`}
+  <div class="asin"><input type="text" id="asq" data-as="txt" maxlength="400" value="${esc(AS.txt)}" placeholder="${aiOn() ? esc(askBot()) : 'Cerca nella guida'}" aria-label="La tua domanda" autocomplete="off"><button class="btn pri ib" data-act="asSend" aria-label="Invia" ${AS.busy ? 'disabled' : ''}>${ic('send')}</button></div>
+  ${aiOn() ? `<p class="muted xs" style="margin:8px 0 0">Alle domande scritte ${esc(botName())} risponde con l'AI: può sbagliare.</p>` : ''}`);
+  asEnd();
+}
+const asShown = () => AS.open && !!$('#asq');
+function asDraw(focus) { if (!asShown()) return; reSheet(); asEnd(); if (focus) $('#asq').focus(); }
+function asEnd() { const s = $('.sheet'); if (s) s.scrollTop = s.scrollHeight; }
+async function asAsk(q) {
+  q = q.trim(); if (!q || AS.busy) return;
+  const history = AS.msgs.slice(-8).map(m => ({me: !!m.me, t: m.t}));
+  AS.msgs.push({me: true, t: q}); AS.txt = '';
+  const local = note => { const t = searchGuide(q, asGuide()); AS.msgs.push(t ? {t: (note ? note + ' Intanto, dalla guida: ' : '') + t.a, acts: t.acts} : {t: note || 'Nella guida non trovo una risposta. Prova con altre parole o scegli una delle domande qui sotto.'}); };
+  if (!aiOn()) { local(''); return asDraw(true); }
+  AS.busy = true; asDraw();
+  try { const r = await api('POST', '/api/ai/assistant', {question: q, history, view: route(), weather: CONFIG.weather !== false, account: CONFIG.account !== false}); AS.msgs.push({t: r.text, acts: r.acts}); }
+  catch (e) { local((e && e.message) || 'Non riesco a rispondere ora.'); }
+  AS.busy = false; asDraw(true);
 }
 
 /* meteo, giorno, wishlist, viaggio */
@@ -1674,22 +2086,32 @@ function shDay(d) { DAY = d; if (DLP && DLP.d !== d) DLP = null; DELC = null; op
   return `${shTop(`<span style="text-transform:capitalize">${esc(fmtDay(d))}</span>`, (n ? (n > 1 ? `${n} outfit` : 'Pianificato') : 'Giorno libero') + (hasF ? ` · ${esc(fw.temp)}° ${esc((COND.find(c => c[0] === fw.cond) || COND[1])[1].toLowerCase())}${fw.rain ? ', pioggia ' + esc(fw.rain) + '%' : ''}` : ''))}<div class="gap16">
   ${L.map((l, k) => { const o = l.outfit && S.outfits.find(x => x.id === l.outfit), ch = DLP && DLP.mode === 'change' && DLP.id === l.id;
     return `<div class="card gap8 look ${ch ? 'chg' : ''}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><p class="over" style="margin:0">${esc(lookName(l, k, n))}${l.time ? ' · ' + esc(l.time) : ''}</p>${o ? `<h3 style="margin:2px 0 0">${esc(o.name)}</h3>` : ''}</div><button class="btn ghost" style="min-height:0;padding:4px 6px;font-size:13px" data-act="lookMeta" data-l="${l.id}">${ic('edit')}Nome</button></div>
-    ${DLP && DLP.mode === 'meta' && DLP.id === l.id ? editor() : ''}${collage(lookIds(l))}
+    ${DLP && DLP.mode === 'meta' && DLP.id === l.id ? editor() : ''}${collage(lookIds(l))}${mkLook(d, l)}
     <div class="row">${l.worn ? `<span class="btn" style="cursor:default">${ic('check')}Indossato</span>` : d <= today() ? `<button class="btn pri" data-act="wearLook" data-d="${d}" data-l="${l.id}">${ic('check')}L'ho indossato</button>` : ''}<button class="btn" data-act="lookChange" data-l="${l.id}">${ch ? 'Scegli qui sotto…' : 'Cambia'}</button><button class="btn danger" data-act="lookDel" data-l="${l.id}">${ic('trash')}${DELC === 'L' + l.id ? 'Conferma' : 'Togli'}</button></div></div>`; }).join('')}
   ${n && !DLP ? `<button class="btn full" data-act="lookAdd">${ic('plus')}Aggiungi un altro outfit per questo giorno</button>` : ''}
   ${DLP && DLP.mode === 'add' ? editor() : ''}
   ${pick ? `<div class="gap8"><p class="over">${DLP && DLP.mode === 'change' ? 'Scegli il nuovo outfit' : n ? 'Scegli l’outfit da aggiungere' : 'Scegli un outfit salvato'}</p>${S.outfits.length ? `<div class="chips" style="gap:10px">${S.outfits.map(x => `<button class="tile" style="width:110px;flex:none" data-act="dayPick" data-id="${x.id}">${collage(x.items)}<div class="nm xs">${esc(x.name)}</div></button>`).join('')}</div>` : '<p class="muted sm">Nessun outfit salvato.</p>'}</div>
   <div class="row"><button class="btn" data-act="dayMake">${ic('plus')}Crea per questo giorno</button><button class="btn" data-act="dayDress">${ic('shuffle')}Dress me</button>${aiOn() ? `<button class="btn ai" data-act="dayAI">${ic('spark')}Stylist AI</button>` : ''}</div>` : ''}
   <label class="f"><span>Evento o nota del giorno</span><input type="text" id="dNote" value="${esc(p && p.note || '')}" placeholder="Es. Matrimonio di Giulia"></label>
-  <button class="btn pri full" data-act="dayNote">Salva nota</button></div>`; }); }
+  <button class="btn pri full" data-act="dayNote">Salva nota</button>
+  ${n && d >= today() ? (r => `<button class="btn full rdbtn" data-act="rdFromDay">${ic(r.ok ? 'check' : 'calcheck')}${r.ok ? 'Tutto pronto? Controlla e calcola gli orari' : r.todo.length === 1 ? 'C’è 1 cosa da sistemare' : `Ci sono ${r.todo.length} cose da sistemare`}</button>`)(ready(d)) : ''}</div>`; }); }
 
 let WF = null;
-function shWish() { WF = {name: '', sub: 'maglioni', color: 'nero', price: '', link: '', note: ''}; openSheet(() => `${shTop('Nuovo desiderio')}<div class="gap16">
-  <label class="f"><span>Cosa vorresti?</span><input type="text" data-w="name" value="${esc(WF.name)}" placeholder="Es. Cardigan in mohair"></label>
-  <label class="f"><span>Tipo</span><select data-w="sub">${Object.entries(SUBS).map(([c, l]) => `<optgroup label="${CATS[c]}">${l.map(([v, t]) => `<option value="${v}" ${WF.sub === v ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></label>
-  <div class="gap8"><p class="over">Colore · ${esc(WF.color)}</p><div class="row">${COLORS.map(([n, h]) => `<button class="sw ${WF.color === n ? 'on' : ''}" style="background:${h}" data-act="wCol" data-v="${n}" aria-label="${n}"></button>`).join('')}</div></div>
-  <div class="two"><label class="f"><span>Prezzo (€)</span><input type="number" data-w="price" value="${esc(WF.price)}"></label><label class="f"><span>Link al negozio</span><input type="url" data-w="link" value="${esc(WF.link)}" placeholder="https://"></label></div>
-  <button class="btn pri full" data-act="wishSave">Aggiungi alla wishlist</button></div>`); }
+function shWish(w = null) { WF = {id: null, name: '', sub: 'maglioni', color: 'nero', price: '', link: '', note: '', beauty: false, type: 'rossetto', shade: 'nuderosa', photo: null}; if (w) Object.assign(WF, w, {price: w.price || '', shade: w.shade || 'nuderosa', type: w.type || 'rossetto'}); openSheet(() => { const b = WF.beauty, T = MK_TYPES[WF.type];
+  const have = b && !T.noShade ? S.makeup.filter(x => !x.done && x.type === WF.type && x.shade === WF.shade) : [];
+  const pr = WF.id && !b ? pairsOf(WF).slice(0, 3) : [];
+  return `${shTop(WF.id ? 'Il tuo desiderio' : 'Nuovo desiderio')}<div class="gap16">
+  <label class="drop" style="aspect-ratio:${WF.photo ? 'auto;height:320px' : '16/9'}">${WF.photo ? `<img src="${esc(WF.photo)}" alt="">` : `${ic('cam')}<b>Aggiungi una foto</b><span class="muted sm">Anche uno screenshot dal negozio. Facoltativa</span>`}<input type="file" accept="image/*" data-file="wish"></label>
+  ${WF.photo ? `<button class="btn ghost" data-act="wPhotoDel">${ic('trash')}Togli la foto</button>` : ''}
+  ${mkShow() && !WF.id ? `<div class="chips">${chipsHtml([['', 'Capo'], ['1', 'Trucco']], b ? '1' : '', 'wKind')}</div>` : ''}
+  <label class="f"><span>Cosa vorresti?</span><input type="text" data-w="name" value="${esc(WF.name)}" placeholder="${b ? esc(mkName({type: WF.type, shade: WF.shade})) : 'Es. Cardigan in mohair'}"></label>
+  ${b ? `<label class="f"><span>Tipo</span><select data-w="type">${MK_ZONES.map(([z, l]) => `<optgroup label="${l}">${Object.entries(MK_TYPES).filter(x => x[1].z === z).map(([k, x]) => `<option value="${k}" ${WF.type === k ? 'selected' : ''}>${x.l}</option>`).join('')}</optgroup>`).join('')}</select></label>
+  ${T.noShade ? '' : `<div class="gap8"><p class="over">Tonalità · ${esc(MK_SHADES[WF.shade].l)}</p>${mkSwatches(WF.shade, 'wShade')}</div>`}${have.length ? `<p class="note">Hai già ${have.length === 1 ? 'un prodotto simile' : have.length + ' prodotti simili'}: ${esc(have.slice(0, 2).map(mkName).join(', '))}.</p>` : ''}`
+  : `<label class="f"><span>Tipo</span><select data-w="sub">${Object.entries(SUBS).map(([c, l]) => `<optgroup label="${CATS[c]}">${l.map(([v, t]) => `<option value="${v}" ${WF.sub === v ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></label>
+  <div class="gap8"><p class="over">Colore · ${esc(WF.color)}</p><div class="row">${COLORS.map(([n, h]) => `<button class="sw ${WF.color === n ? 'on' : ''}" style="background:${h}" data-act="wCol" data-v="${n}" aria-label="${n}"></button>`).join('')}</div></div>`}
+  <div class="two"><label class="f"><span>Prezzo (€)</span><input type="number" data-w="price" value="${esc(WF.price)}"></label><label class="f"><span>Link al negozio</span><input type="text" inputmode="url" autocapitalize="off" data-w="link" value="${esc(WF.link)}" placeholder="Incolla il link"></label></div>
+  ${pr.length ? `<div class="gap8"><p class="over">Lo abbini con</p><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${pr.map(i => tileItem(i)).join('')}</div></div>` : ''}
+  <button class="btn pri full" data-act="wishSave">${WF.id ? 'Salva' : 'Aggiungi alla wishlist'}</button></div>`; }); }
 
 function shTrip() { const t = today(); SHEET_T = {dest: '', from: addDays(t, 7), to: addDays(t, 10), climate: 'mite'}; openSheet(() => `${shTop('Nuovo viaggio')}<div class="gap16">
   <label class="f"><span>Destinazione</span><input type="text" id="tD" value="${esc(SHEET_T.dest)}" placeholder="Es. Lisbona"></label>
@@ -1709,13 +2131,13 @@ async function assignLook(d, look) {
   const p = normPlan(S.plans[d] || {note: '', looks: []}); S.plans[d] = p;
   const T = DLP && DLP.d === d ? DLP : null, L = p.looks, ids = look.outfit ? lookIds(look) : look.items || [];
   let added = false;
-  if (T && T.mode === 'change' && L.find(l => l.id === T.id)) Object.assign(L.find(l => l.id === T.id), {outfit: look.outfit || null, items: look.outfit ? [] : look.items || [], worn: !!look.worn});
-  else if (!T && L.some(l => (look.outfit && l.outfit === look.outfit) || (!look.outfit && !l.outfit && l.items.join() === ids.join()))) { const x = L.find(l => (look.outfit && l.outfit === look.outfit) || (!look.outfit && l.items.join() === ids.join())); if (look.worn) x.worn = true; }
+  if (T && T.mode === 'change' && L.find(l => l.id === T.id)) Object.assign(L.find(l => l.id === T.id), {outfit: look.outfit || null, items: look.outfit ? [] : look.items || [], occ: look.occ, mk: look.mk, worn: !!look.worn});
+  else if (!T && L.some(l => (look.outfit && l.outfit === look.outfit) || (!look.outfit && !l.outfit && l.items.join() === ids.join()))) { const x = L.find(l => (look.outfit && l.outfit === look.outfit) || (!look.outfit && l.items.join() === ids.join())); if (look.worn) x.worn = true; if (look.mk) x.mk = look.mk; }
   else {
     let label = T && T.mode === 'add' ? T.label : '', time = T ? T.time || '' : '';
     if (T && L.length === 1 && !L[0].label) L[0].label = 'Giorno';
     if (!T && L.length) { if (L.length === 1 && !L[0].label) L[0].label = 'Giorno'; label = L.length === 1 ? 'Sera' : `Outfit ${L.length + 1}`; }
-    L.push({id: uid(), label, time, outfit: look.outfit || null, items: look.outfit ? [] : look.items || [], worn: !!look.worn}); added = L.length > 1;
+    L.push({id: uid(), label, time, outfit: look.outfit || null, items: look.outfit ? [] : look.items || [], ...(look.occ ? {occ: look.occ} : {}), ...(look.mk ? {mk: look.mk} : {}), worn: !!look.worn}); added = L.length > 1;
   }
   L.sort((a, b) => (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : 0);
   DLP = null; normPlan(p); await savePlan(d);
@@ -1733,15 +2155,20 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
-  scrim: (e, ev) => { if (ev.target === e) closeSheet(); },
-  obT: e => { const k = e.dataset.k, v = e.dataset.v; OB[k] = OB[k].includes(v) ? OB[k].filter(x => x !== v) : [...OB[k], v]; OB.name = val('#ob-name'); render(); },
-  obF: e => { OB.fit = e.dataset.v; OB.name = val('#ob-name'); render(); },
-  obS: () => { OB.sample = !OB.sample; OB.name = val('#ob-name'); render(); },
+  scrim: (e, ev) => { if (ev.target !== e) return; if (BV && ['busy', 'list'].includes(BV.step)) return toast('Usa la X per uscire senza aggiungere'); closeSheet(); },
+  obT: e => { const k = e.dataset.k, v = e.dataset.v; if (OB[k].includes(v)) OB[k] = OB[k].filter(x => x !== v); else if (OBMAX[k] && OB[k].length >= OBMAX[k]) return toast(`Al massimo ${OBMAX[k]}: prima togline uno`); else OB[k] = [...OB[k], v]; render(); },
+  obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; render(); },
+  obCol: e => { const c = e.dataset.v, no = l => l.filter(x => x !== c); if (OB.love.includes(c)) { OB.love = no(OB.love); OB.avoid = [...OB.avoid, c]; } else if (OB.avoid.includes(c)) OB.avoid = no(OB.avoid); else OB.love = [...OB.love, c]; render(); },
+  obS: () => { OB.sample = !OB.sample; render(); },
+  obNext: () => { obName(); OB.step++; render(); window.scrollTo(0, 0); },
+  obBack: () => { obName(); if (OB.step > 0) OB.step--; else OB.edit = false; render(); window.scrollTo(0, 0); },
+  tasteEdit: () => { const p = S.profile, t = p.taste || {}; Object.assign(OB, {edit: true, step: 0, form: p.form || 'f', styles: [...(p.styles || [])], occ: [...(p.occ || [])], fit: p.fit || 'Regolare', aim: [...(t.aim || [])], love: [...(t.love || [])], avoid: [...(t.avoid || [])], never: [...(t.never || [])], temp: t.temp || 'normale', acc: t.acc || '1', mk: t.mk || (p.makeup === false ? 'no' : ''), mkt: t.mkt || '10'}); closeSheet(); render(); window.scrollTo(0, 0); },
   obGo: async () => {
-    OB.name = val('#ob-name').trim();
-    S.profile = {name: OB.name, form: OB.form || 'f', styles: OB.styles, occ: OB.occ, fit: OB.fit, weather: {temp: 15, cond: 'nuvoloso', city: '', auto: true}, created: new Date().toISOString()};
+    if (OB.edit) { OB.edit = false; OB.step = 0; Object.assign(S.profile, {styles: OB.styles, occ: OB.occ, fit: OB.fit, taste: obTaste(), ...(OB.mk ? {makeup: OB.mk !== 'no'} : {})}); TODAY.ids = null; render(); window.scrollTo(0, 0); await saveProfile(); return toast('Fatto: i prossimi outfit seguono le tue risposte'); }
+    obName(); OB.name = OB.name.trim();
+    S.profile = {name: OB.name, form: OB.form || 'f', styles: OB.styles, occ: OB.occ, fit: OB.fit, taste: obTaste(), ...(OB.mk ? {makeup: OB.mk !== 'no'} : {}), weather: {temp: 15, cond: 'nuvoloso', city: '', auto: true}, created: new Date().toISOString()};
     const jobs = [saveProfile()];
-    if (OB.sample) { const d = sampleData(); Object.assign(S, {items: d.items, outfits: d.outfits, plans: d.plans, wish: d.wish, goals: d.goals}); d.goals.forEach(g => jobs.push(put('g_' + g.id, g)));
+    if (OB.sample) { const d = sampleData(); Object.assign(S, {items: d.items, outfits: d.outfits, plans: d.plans, wish: d.wish, goals: d.goals}); if (S.profile.makeup) { S.makeup = sampleMk(); S.makeup.forEach(m => jobs.push(put('b_' + m.id, m))); } d.goals.forEach(g => jobs.push(put('g_' + g.id, g)));
       d.items.forEach(i => jobs.push(put('i_' + i.id, i))); d.outfits.forEach(o => jobs.push(put('o_' + o.id, o))); d.wish.forEach(w => jobs.push(put('w_' + w.id, w))); Object.keys(d.plans).forEach(k => jobs.push(put('p_' + k, d.plans[k]))); }
     render(); await Promise.all(jobs);
   },
@@ -1778,7 +2205,6 @@ const A = {
   lvQuotes: () => { closeSheet(); go('personalizza'); setTimeout(() => { const el = document.querySelector('[data-act=qSet]'); if (el) el.scrollIntoView({block: 'center'}); }, 80); },
   qSet: async e => { S.profile.qSet = e.dataset.v; render(); await saveProfile(); },
   qToggle: async () => { S.profile.noQuote = !S.profile.noQuote; render(); await saveProfile(); },
-  obForm: e => { OB.form = e.dataset.v; render(); },
   pForm: async e => { S.profile.form = e.dataset.v; applyAccent(); render(); await saveProfile(); },
   memHide: async () => { S.profile.memHide = today(); render(); await saveProfile(); },
   memWear: e => { const ids = S.items.filter(i => (i.wears || []).includes(e.dataset.d) && !isDirty(i)).map(i => i.id); if (!ids.length) return toast('Quei capi sono da lavare'); TODAY.ids = ids; render(); window.scrollTo({top: 0, behavior: 'smooth'}); toast('Ecco il look di allora: segnalo se lo rimetti'); },
@@ -1866,9 +2292,9 @@ const A = {
   accSAuto: () => { const add = suggestAcc(SG.ids || [], SG.style, SG.sea); if (!add.length) return toast('Il look ha già i suoi accessori'); SG.ids = [...(SG.ids || []), ...add]; const y = $('.sheet').scrollTop; reSheet(); $('.sheet').scrollTop = y; },
   todaySea: e => { TODAY.sea = e.dataset.v; TODAY.ids = dressMe(TODAY.occ, W(), null, TODAY.style, TODAY.sea); render(); },
   todayStyle: e => { TODAY.style = e.dataset.v; TODAY.ids = dressMe(TODAY.occ, W(), null, TODAY.style, TODAY.sea); render(); },
-  shuffle: () => { TODAY.ids = dressMe(TODAY.occ, W(), null, TODAY.style, TODAY.sea); render(); },
-  planToday: async () => { if (!TODAY.ids.length) return; await assignLook(today(), {items: TODAY.ids}); render(); toast('Outfit di oggi pianificato'); },
-  saveSug: async () => { if (!TODAY.ids.length) return; await saveRec('outfits', {id: uid(), name: styledName(TODAY.ids, TODAY.style), items: TODAY.ids, occ: TODAY.occ, style: TODAY.style, season: TODAY.sea || null, lookbook: '', created: new Date().toISOString()}); toast('Outfit salvato'); },
+  shuffle: () => { TODAY.ids = remix(TODAY.ids, TODAY.occ, null, () => dressMe(TODAY.occ, W(), null, TODAY.style, TODAY.sea)); render(); },
+  planToday: async () => { if (!TODAY.ids.length) return; await assignLook(today(), {items: TODAY.ids, occ: TODAY.occ, ...mkSaved(TODAY.ids, TODAY.occ, todayMk())}); render(); toast('Outfit di oggi pianificato'); },
+  saveSug: async () => { if (!TODAY.ids.length) return; await saveRec('outfits', {id: uid(), name: styledName(TODAY.ids, TODAY.style), items: TODAY.ids, occ: TODAY.occ, style: TODAY.style, season: TODAY.sea || null, lookbook: '', ...mkSaved(TODAY.ids, TODAY.occ, todayMk()), created: new Date().toISOString()}); toast('Outfit salvato'); },
   weather: () => shWeather(),
   wCond: e => { SHEET.w.temp = val('#wT'); SHEET.w.city = val('#wC'); SHEET.w.cond = e.dataset.v; reSheet(); },
   wFind: async () => { const q = val('#wQ').trim(); if (!q) return; WS.busy = true; WS.q = q; reSheet(); try { const r = await api('GET', '/api/geo?q=' + encodeURIComponent(q)); WS.res = (r.places || []).map(p => ({name: p.name, label: [p.name, p.region, p.country].filter(Boolean).join(', '), lat: p.lat, lon: p.lon})); } catch { toast('Ricerca città non disponibile: riprova'); } WS.busy = false; reSheet(); const n = $('#wQ'); if (n) n.value = q; },
@@ -1892,18 +2318,27 @@ const A = {
   saveItem: async () => {
     if (!F.name.trim()) { toast('Dai un nome al capo'); return $('[data-f=name]').focus(); }
     const old = F.id && itemById(F.id);
-    const rec = {id: F.id || uid(), name: F.name.trim().slice(0, 60), cat: F.cat, sub: F.sub, color: F.color, seasons: F.seasons, brand: F.brand.trim().slice(0, 40), price: Number(F.price) || 0, bought: F.bought, second: F.second, photo: F.photo, groups: (F.groups || []).filter(ucat), tags: (F.tags || []).map(normTag).filter(Boolean).slice(0, 12), note: String(F.note || '').trim().slice(0, 300), washEvery: Math.max(0, Math.min(30, Math.round(Number(F.washEvery) || 0))) || null, dirty: old ? !!old.dirty : false, washed: old ? old.washed || null : null, ...(() => { let a = tNum(F.tmin), b = tNum(F.tmax); if (a != null && b != null && a > b) [a, b] = [b, a]; return {tmin: a, tmax: b}; })(), wears: old ? old.wears : [], created: old ? old.created : new Date().toISOString()};
+    const rec = {id: F.id || uid(), name: F.name.trim().slice(0, 60), cat: F.cat, sub: F.sub, color: F.color, seasons: F.seasons, brand: F.brand.trim().slice(0, 40), price: Number(F.price) || 0, bought: F.bought, second: F.second, photo: F.photo, groups: (F.groups || []).filter(ucat), tags: (F.tags || []).map(normTag).filter(Boolean).slice(0, 12), note: String(F.note || '').trim().slice(0, 300), washEvery: Math.max(0, Math.min(30, Math.round(Number(F.washEvery) || 0))) || null, dirty: old ? !!old.dirty : false, washed: old ? old.washed || null : null, ...(old && old.sale ? {sale: old.sale} : {}), ...(() => { let a = tNum(F.tmin), b = tNum(F.tmax); if (a != null && b != null && a > b) [a, b] = [b, a]; return {tmin: a, tmax: b}; })(), wears: old ? old.wears : [], created: old ? old.created : new Date().toISOString()};
     const fw = F.fromWish; await saveRec('items', rec); if (fw) await delRec('wish', fw);
     closeSheet(); render(); toast(old ? 'Modifiche salvate' : 'Aggiunto all\'armadio');
   },
   wearItem: async e => { const pr = wearPraise([e.dataset.id]); await markWorn([e.dataset.id]); after(); toast(pr || 'Segnato come indossato oggi'); },
   delItem: async e => { const id = e.dataset.id; if (DELC !== id) { DELC = id; return reSheet(); }
-    for (const o of S.outfits.filter(o => o.items.includes(id))) { o.items = o.items.filter(x => x !== id); await saveRec('outfits', o); }
-    await delRec('items', id); closeSheet(); render(); toast('Capo eliminato'); },
+    await removeItem(id); closeSheet(); render(); toast('Capo eliminato'); },
+  sell: e => shSell(e.dataset.id),
+  slCond: e => { SL.cond = e.dataset.v; reSheet(); slLater(); },
+  slAuto: () => { SL.txt = null; reSheet(); slLater(); },
+  slCopy: async e => { const el = $('#' + e.dataset.k); let ok = false; try { await navigator.clipboard.writeText(el.value); ok = true; } catch { try { el.focus(); el.setSelectionRange(0, el.value.length); ok = document.execCommand('copy'); } catch {} } toast(ok ? 'Copiato' : 'Tieni premuto sul testo per copiarlo'); },
+  slOn: async () => { SL.on = today(); TODAY.ids = null; await slSave(); SL.t = null; const id = SL.id; render(); shItem(id); toast('Segnato come in vendita'); },
+  slOff: async () => { SL.on = null; TODAY.ids = null; await slSave(); SL.t = null; const id = SL.id; render(); shItem(id); toast('Non è più in vendita'); },
+  slSold: () => { SL.got = SL.ask || ''; SL.sold = true; reSheet(); $('.sheet').scrollTop = 0; }, slBack: () => { SL.sold = false; reSheet(); },
+  slDone: async e => { const i = itemById(SL.id); if (!i) return closeSheet(); e.disabled = true; clearTimeout(SL.t); SL.t = null; const got = Math.max(0, Number(SL.got) || 0);
+    S.profile = S.profile || {}; S.profile.sold = [...(S.profile.sold || []), {name: i.name, sub: i.sub, color: i.color, price: got, on: today()}].slice(-300); await saveProfile();
+    TODAY.ids = null; await removeItem(i.id); closeSheet(); render(); toast(got ? `Venduto: hai incassato ${money(got, 'EUR')}` : 'Venduto: il capo è uscito dall’armadio'); },
   styleWith: e => { closeSheet(); shSuggest({lock: e.dataset.id}); },
   outfit: e => shOutfit(e.dataset.id), maker: () => shMaker(null), editOutfit: e => shMaker(S.outfits.find(o => o.id === e.dataset.id)),
   pick: e => { const id = e.dataset.id; MK.items = MK.items.includes(id) ? MK.items.filter(x => x !== id) : [...MK.items, id]; const y = $('.sheet').scrollTop; reSheet(); $('.sheet').scrollTop = y; },
-  mkCat: e => { MK.cat = e.dataset.v; reSheet(); }, mkOcc: e => { MK.occ = e.dataset.v; reSheet(); },
+  mkCat: e => { MK.cat = e.dataset.v; reSheet(); }, mkOcc: e => { MK.occ = e.dataset.v; if (MK.mk && !MK.mk.man && !MK.mk.none) MK.mk = null; mkForm(); },
   cpClose: () => closeComposer(),
   cpLay: e => { CP.lay = Number(e.dataset.v); if (CP.lay === 4 && !CP.layers) { CP.layers = 1; const taken = new Set(Object.values(CP.sel)), l = cpList('top2').filter(i => !taken.has(i.id) && slot(i.sub) === 'top'), pref = l.filter(i => LAYER_PREF.includes(i.sub)); CP.sel.top2 = ((pref.length ? pref : l)[0] || {}).id || null; } cpRows().forEach(r => { if (!CP.sel[r] && !CROWS[r].opt) { const l = cpList(r); if (l.length) CP.sel[r] = l[0].id; } }); drawComposer(); },
   cpLayer: () => { CP.layers = Math.min(2, (CP.layers || 0) + 1); const r = CP.layers === 2 ? 'top3' : 'top2', taken = new Set(Object.values(CP.sel)); const l = cpList(r).filter(i => !taken.has(i.id)), pref = l.filter(i => LAYER_PREF.includes(i.sub)); const pick = (pref.length ? pref : l)[0]; CP.sel[r] = pick ? pick.id : null; drawComposer(); },
@@ -1912,11 +2347,11 @@ const A = {
   cpFilter: () => { CP.fopen = !CP.fopen; drawComposer(); },
   cpSea: e => { CP.f.sea = e.dataset.v; drawComposer(); }, cpCat: e => { CP.f.cat = e.dataset.v; drawComposer(); }, cpClean: () => { CP.f.clean = !CP.f.clean; drawComposer(); },
   cpPin: e => { const r = e.dataset.r, it = e.closest('.cpit'); if (CP.sel[r] !== it.dataset.id) { CP.sel[r] = it.dataset.id; cpScrollTo(r, CP.sel[r]); CP.pin[r] = true; } else CP.pin[r] = !CP.pin[r]; e.closest('.cpcar').querySelectorAll('.cppin').forEach(b => b.classList.toggle('on', CP.pin[r] && b === e)); },
-  cpTap: e => { const r = e.dataset.r, id = e.dataset.id; if (CP.sel[r] === id) openZoom(id); else { CP.sel[r] = id; cpScrollTo(r, id); } },
-  cpDice: e => { cpShuffle(); const d = $('#composer .cp-mix .icon'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } },
-  cpSave: () => { const rs = cpRows(), ids = [...['outer', 'top', 'top2', 'top3', 'dress', 'bottom', 'shoes', 'acc'].filter(r => rs.includes(r)).map(r => CP.sel[r]).filter(Boolean), ...CP.extra.filter(id => itemById(id))]; if (!ids.length) return toast('Scegli almeno un capo'); const {o, date} = CP; closeComposer(); shMakerDetails(o, date, [...new Set(ids)]); },
-  mkBack: () => { const o = MK.id ? {...(S.outfits.find(x => x.id === MK.id) || {}), items: MK.items} : {items: MK.items}; const d = MK.date; closeSheet(); openComposer(o.id ? o : null, d); if (!o.id) { CP.sel = {}; const used = new Set(); for (const r of Object.keys(CROWS)) { const it = MK.items.map(itemById).filter(Boolean).find(i => CROWS[r].f(i) && !used.has(i.id)); if (it) { CP.sel[r] = it.id; used.add(it.id); } } drawComposer(); } },
-  saveOutfit: async () => { const rec = {id: MK.id || uid(), name: MK.name.trim() || outfitName(MK.items), items: MK.items, occ: MK.occ, lookbook: MK.lookbook.trim().slice(0, 30), created: MK.created || new Date().toISOString(), ...(MK.style ? {style: MK.style} : {}), ...(MK.season ? {season: MK.season} : {})};
+  cpTap: e => { const r = e.dataset.r, id = e.dataset.id; if (CP.sel[r] === id) openZoom(id); else { CP.sel[r] = id; cpScrollTo(r, id); drawCpMk(); } },
+  cpDice: e => { const mk = mkShown(cpIds(), CP.occ, cpMk()); cpShuffle(); CP.mk = null; mkNext(cpIds(), CP.occ, mk); drawCpMk(); const d = $('#composer .cp-mix .icon'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } },
+  cpSave: () => { const ids = cpIds(); if (!ids.length) return toast('Scegli almeno un capo'); const {o, date} = CP, mk = cpMk(); closeComposer(); MKO = ''; shMakerDetails(o, date, ids, mk); },
+  mkBack: () => { const keep = {mk: MK.mk, occ: MK.occ}; const o = MK.id ? {...(S.outfits.find(x => x.id === MK.id) || {}), items: MK.items} : {items: MK.items}; const d = MK.date; closeSheet(); openComposer(o.id ? o : null, d); if (!o.id) { CP.sel = {}; const used = new Set(); for (const r of Object.keys(CROWS)) { const it = MK.items.map(itemById).filter(Boolean).find(i => CROWS[r].f(i) && !used.has(i.id)); if (it) { CP.sel[r] = it.id; used.add(it.id); } } } Object.assign(CP, keep); if (CP.mk) CP.mk = {...CP.mk, k: cpIds().join()}; drawComposer(); },
+  saveOutfit: async () => { const rec = {id: MK.id || uid(), name: MK.name.trim() || outfitName(MK.items), items: MK.items, occ: MK.occ, lookbook: MK.lookbook.trim().slice(0, 30), created: MK.created || new Date().toISOString(), ...(MK.style ? {style: MK.style} : {}), ...(MK.season ? {season: MK.season} : {}), ...mkSaved(MK.items, MK.occ, MK.mk)};
     await saveRec('outfits', rec); if (MK.date) await assignLook(MK.date, {outfit: rec.id});
     closeSheet(); render(); toast(MK.date ? 'Outfit salvato e pianificato' : 'Outfit salvato'); },
   planOutfit: async e => { const d = val('#odate'); if (!d) return; await assignLook(d, {outfit: e.dataset.id}); closeSheet(); render(); toast('Pianificato per ' + fmtDay(d, {day: 'numeric', month: 'long'})); },
@@ -1926,10 +2361,10 @@ const A = {
   sgOcc: e => { SG.occ = e.dataset.v; if (!SG.ai || !aiOn()) SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); reSheet(); },
   sgSea: e => { SG.sea = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
   sgStyle: e => { SG.style = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
-  sgShuffle: () => { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; reSheet(); },
+  sgShuffle: () => { SG.ids = remix(SG.ids, SG.occ, sgMk(), () => dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea)); SG.why = ''; SG.name = ''; mkForm(); },
   sgAsk: () => stylistAsk(),
-  sgSave: async () => { await saveRec('outfits', {id: uid(), name: SG.name || styledName(SG.ids, SG.style), items: SG.ids, occ: SG.occ, style: SG.style, season: SG.sea || null, lookbook: '', ai: !!(SG.ai && aiOn()), created: new Date().toISOString()}); toast('Outfit salvato'); },
-  sgPlan: async () => { const d = SG.date || today(); await assignLook(d, {items: SG.ids}); closeSheet(); render(); toast('Pianificato'); },
+  sgSave: async () => { await saveRec('outfits', {id: uid(), name: SG.name || styledName(SG.ids, SG.style), items: SG.ids, occ: SG.occ, style: SG.style, season: SG.sea || null, lookbook: '', ...mkSaved(SG.ids, SG.occ, sgMk()), ai: !!(SG.ai && aiOn()), created: new Date().toISOString()}); toast('Outfit salvato'); },
+  sgPlan: async () => { const d = SG.date || today(); await assignLook(d, {items: SG.ids, occ: SG.occ, ...mkSaved(SG.ids, SG.occ, sgMk())}); closeSheet(); render(); toast('Pianificato'); },
   mic: () => { if (!dict) return; if (dictOn && dictRec) { dictRec.stop(); return; }
     dictRec = new SR(); dictRec.lang = 'it-IT'; dictRec.interimResults = false;
     dictRec.onresult = ev => { const text = Array.from(ev.results).map(x => x[0].transcript).join(' '); if (SG) { SG.note = (SG.note ? SG.note + ' ' : '') + text; const n = $('#sgNote'); if (n) n.value = SG.note; } };
@@ -1958,13 +2393,16 @@ const A = {
   logout: async () => { try { await api('POST', '/api/auth/logout'); } catch {} location.href = '/'; },
   delAcc: () => openSheet(() => `${shTop('Eliminare l\'account?')}<p>Account, capi, outfit e tutti i dati verranno cancellati per sempre.</p><label class="f" style="margin-top:12px"><span>Conferma con la password</span><input type="password" id="delPw" autocomplete="current-password"></label><div class="row" style="margin-top:16px"><button class="btn danger" data-act="delAccGo">${ic('trash')}Elimina definitivamente</button><button class="btn" data-act="close">Annulla</button></div>`),
   delAccGo: async () => { try { await api('DELETE', '/api/auth/account', {password: val('#delPw')}); location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
-  wipe: () => openSheet(() => `${shTop('Svuotare l\'armadio?')}<p>Capi, outfit, agenda, wishlist, viaggi e obiettivi verranno cancellati. L'account resta. Non si può annullare.</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="wipeGo">${ic('trash')}Sì, elimina tutto</button><button class="btn" data-act="close">Annulla</button></div>`),
+  wipe: () => openSheet(() => `${shTop('Svuotare l\'armadio?')}<p>Capi, trucchi, outfit, agenda, wishlist, viaggi e obiettivi verranno cancellati. L'account resta. Non si può annullare.</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="wipeGo">${ic('trash')}Sì, elimina tutto</button><button class="btn" data-act="close">Annulla</button></div>`),
   wipeGo: async () => { try { await api('DELETE', '/api/docs'); } catch { return toast('Non riesco a svuotare: riprova'); }
-    Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], recs: null, profile: null}); closeSheet(); render(); },
-  wishForm: () => shWish(), wCol: e => { WF.color = e.dataset.v; reSheet(); },
-  wishSave: async () => { if (!WF.name.trim()) return toast('Scrivi cosa desideri'); await saveRec('wish', {id: uid(), name: WF.name.trim().slice(0, 60), sub: WF.sub, color: WF.color, price: Number(WF.price) || 0, link: WF.link.trim(), note: '', created: today()}); closeSheet(); render(); },
+    Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], makeup: [], recs: null, profile: null}); Object.assign(OB, {step: 0, edit: false}); closeSheet(); render(); window.scrollTo(0, 0); },
+  wishForm: () => shWish(), wishEdit: e => shWish(S.wish.find(x => x.id === e.dataset.id)), wPhotoDel: () => { WF.photo = null; mkForm(); }, wCol: e => { WF.color = e.dataset.v; reSheet(); },
+  wKind: e => { WF.beauty = !!e.dataset.v; mkForm(); }, wShade: e => { WF.shade = e.dataset.v; mkForm(); },
+  wishSave: async () => { const b = WF.beauty, name = WF.name.trim() || (b ? mkName({type: WF.type, shade: MK_TYPES[WF.type].noShade ? '' : WF.shade}) : ''); if (!name) return toast('Scrivi cosa desideri');
+    const old = WF.id && S.wish.find(x => x.id === WF.id), link = wLink(WF.link); if (WF.link.trim() && !link) return toast('Il link deve iniziare con https://');
+    await saveRec('wish', {id: old ? old.id : uid(), name: name.slice(0, 60), ...(b ? {beauty: true, type: WF.type, shade: MK_TYPES[WF.type].noShade ? '' : WF.shade} : {sub: WF.sub, color: WF.color}), price: Number(WF.price) || 0, link, note: old ? old.note || '' : '', ...(WF.photo ? {photo: WF.photo} : {}), created: old ? old.created : today()}); if (old) toast('Modifiche salvate'); closeSheet(); render(); },
   wishDel: async e => { await delRec('wish', e.dataset.id); render(); },
-  wishBuy: e => { const w = S.wish.find(x => x.id === e.dataset.id); shForm(null, w.id); Object.assign(F, {name: w.name, sub: w.sub, cat: catOf(w.sub), color: w.color, price: w.price || ''}); reSheet(); },
+  wishBuy: e => { const w = S.wish.find(x => x.id === e.dataset.id); if (w.beauty) { shMk(); Object.assign(MF, {type: w.type, shade: w.shade, name: w.name === mkName({type: w.type, shade: w.shade}) ? '' : w.name.slice(0, 40), price: w.price || '', photo: w.photo || null, fromWish: w.id}); return reSheet(); } shForm(null, w.id); Object.assign(F, {name: w.name, sub: w.sub, cat: catOf(w.sub), color: w.color, price: w.price || '', photo: w.photo || null}); reSheet(); },
   tripForm: () => shTrip(), trip: e => { UI.trip = e.dataset.id; render(); window.scrollTo(0, 0); }, tripBack: () => { UI.trip = null; render(); },
   tCl: e => { Object.assign(SHEET_T, {dest: val('#tD'), from: val('#tF'), to: val('#tT'), climate: e.dataset.v}); reSheet(); },
   tripSave: async () => { const t = {id: uid(), dest: val('#tD').trim().slice(0, 40) || 'Viaggio', from: val('#tF'), to: val('#tT'), climate: SHEET_T.climate, packed: {}, ess: ESS.map(x => ({t: x, done: false}))};
@@ -1975,11 +2413,13 @@ const A = {
           if (days.length) { const avg = days.reduce((a, x) => a + x.max, 0) / days.length, mx = Math.max(...days.map(x => x.max)), mn = Math.min(...days.map(x => x.min)), rn = Math.max(...days.map(x => x.rain));
             t.climate = avg >= 22 ? 'caldo' : avg <= 10 ? 'freddo' : 'mite'; t.wx = `${loc.name}: previsti da ${mn}° a ${mx}°, pioggia fino al ${rn}% (${days.length} giorni su ${Math.round((parse(t.to) - parse(t.from)) / 864e5) + 1})`;
             if (rn >= 40) t.ess.unshift({t: 'Ombrello', done: false}); } } } catch {} }
-    t.items = packList(t); await saveRec('trips', t); UI.trip = t.id; closeSheet(); render(); },
+    t.items = packList(t); if (beautyOn() && S.makeup.length) t.mk = packMk(t); await saveRec('trips', t); UI.trip = t.id; closeSheet(); render(); },
   pack: async e => { const t = S.trips.find(x => x.id === UI.trip), k = e.dataset.k; t.packed[k] = !t.packed[k]; render(); await saveRec('trips', t); },
   ess: async e => { const t = S.trips.find(x => x.id === UI.trip), e2 = t.ess[Number(e.dataset.k)]; e2.done = !e2.done; render(); await saveRec('trips', t); },
   essAdd: async () => { const v = val('#essIn').trim(); if (!v) return; const t = S.trips.find(x => x.id === UI.trip); t.ess.push({t: v.slice(0, 50), done: false}); render(); await saveRec('trips', t); },
-  tripRegen: async () => { const t = S.trips.find(x => x.id === UI.trip); t.items = packList(t); t.packed = {}; render(); await saveRec('trips', t); },
+  tripRegen: async () => { const t = S.trips.find(x => x.id === UI.trip); t.items = packList(t); t.packed = Object.fromEntries(Object.entries(t.packed).filter(([k]) => k.startsWith('b_'))); render(); await saveRec('trips', t); },
+  tripMk: async () => { const t = S.trips.find(x => x.id === UI.trip); t.mk = packMk(t); MKO = ''; render(); await saveRec('trips', t); },
+  tripMkTog: async e => { const t = S.trips.find(x => x.id === UI.trip), id = e.dataset.id; t.mk = (t.mk || []).includes(id) ? t.mk.filter(x => x !== id) : [...(t.mk || []), id]; render(); await saveRec('trips', t); },
   tripDel: async () => { await delRec('trips', UI.trip); UI.trip = null; render(); },
   consGo: async () => {
     const out = $('#consOut'); out.hidden = false; out.textContent = 'Sto guardando la foto…';
@@ -1987,8 +2427,46 @@ const A = {
     try { const r = await api('POST', '/api/ai/consult', {image: CONS.data, question: q || undefined}); CONS.out = r.text; out.textContent = CONS.out; }
     catch (e) { out.textContent = ''; out.hidden = true; aiErr(e); }
   },
+  rdOpen: e => shReady(e.dataset.d),
+  rdFromDay: async () => { const d = DAY, n = val('#dNote').trim(); if (S.plans[d] && n !== (S.plans[d].note || '')) { S.plans[d].note = n; await savePlan(d); render(); } shReady(d); },
+  rdHide: async e => { const d = e.dataset.d, p = rdSet(d, {off: true}); render(); toast('Lo ritrovi in Agenda, toccando il giorno'); await p; },
+  rdLook: e => { closeSheet(); shDay(e.dataset.d); },
+  rdTick: async e => { const done = {...(rdEv(RD).done || {})}, k = e.dataset.k; done[k] = !done[k]; const p = rdSet(RD, {done}); mkForm(); await p; },
+  rdMin: async e => { const k = e.dataset.k, def = READY_STEPS.find(s => s[0] === k)[2], m = rdMins(); S.profile.prep = {...(S.profile.prep || {}), [k]: Math.max(0, Math.min(240, Number(m[k] ?? def) + Number(e.dataset.v)))}; mkForm(); render(); await saveProfile(); },
+  rdSwap: async e => { const {d, id, alt} = e.dataset; for (const l of looksOf(d)) { const m = rdMk(d, l); if (m && m.items.includes(id)) l.mk = {items: m.items.map(x => x === id ? alt : x), why: ''}; } const p = savePlan(d); after(); await p; toast('Trucco aggiornato per quel giorno'); },
+  rdWish: async e => { const m = mkById(e.dataset.id), name = mkName(m); if (S.wish.some(w => w.beauty && w.type === m.type && w.shade === m.shade)) return toast('È già nella tua wishlist'); await saveRec('wish', {id: uid(), name: name.slice(0, 60), beauty: true, type: m.type, shade: m.shade || '', price: Number(m.price) || 0, link: '', note: '', created: today()}); after(); toast('Aggiunto alla wishlist'); },
+  batch: e => shBatch(e.dataset.v),
+  bvStop: () => { const f = BV.from; shBatch(f); },
+  bvTog: e => { const it = BV.items[e.dataset.n]; it.on = !it.on; mkForm(); },
+  bvCrop: async e => { const B = BV, it = B.items[e.dataset.n]; it.full = !it.full; it.photo = await cropFrame(it.f, it.full ? null : it.box); if (BV === B) mkForm(); },
+  bvSave: () => bvSave(),
+  mkNew: () => shMk(), mkOpen: e => shMkItem(e.dataset.id), mkEdit: e => shMk(mkById(e.dataset.id)),
+  mkMore: e => { const d = e.dataset, ids = d.k.split(','), r = mkNext(ids, d.o || undefined, {items: d.m.split(',')}); return r ? mkStore(d.src, ids, {items: r.ids, why: r.why}) : null; },
+  mkChoose: e => { MKO = MKO === e.dataset.src ? '' : e.dataset.src; MKPZ = ''; mkRedraw(); },
+  mkPickZone: e => { MKPZ = e.dataset.v; mkRedraw(); },
+  mkTog: e => { const d = e.dataset, cur = d.m ? d.m.split(',') : [], items = cur.includes(d.id) ? cur.filter(x => x !== d.id) : [...cur, d.id]; return mkStore(d.src, d.k.split(','), items.length ? {items, why: '', man: true} : {items: [], none: true}); },
+  mkNone: e => { const d = e.dataset; MKO = ''; return mkStore(d.src, d.k.split(','), {items: [], none: true}); },
+  mkZone: e => { MKZ = e.dataset.v; render(); },
+  mkType: e => { const k = MF.type = e.dataset.v; if (k === 'mascara' || k === 'eyeliner') MF.shade = 'nero'; else if (!MK_TYPES[k].noShade && (!MK_SHADES[MF.shade] || MF.shade === 'nero')) MF.shade = 'nuderosa'; mkForm(); },
+  mkShade: e => { MF.shade = e.dataset.v; mkForm(); },
+  mkFin: e => { MF.fin = MF.fin === e.dataset.v ? '' : e.dataset.v; mkForm(); },
+  mkPao: e => { MF.pao = String(MF.pao) === e.dataset.v ? '' : Number(e.dataset.v); mkForm(); },
+  mkSave: async () => { const T = MK_TYPES[MF.type], old = MF.id && mkById(MF.id), t = v => String(v || '').trim();
+    const rec = {id: MF.id || uid(), type: MF.type, shade: T.noShade ? '' : MF.shade, code: t(MF.code).slice(0, 30), name: t(MF.name).slice(0, 40), brand: t(MF.brand).slice(0, 40), fin: MF.fin || '', photo: MF.photo || null, opened: MF.opened || '', pao: Number(MF.pao) || 0, price: Math.max(0, Number(MF.price) || 0), done: old ? !!old.done : false, created: old ? old.created : new Date().toISOString()};
+    const fw = MF.fromWish; closeSheet(); const p = saveRec('makeup', rec); render(); await p; if (fw) { await delRec('wish', fw); render(); } toast(old ? 'Modifiche salvate' : 'Aggiunto ai trucchi'); },
+  mkDel: async e => { const id = e.dataset.id; if (DELC !== id) { DELC = id; return mkForm(); } closeSheet(); const p = delRec('makeup', id); render(); await p; toast('Trucco eliminato'); },
+  mkDone: async e => { const m = {...mkById(e.dataset.id), done: true}; closeSheet(); const p = saveRec('makeup', m); render(); await p; toast('Segnato come finito'); },
+  mkRebuy: async e => { const m = {...mkById(e.dataset.id), done: false, opened: ''}; const p = saveRec('makeup', m); render(); await p; toast('Di nuovo nel beauty case'); },
+  mkToggle: async () => { S.profile.makeup = !beautyOn(); render(); await saveProfile(); },
+  assist: () => { AS.ren = false; shAssist(); },
+  asRen: () => { AS.ren = !AS.ren; reSheet(); if (AS.ren) { const i = $('#botIn'); i.focus(); i.select(); } },
+  asRenSave: async () => { const v = botClean(val('#botIn')); if (!v) { toast('Scrivi un nome'); return $('#botIn').focus(); } AS.ren = false; S.profile.botName = v === BOT ? '' : v; reSheet(); render(); await saveProfile(); toast('Da ora mi chiamo ' + v); },
+  asRenReset: async () => { AS.ren = false; S.profile.botName = ''; reSheet(); render(); await saveProfile(); toast('Sono di nuovo ' + BOT); },
+  asTip: e => { const t = asGuide().find(x => x.id === e.dataset.v); if (!t || AS.busy) return; AS.msgs.push({me: true, t: t.q}, {t: t.a, acts: t.acts}); asDraw(); },
+  asSend: () => asAsk(val('#asq')),
+  asGo: e => { const k = e.dataset.v; if (!Object.hasOwn(ASSIST_ACTS, k)) return; AS.open = false; closeSheet(); if (ASGO[k]) ASGO[k](); else go(k); },
   szG: e => { SZ.g = e.dataset.v; render(); },
-  rec: e => { const k = e.dataset.k, pause = activeGoals().find(g => g.type === 'second'); SHOPF = pause ? 'secondhand' : 'tutti'; SHOPL = 4; shRec(k); if (CONFIG.shop) loadShop(k); }, recAI: () => aiRecs(),
+  rec: e => { const k = e.dataset.k, pause = activeGoals().find(g => g.type === 'second'); SHOPF = pause ? 'secondhand' : 'tutti'; SHOPL = 4; shRec(k); if (CONFIG.shop) loadShop(k); },
   shopMore: e => { SHOPL = 8; loadShop(e.dataset.k); },
 
   shopRetry: e => { const r = RX[e.dataset.k]; if (r) delete SHOPC[recId(r) + '|' + SHOPF + '|' + SHOPL]; loadShop(e.dataset.k); },
@@ -1996,7 +2474,6 @@ const A = {
   shopWish: async e => { const r = RX[e.dataset.k], x = shopList(r)[Number(e.dataset.i)]; if (!x) return;
     if (S.wish.some(w => w.link === x.url)) return toast('È già nella tua wishlist');
     await saveRec('wish', {id: uid(), name: x.title.slice(0, 60), sub: r.sub, color: r.color, price: 0, link: x.url, note: x.seller, created: today()}); toast('Salvato in wishlist'); },
-  recRule: async () => { S.recs = null; await drop('recs'); render(); },
   recWish: async e => { const r = RX[e.dataset.k]; if (!r || wished(r)) return toast('È già nella tua wishlist'); await saveRec('wish', {id: uid(), name: r.name, sub: r.sub, color: r.color, price: 0, link: '', note: r.why || '', created: today()}); render(); reSheet(); if (CONFIG.shop && $('#shopBox')) loadShop(e.dataset.k); toast('Aggiunto alla wishlist'); },
   recHide: async e => { const k = e.dataset.k; S.profile.hiddenRecs = [...hidden(), k].slice(-200); closeSheet(); render(); await saveProfile(); toast('Ok, non te lo propongo più'); },
   gForm: () => shGoal(), gType: e => { GF.type = e.dataset.v; GF.target = ''; GF.days = ''; reSheet(); },
@@ -2010,21 +2487,27 @@ const A = {
 };
 
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-act]'); if (!e || !A[e.dataset.act]) return; if (e.dataset.act === 'scrim') return A.scrim(e, ev); ev.preventDefault(); A[e.dataset.act](e, ev); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SHEET) closeSheet(); if (ev.key === 'Enter' && ev.target.id === 'essIn') A.essAdd(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SHEET) closeSheet(); if (ev.key === 'Enter' && ev.target.id === 'essIn') A.essAdd(); if (ev.key === 'Enter' && ev.target.id === 'asq' && !ev.isComposing) A.asSend(); if (ev.key === 'Enter' && ev.target.id === 'botIn' && !ev.isComposing) A.asRenSave(); });
 let qT;
 document.addEventListener('input', ev => {
   const t = ev.target, d = t.dataset;
   if ((d.in === 'bdD' || d.in === 'bdM') && S.profile) { const D = $('[data-in=bdD]').value, M = $('[data-in=bdM]').value; S.profile.bday = D && M ? M + '-' + D : ''; saveProfile(); return; }
   if (d.ce && CE) CE[d.ce] = Number(t.value);
+  else if (d.as) AS.txt = t.value;
+  else if (d.rd === 'out' && RD) { const v = t.value; clearTimeout(qT); const dd = RD, p = S.plans[dd]; if (!p) return; p.ev = {...(p.ev || {}), out: v}; const e = $('#rdtl'); if (e) e.innerHTML = rdTimes(dd, ready(dd)); qT = setTimeout(() => { savePlan(dd); if (RD === dd && SHEET && $('#rdOut') && document.activeElement !== $('#rdOut')) mkForm(); }, 600); }
+  else if (d.bv && BV) { const [n, k] = d.bv.split(':'), it = BV.items[n]; it[k] = t.value; if (k === 'kind' && bvMk(it) && !MK_SHADES[it.shade]) it.shade = 'nuderosa'; if (k === 'kind' && !bvMk(it) && !HEX[it.color]) it.color = 'nero'; if (t.tagName === 'SELECT') mkForm(); }
+  else if (d.sl && SL) { SL[d.sl] = t.value; if (d.sl === 'got') return; if (d.sl === 'txt') { const b = $('#slAuto'); if (b) b.hidden = false; } else if (d.sl !== 'ask') slSync(); slLater(); }
+  else if (d.mf && MF) { MF[d.mf] = t.value; if (d.mf === 'opened') mkHint(); }
   else if (d.f && F) F[d.f] = t.value;
   else if (d.mk && MK) MK[d.mk] = t.value;
-  else if (d.w && WF) WF[d.w] = t.value;
+  else if (d.w && WF) { WF[d.w] = t.value; if (d.w === 'type') mkForm(); }
   else if (d.sg && SG) SG[d.sg] = t.value;
   else if (d.g && GF) GF[d.g] = t.value;
   else if (d.in === 'oq') { UI.oq = t.value; clearTimeout(qT); qT = setTimeout(() => { const pos = t.selectionStart; render(); const n = $('#oq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 180); }
   else if (d.in === 'q') { UI.q = t.value; clearTimeout(qT); qT = setTimeout(() => { const pos = t.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }, 180); }
   else if (d.in === 'sort') { UI.sort = t.value; render(); }
   else if (d.in === 'pmotto') { S.profile.motto = t.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
+  else if (d.in === 'pbot') { S.profile.botName = botClean(t.value); $('#asfab span').textContent = askBot(); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
   else if (d.in === 'pname') { S.profile.name = t.value.slice(0, 40); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
   else if (/^sz/.test(d.in || '')) { SZ[d.in[2]] = Number(t.value) || 0; $('#szOut').innerHTML = szOut(sizes()); }
 });
@@ -2032,8 +2515,11 @@ document.addEventListener('change', async ev => {
   const t = ev.target; if (!t.dataset.file || !t.files[0]) return;
   const file = t.files[0];
   try {
-    if (t.dataset.file === 'item') { const small = await resize(file, 420, .72); F.photo = small.data; F.src = (await resize(file, 1000, .9)).data; F.cut = false; F.cutFail = false; F.orig = null; F.before = null; reSheet(); if (aiOn()) analyze((await resize(file, 768, .8)).data); }
+    if (t.dataset.file === 'bvideo' || t.dataset.file === 'bphotos') { const v = t.dataset.file === 'bvideo', l = [...t.files]; if (!v && l.length > 15) toast('Uso le prime 15 foto'); await bvStart(l, v); }
+    else if (t.dataset.file === 'item') { const small = await resize(file, 420, .72); F.photo = small.data; F.src = (await resize(file, 1000, .9)).data; F.cut = false; F.cutFail = false; F.orig = null; F.before = null; reSheet(); if (aiOn()) analyze((await resize(file, 768, .8)).data); }
     else if (t.dataset.file === 'avatar') { try { const ph = await squareImg(file); S.profile.av = {...avOf(), type: 'photo', photo: ph}; render(); await saveProfile(); toast('Foto profilo aggiornata'); } catch { toast('Non riesco a leggere questa immagine'); } }
+    else if (t.dataset.file === 'makeup') { const f = MF; f.photo = (await resize(file, 360, .72)).data; if (MF !== f) return; mkForm(); if (aiOn()) mkAnalyze((await resize(file, 768, .8)).data); }
+    else if (t.dataset.file === 'wish') { const f = WF, ph = (await resize(file, 480, .74)).data; if (WF !== f) return; f.photo = ph; mkForm(); }
     else if (t.dataset.file === 'armo') { const big = await resize(file, 768, .85); AR = {photo: big.data, blob: big.blob, data: big.data, busy: false, why: ''}; render(); }
     else { const big = await resize(file, 900, .82); CONS.photo = big.data; CONS.data = big.data; CONS.out = ''; render(); }
   } catch { toast('Non riesco a leggere questa immagine'); }

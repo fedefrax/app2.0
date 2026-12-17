@@ -1,6 +1,6 @@
 # Da fare più avanti
 
-Elenco delle idee decise ma rimandate. Aggiornato l'11 dicembre 2026.
+Elenco delle idee decise ma rimandate. Aggiornato il 16 dicembre 2026.
 
 ## 1. Abbonamento Premium
 
@@ -16,14 +16,25 @@ Elenco delle idee decise ma rimandate. Aggiornato l'11 dicembre 2026.
 - **Temi d'accento** curati (Argilla è il tema base gratuito, Oro è il premio del livello 5; Cipria, Notte e Lavanda sono stati tolti)
 - **Icone Vetro e Pixel** (per tutti restano le Morbide)
 - **Tema della mia armocromia**: l'app si colora con la palette della stagione dell'utente
-- Stylist AI e "Per te" con l'AI senza limiti (gratis: es. 3 a settimana)
+- **Stylist AI** (deciso il 16 dicembre 2026, da costruire insieme a pagamenti e pubblicità):
+  - gratis: 1 creazione al giorno, poi 2 in più per ogni video pubblicitario visto fino in fondo, massimo 2 video al giorno (quindi al massimo 5 creazioni al giorno)
+  - il video parte solo se lo sceglie l'utente; se il video non è disponibile o viene interrotto, le 2 creazioni non si sbloccano
+  - finite le creazioni, proporre Dress me (gratis, senza AI); dopo il secondo video, invito al Premium
+  - Premium: senza video e senza pubblicità, con un limite giornaliero alto contro gli abusi; trucco e armocromia solo qui
+  - i contatori vanno tenuti dal server; i video premio di solito richiedono l'app negli store
+  - da controllare dopo 2 mesi: se gli abbonati sono meno di 2 su 100, scendere a 1 creazione per video
+- Consigli con l'AI in "Il pezzo giusto" (più avanti)
 - **Armocromia**: si scopre solo con il selfie e l'AI (il test a domande gratuito è stato tolto). Deciso: **tutta l'armocromia è Premium**, anche "Conosco già la mia stagione" (scelta manuale). Chi non ha il Premium vede solo la presentazione con il lucchetto: niente stagione, palette, consigli, analisi dell'armadio, tema "La mia armocromia" né uso dei colori negli abbinamenti e nello Stylist. Oggi le etichette Premium sono solo segnali: il blocco vero va costruito insieme ai pagamenti.
 - Consulente stile con foto
+- **Trucchi** (deciso il 16 dicembre 2026; per ora solo etichette, nessun blocco):
+  - gratis: beauty case senza limite di prodotti, riconoscimento dalla foto (con il limite AI giornaliero già previsto per tutti), avviso dei prodotti da sostituire, "Trucco abbinato" con Cambia e Scegli, trucchi in Crea outfit e agenda, wishlist
+  - Premium: trucco in base all'armocromia, trucco dallo Stylist AI, beauty automatico in valigia
+  - un solo abbonamento per tutto; aggiungere trucchi resta sempre gratis
 - Capi e lookbook illimitati, statistiche avanzate
 
 ### Prezzo (ipotesi da verificare)
 - 3,99–4,99 € al mese oppure 29,99–39,99 € all'anno
-- Prova gratuita di 7 giorni
+- Prova gratuita di 7 giorni, proposta dopo i primi 10 capi caricati
 - Confrontare con le app concorrenti prima di decidere
 
 ### Da costruire
@@ -124,16 +135,63 @@ Limite che resta: il server non può sapere se una persona ha davvero indossato 
 - Aggiornare la privacy policy
 
 
-## 6. Sezione "Per te" (tolta per ora)
+## 6. "Il pezzo giusto" (ex "Per te")
 
-La scheda "Per te" (consigli di capi da comprare, scelti in base ai gusti, allo stile e all'armocromia) è stata tolta dalla barra in basso.
-Il codice è ancora nel progetto (vista `vPerTe`, endpoint AI dei consigli, salvataggio `recs`), solo non è raggiungibile.
+**Già fatto (16 dicembre 2026):** riattivata con un altro nome, nella barra in basso tra Outfit e Obiettivi, voce "Idee" (vista `vPezzo`). Idee scelte con regole nostre (capi mancanti, preferiti, stile, gusti, armocromia), senza AI e senza costi. Disegni al posto delle foto e tasto "Cercalo su eBay", anche in wishlist. Nella wishlist l'utente può aggiungere una foto o uno screenshot e il link: restano privati.
 
-Per rimetterla:
-- aggiungere di nuovo `['perte', 'Per te', 'shopbag']` in `TABS` e `perte: vPerTe` in `VIEWS`;
-- rimettere il link "Vedi idee" sotto "Ti mancano per questo stile";
-- decidere prima: link ai negozi (Shopify o affiliazioni), foto con licenza, e se è una funzione Premium (usa l'AI).
-## 7. Altre cose in sospeso
+**Da fare più avanti:**
+- [ ] Iscrizione a eBay Partner Network e link con codice partner, con la scritta "pubblicità" vicino ai link
+- [ ] Richiesta di accesso al catalogo eBay (Buy API) per le foto vere: approvazione non garantita. Regole: contenuti eBay separati dagli altri, dati non più vecchi di 6 ore, via gli annunci chiusi, niente modifiche alle foto. Chiedere se si possono mostrare accanto ai capi dell'utente e se si può usare l'AI
+- [ ] Se eBay nega il catalogo: restano i link di ricerca, foto da Shopify o negozi affiliati per i capi nuovi, nuova richiesta con i numeri di utilizzo
+- [ ] Consigli con l'AI solo Premium (`/api/ai/recs` è ancora nel server, non usato)
+
+## 7. Video per caricare più capi e trucchi insieme: costi e controlli
+
+**Già fatto (16 dicembre 2026):** da Aggiungi si carica un video (massimo 2 minuti) o fino a 15 foto; l'AI riconosce capi e trucchi e l'utente conferma l'elenco. Limite provvisorio: **3 video al mese per utente**, contati dal server (`VIDEO_MONTHLY_LIMIT`, documento protetto `sys_video`). Un video conta solo se l'AI risponde. Le foto insieme non hanno un limite mensile, solo quello giornaliero dell'AI.
+
+**Da controllare prima del lancio:**
+- [ ] Prova con video veri (iPhone e Android): quanti capi riconosce e se i ritagli sono giusti
+- [ ] Costo reale per video nel pannello OpenAI. Stima: 3-5 centesimi di dollaro per un video breve, 8-15 per uno da 2 minuti con i vecchi prezzi di `gpt-5`; con `gpt-6-luna` molto meno di 1 centesimo a video
+- [x] Modello sostituito (16 dicembre 2026): `gpt-5` è stato spento da OpenAI l'11 dicembre 2026. Ora si usa `gpt-6-luna`, economico, per tutti
+- [ ] Provare la qualità di `gpt-6-luna` con foto, video, Stylist AI e armocromia veri. Se non basta: `OPENAI_MODEL=gpt-6.2-sol` (circa 20 volte più caro)
+- [ ] Tetto di spesa mensile nell'account OpenAI
+
+**Da decidere:**
+- [ ] Se 3 video al mese è il numero giusto, guardando quanti ne usano davvero i primi utenti
+- [ ] Se dare più video nel Premium
+- [ ] Se mettere un limite mensile anche alle foto caricate insieme
+- [ ] Se dare più video il primo mese, quando si riempie l'armadio
+
+## 8. "Tutto pronto per…"
+
+**Già fatto (16 dicembre 2026):** per i giorni con un look e una nota, l'app controlla capi da lavare, capi usati in un look prima, trucchi che scadono, scarpe e capospalla mancanti, meteo. Dall'ora di uscita calcola quando iniziare e crea un file di promemoria per il calendario. Regole in `shared/ready.ts`, nessun costo AI.
+
+**Da fare più avanti:**
+- [ ] Notifiche vere sul telefono (servono l'app online e il consenso dell'utente)
+- [ ] Eventi presi da Google Calendar o dal calendario Apple (vedi punto 5)
+- [ ] Verificare con i primi utenti se i 2 giorni di anticipo per il bucato vanno bene
+
+## 9. "Vendilo"
+
+**Già fatto (16 dicembre 2026):** dalla scheda del capo l'app prepara titolo, descrizione e prezzo indicativo (regole in `shared/sell.ts`, nessun costo AI). L'utente pubblica da sé su eBay, segna il capo in vendita e poi venduto; l'incasso resta in Statistiche. Le note private non finiscono nell'annuncio.
+
+**Da fare più avanti:**
+- [ ] Verificare i prezzi indicativi con vendite vere (oggi: dal 10% al 70% del prezzo pagato, in base alle condizioni)
+- [ ] Controllare che i collegamenti a eBay (vendita, già venduti, cerca usato) aprano la pagina giusta su telefono
+- [ ] **Solo eBay per ora** (deciso il 16 dicembre 2026). Quando l'app è online: iscriversi a eBay Partner Network, che paga per chi **compra**, non per chi vende; mettere i link in "Cerca usato" e nella wishlist, segnalati come pubblicità
+- [ ] Vinted rimandato: niente programma di affiliazione aperto e pubblicazione automatica solo per venditori professionali selezionati. Riparlarne con molti utenti attivi; nome e logo solo con autorizzazione
+- [ ] Vendere anche più capi insieme
+
+## 10. Pubblicità e conti
+
+Deciso il 16 dicembre 2026, da costruire insieme ai pagamenti:
+- poca pubblicità: niente nei primi 3 giorni, un solo banner per schermata e mai in Oggi, mai mentre si carica un capo, si crea un outfit o ci si prepara; nessuna con il Premium
+- meglio i video scelti dall'utente (per lo Stylist AI vedi il punto 1)
+- [ ] La pagina Privacy oggi dice che i dati non si usano per pubblicità: cambiare il testo e chiedere il consenso prima di attivarla
+- [ ] Controllo legale di termini, privacy e uso del nome eBay
+- [ ] Con almeno 10.000 utenti attivi servono circa 2 abbonati ogni 100 per andare in pari (stime, imposte e INPS esclusi)
+
+## 11. Altre cose in sospeso
 - **Shopify Catalog**: attivazione seguendo `PIANO-SHOPIFY.md` (il collegamento è spento per ora)
 - **Scontorno con modello AI sul server** (es. rembg con un modello a licenza libera come BiRefNet) per le foto con sfondi difficili; verificare licenze e aggiornare la privacy
 - **Foto dei prodotti** nei consigli: solo tramite fonti con licenza (Shopify Catalog, affiliazioni o accordi diretti)

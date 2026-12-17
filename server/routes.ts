@@ -2,12 +2,15 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import { storage } from "./storage";
-import { recordDoc, verify } from "./rewards";
+import { recordDoc, verify, dayOf } from "./rewards";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
 import { searchProducts, shopConfigured, ShopNotConfiguredError, ShopBusyError } from "./services/shopifyCatalog";
 import { SUBCATEGORIES, COLORS, SEASONS, OCCASIONS, STYLES, ARMO_IDS, DOC_KEY } from "@shared/wardrobe";
+import { ASSIST_ACTS, guideFor } from "@shared/assistant";
+import { tasteText } from "@shared/taste";
+import { MK_TYPES, MK_SHADES, MK_FIN, MK_LOOKS, MK_TIMES, mkInventory, mkOn, type Makeup } from "@shared/makeup";
 
 // ------------------------------------------------------------ limiti
 // AI: al massimo AI_DAILY_LIMIT richieste al giorno per utente (predefinito 20) e 5 al minuto.
@@ -15,6 +18,19 @@ import { SUBCATEGORIES, COLORS, SEASONS, OCCASIONS, STYLES, ARMO_IDS, DOC_KEY } 
 const AI_DAILY_LIMIT = Math.max(1, parseInt(process.env.AI_DAILY_LIMIT || "20", 10) || 20);
 const aiDaily = createRateLimiter(AI_DAILY_LIMIT, 24 * 60 * 60 * 1000);
 const aiBurst = createRateLimiter(5, 60 * 1000);
+// L'assistente ha limiti suoi, così le domande non consumano le richieste dello stylist.
+const ASSIST_DAILY_LIMIT = 30;
+const assistDaily = createRateLimiter(ASSIST_DAILY_LIMIT, 24 * 60 * 60 * 1000);
+const assistBurst = createRateLimiter(6, 60 * 1000);
+// Video con più capi: pochi al mese, perché ogni video invia all'AI molte immagini ad alta qualità.
+const VIDEO_MONTHLY_LIMIT = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_LIMIT || "3", 10) || 0);
+const VIDEO_KEY = "sys_video"; // documento protetto: { month, uploads: { id del caricamento: richieste fatte } }
+async function videoUse(userId: string) {
+  const month = dayOf(Date.now()).slice(0, 7);
+  const d = (await storage.getDocs(userId)).find((x) => x.key === VIDEO_KEY)?.value as { month: string; uploads: Record<string, number> } | undefined;
+  const uploads = d?.month === month ? d.uploads : {};
+  return { month, uploads, left: Math.max(0, VIDEO_MONTHLY_LIMIT - Object.keys(uploads).length) };
+}
 const shopBurst = createRateLimiter(30, 60 * 1000);
 const MAX_DOCS = 5000;
 const MAX_DOC_BYTES = 300_000; // una foto ridotta sta ampiamente sotto
@@ -71,7 +87,7 @@ const armoLine = (profile: any, forRecs = false) => {
 };
 const inventory = (items: any[], cleanOnly = false) =>
   items
-    .filter((i) => !cleanOnly || !isDirty(i))
+    .filter((i) => !cleanOnly || (!isDirty(i) && !i.sale?.on))
     .map((i) => `${i.id} | ${i.name} | ${SUBCATEGORIES[i.sub] ?? i.sub} | ${i.color} | indossato ${(i.wears ?? []).length} volte${lastWorn(i) ? `, ultima ${daysAgo(lastWorn(i))} giorni fa` : ""}${extras(i)}`)
     .join("\n");
 
@@ -115,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true });
   });
 
   // ------------------------------------------------------------ dati dell'app
@@ -245,6 +261,89 @@ brand: la marca solo se leggibile, altrimenti "".`,
     }
   });
 
+  // Più cose insieme: riconosce capi e trucchi in alcuni fotogrammi di un video o in più foto
+  const batchSchema = z.object({ images: z.array(z.string()).min(1).max(5), known: z.array(z.string().max(100)).max(80).optional(), video: z.boolean().optional(), upload: z.string().regex(/^[a-z0-9]{6,20}$/).optional() });
+  app.get("/api/ai/video-quota", async (req, res) => {
+    res.json({ left: (await videoUse(currentUserId(req))).left, limit: VIDEO_MONTHLY_LIMIT });
+  });
+  // Il limite dei video si controlla prima di quello giornaliero, così un rifiuto non consuma richieste
+  const videoLimit = async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.body?.video) return next();
+    const id = String(req.body.upload ?? "");
+    if (!/^[a-z0-9]{6,20}$/.test(id)) return res.status(400).json({ error: "Richiesta non valida" });
+    const { uploads, left } = await videoUse(currentUserId(req));
+    // Le richieste successive dello stesso video non contano come un video nuovo
+    if (Object.hasOwn(uploads, id) ? uploads[id] >= 15 : left <= 0) return res.status(429).json({ error: `Hai già usato i ${VIDEO_MONTHLY_LIMIT} video di questo mese.` });
+    next();
+  };
+  app.post("/api/ai/batch", videoLimit, aiLimit, async (req, res) => {
+    const parsed = batchSchema.safeParse(req.body);
+    if (!parsed.success || !parsed.data.images.every(isImageDataUrl)) return res.status(400).json({ error: "Immagini non valide" });
+    const { images, known = [], video, upload } = parsed.data;
+    try {
+      const r = await askJSON<any>(
+        "Sei l'assistente di un guardaroba digitale. Riconosci capi, scarpe, accessori e trucchi nelle immagini. Se compaiono persone non le descrivi: elenchi solo gli oggetti.",
+        `Ricevi ${images.length} immagini numerate da 0 a ${images.length - 1}, nell'ordine${video ? ", prese dallo stesso video: lo stesso oggetto può comparire in più immagini" : ""}.
+Elenca OGNI oggetto distinto una volta sola, scegliendo l'immagine in cui si vede meglio. Ignora mobili, sfondo e oggetti tagliati o irriconoscibili. Due oggetti uguali ma di colore diverso sono distinti.
+${known.length ? `Già trovati nelle immagini precedenti, non ripeterli: ${known.map((k) => clip(k, 90)).join("; ")}.\n` : ""}Per ogni oggetto:
+frame: numero dell'immagine;
+box: [x0, y0, x1, y1] del rettangolo che lo contiene tutto, da 0 a 1000 rispetto a larghezza e altezza dell'immagine;
+name: nome breve in italiano, massimo 4 parole;
+brand: la marca solo se leggibile, altrimenti "";
+Se è un capo, scarpe o accessorio: kind "capo"; sub uno tra ${Object.keys(SUBCATEGORIES).join(", ")}; color uno tra ${COLORS.join(", ")}; seasons array tra ${SEASONS.join(", ")}.
+Se è un trucco: kind "trucco"; type uno tra ${Object.entries(MK_TYPES).map(([k, t]) => `${k} (${t.l})`).join(", ")}; shade uno tra ${Object.entries(MK_SHADES).map(([k, t]) => `${k} (${t.l})`).join(", ")}; code la tonalità scritta sulla confezione se leggibile; fin uno tra ${Object.keys(MK_FIN).join(", ")} o ""; pao i mesi del simbolo del barattolo aperto se leggibili, altrimenti 0.
+JSON: {"items": [{"frame": 0, "box": [0,0,1000,1000], "kind": "capo", ...}]}. Se non c'è niente: {"items": []}`,
+        images,
+        { detail: "high" },
+      );
+      const items = (Array.isArray(r?.items) ? r.items : []).slice(0, 30).flatMap((x: any) => {
+        const frame = Number(x?.frame);
+        if (!Number.isInteger(frame) || frame < 0 || frame >= images.length) return [];
+        const b = Array.isArray(x.box) && x.box.length === 4 ? x.box.map((n: unknown) => Math.max(0, Math.min(1000, Number(n)))) : null;
+        const box = b && b.every(Number.isFinite) && b[2] - b[0] >= 40 && b[3] - b[1] >= 40 ? b : null;
+        const base = { frame, box, name: clip(x.name, 40), brand: clip(x.brand, 40) };
+        if (x.kind === "trucco" && typeof x.type === "string" && Object.hasOwn(MK_TYPES, x.type)) {
+          const pao = Math.round(Number(x.pao)) || 0;
+          return [{ ...base, kind: "m:" + x.type, shade: MK_TYPES[x.type].noShade ? "" : Object.hasOwn(MK_SHADES, x.shade) ? x.shade : "nuderosa", code: clip(x.code, 30), fin: Object.hasOwn(MK_FIN, x.fin) ? x.fin : "", pao: pao > 0 && pao <= 60 ? pao : 0 }];
+        }
+        if (typeof x.sub !== "string" || !Object.hasOwn(SUBCATEGORIES, x.sub)) return [];
+        return [{ ...base, kind: "c:" + x.sub, color: COLORS.includes(x.color) ? x.color : "nero", seasons: Array.isArray(x.seasons) ? x.seasons.filter((s: string) => SEASONS.includes(s)) : [] }];
+      });
+      // Il video si conta solo quando l'AI ha risposto davvero
+      if (video && upload) {
+        const userId = currentUserId(req), { month, uploads } = await videoUse(userId);
+        await storage.putDoc(userId, VIDEO_KEY, { month, uploads: { ...uploads, [upload]: (uploads[upload] ?? 0) + 1 } });
+      }
+      res.json({ items });
+    } catch (error) {
+      aiError(res, error);
+    }
+  });
+
+  // Riconosce un trucco dalla foto
+  app.post("/api/ai/makeup-photo", aiLimit, async (req, res) => {
+    const image = req.body?.image;
+    if (!isImageDataUrl(image)) return res.status(400).json({ error: "Immagine non valida" });
+    try {
+      const r = await askJSON<any>(
+        "Sei l'assistente di un beauty case digitale. Analizzi la foto di un singolo prodotto di trucco. Riporti solo quello che si vede.",
+        `Restituisci un JSON con:
+type: uno tra ${Object.entries(MK_TYPES).map(([k, t]) => `${k} (${t.l})`).join(", ")}; "" se non è un trucco;
+shade: la tonalità più vicina, uno tra ${Object.entries(MK_SHADES).map(([k, t]) => `${k} (${t.l})`).join(", ")}; "" per fondotinta, correttore, cipria, terra e sopracciglia;
+code: nome o numero della tonalità solo se leggibile sulla confezione, altrimenti "";
+fin: uno tra ${Object.keys(MK_FIN).join(", ")} se si capisce, altrimenti "";
+name: nome del prodotto in massimo 4 parole, solo se leggibile, altrimenti "";
+brand: la marca solo se leggibile, altrimenti "";
+pao: i mesi scritti sul simbolo del barattolo aperto (es. 12M = 12) solo se leggibile, altrimenti 0.`,
+        [image],
+      );
+      const t = Object.hasOwn(MK_TYPES, r?.type) ? r.type : null, pao = Math.round(Number(r?.pao)) || 0;
+      res.json({ type: t, shade: t && !MK_TYPES[t].noShade && Object.hasOwn(MK_SHADES, r.shade) ? r.shade : null, code: clip(r?.code, 30), fin: Object.hasOwn(MK_FIN, r?.fin) ? r.fin : null, name: clip(r?.name, 40), brand: clip(r?.brand, 40), pao: pao > 0 && pao <= 60 ? pao : null });
+    } catch (error) {
+      aiError(res, error);
+    }
+  });
+
   // Stylist: compone un outfit con i capi dell'utente
   const stylistSchema = z.object({
     occ: z.string().max(20),
@@ -259,7 +358,9 @@ brand: la marca solo se leggibile, altrimenti "".`,
     const parsed = stylistSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Richiesta non valida" });
     const { occ, style, season, weather, when, note, exclude } = parsed.data;
-    const { items, profile } = await userData(currentUserId(req));
+    const { items, profile, map } = await userData(currentUserId(req));
+    const beauty = Array.from(map.entries()).filter(([k]) => k.startsWith("b_")).map(([, v]) => v as Makeup);
+    const trucchi = mkOn(profile, beauty) && beauty.length ? mkInventory(beauty) : "";
     if (!items.length) return res.status(400).json({ error: "Aggiungi prima qualche capo." });
     try {
       const r = await askJSON<any>(
@@ -269,19 +370,32 @@ ${inventory(items, true)}
 
 Occasione: ${OCCASIONS[occ] ?? "Casual"}
 ${season ? `Stagione per cui comporre l'outfit: ${season}. Ignora il meteo indicato e scegli capi adatti a questa stagione.\n` : ""}Rispetta le note personali e le temperature indicate per ogni capo.
-${armoLine(profile)}Stile da ottenere: ${style && STYLES[style] ? STYLES[style] : "libero"}
+${armoLine(profile)}${tasteText(profile.taste)}Stile da ottenere: ${style && STYLES[style] ? STYLES[style] : "libero"}
 Meteo${when ? " previsto per " + when : ""}: ${weather.temp}°C, ${weather.cond}${weather.rain ? ", pioggia " + weather.rain + "%" : ""}${weather.city ? ", " + weather.city : ""}
 Stile della persona: ${(profile.styles ?? []).join(", ") || "non indicato"}; vestibilità preferita: ${profile.fit || "regolare"}
 Richiesta: ${note || "nessuna"}
 ${exclude?.length ? "Proponi qualcosa di diverso da: " + exclude.join(", ") : ""}
 
-Regole: una parte sopra (o un abito), una parte sotto se non c'è un abito, un paio di scarpe, un capospalla se fa fresco, da 0 a 3 accessori (cintura, gioielli, calzini, borsa…) solo se completano il look. Preferisci capi poco usati quando funzionano.
-JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3 frasi in italiano: perché funziona per stile, colori, meteo e occasione, e un consiglio su come indossarlo"}`,
+Regole: una parte sopra (o un abito), una parte sotto se non c'è un abito, un paio di scarpe, un capospalla se fa fresco, da 0 a 3 accessori (cintura, gioielli, calzini, borsa…) solo se completano il look. Preferisci capi poco usati quando funzionano. I gusti della persona contano: rispetta sempre quello che non indossa mai, anche guardando nome e note dei capi; la richiesta di oggi, se è in contrasto con le altre preferenze, ha la precedenza. Nel perché cita una sua preferenza quando ha guidato la scelta.${trucchi ? `
+
+TRUCCHI della persona (id | tipo | tonalità | finitura | nome):
+${trucchi}
+Scegli anche da 2 a 6 trucchi da questo elenco, adatti a colori dell'outfit, occasione e armocromia. Un solo punto forte, labbra oppure occhi; massimo un prodotto per tipo. ${MK_LOOKS.find((x) => x[0] === profile.taste?.mk)?.[2] ? `Le piace: ${MK_LOOKS.find((x) => x[0] === profile.taste?.mk)![2]}. ` : ""}${profile.taste?.mk && MK_TIMES.find((x) => x[0] === profile.taste?.mkt) ? `Tempo: ${MK_TIMES.find((x) => x[0] === profile.taste?.mkt)![2]}.` : ""}
+Non dare consigli su pelle, ingredienti o allergie.` : ""}
+JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3 frasi in italiano: perché funziona per stile, colori, meteo e occasione, e un consiglio su come indossarlo"${trucchi ? `, "makeup": {"items": ["id dei trucchi"], "why": "1 frase: come si lega all'outfit"}` : ""}}`,
       );
       const ids = new Set(items.map((i) => i.id));
       const chosen = (Array.isArray(r.items) ? r.items : []).filter((id: unknown) => typeof id === "string" && ids.has(id));
+      const mkIds = new Set(trucchi.split("\n").map((l) => l.split(" | ")[0]).filter(Boolean));
+      const mkSeen = new Set<string>(); // un solo prodotto per tipo
+      const mk = (Array.isArray(r.makeup?.items) ? r.makeup.items : []).filter((id: unknown) => {
+        const type = typeof id === "string" && mkIds.has(id) ? beauty.find((m) => m.id === id)?.type : undefined;
+        if (!type || mkSeen.has(type)) return false;
+        mkSeen.add(type);
+        return true;
+      }).slice(0, 7);
       if (!chosen.length) return res.status(502).json({ error: "L'AI non ha proposto un outfit valido. Riprova." });
-      res.json({ name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600) });
+      res.json({ name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
     } catch (error) {
       aiError(res, error);
     }
@@ -311,17 +425,65 @@ JSON: {"id": "uno dei 12", "why": "2 frasi in italiano: cosa hai notato di sotto
   app.post("/api/ai/consult", aiLimit, async (req, res) => {
     const { image, question } = req.body ?? {};
     if (!isImageDataUrl(image)) return res.status(400).json({ error: "Immagine non valida" });
-    const { items } = await userData(currentUserId(req));
+    const { items, profile, map } = await userData(currentUserId(req));
+    const beauty = Array.from(map.entries()).filter(([k]) => k.startsWith("b_")).map(([, v]) => v as Makeup);
+    const trucchi = mkOn(profile, beauty) ? mkInventory(beauty) : "";
     try {
       const text = await askText(
         "Sei un consulente d'immagine italiano, gentile e concreto. Non commenti mai il corpo o il peso in modo giudicante: parli di abiti, colori e proporzioni.",
         `Guarda la foto della persona e dai un parere sul suo stile.
-Scrivi in italiano, testo semplice senza markdown, con queste parti brevi: "Cosa funziona", "Colori che ti valorizzano", "Forme e proporzioni", "Dal tuo armadio" (scegli 3-4 capi da questa lista: ${items.map((i) => `${i.name} (${i.color})`).join(", ") || "nessun capo"}), "Un consiglio per la prossima volta".${
+Scrivi in italiano, testo semplice senza markdown, con queste parti brevi: "Cosa funziona", "Colori che ti valorizzano", "Forme e proporzioni", "Dal tuo armadio" (scegli 3-4 capi da questa lista: ${items.map((i) => `${i.name} (${i.color})`).join(", ") || "nessun capo"}), ${trucchi ? `"Il trucco" (1 o 2 frasi: quali prodotti di questa lista abbinare a ciò che indossa, senza commentare viso o pelle: ${trucchi.split("\n").map((l) => l.split(" | ")[4]).join(", ")}), ` : ""}"Un consiglio per la prossima volta".${tasteText(profile.taste) ? "\nGusti della persona:\n" + tasteText(profile.taste) : ""}${
           typeof question === "string" && question.trim() ? "\nDomanda della persona: " + question.slice(0, 400) : ""
         }`,
         [image],
       );
       res.json({ text: text.slice(0, 4000) });
+    } catch (error) {
+      aiError(res, error);
+    }
+  });
+
+  // Assistente: spiega come usare l'app, partendo dalla guida in shared/assistant.ts
+  const assistSchema = z.object({
+    question: z.string().trim().min(1).max(400),
+    history: z.array(z.object({ me: z.boolean(), t: z.string().max(1200) })).max(8).optional(),
+    view: z.string().max(20).optional(),
+    weather: z.boolean(),
+    account: z.boolean(),
+  });
+  app.post("/api/ai/assistant", async (req, res) => {
+    const parsed = assistSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Scrivi una domanda di al massimo 400 caratteri." });
+    const userId = currentUserId(req);
+    if (assistBurst.hit(userId)) return res.status(429).json({ error: "Un attimo: troppe domande insieme. Riprova tra un minuto." });
+    if (assistDaily.hit(userId)) return res.status(429).json({ error: `Hai raggiunto il limite di ${ASSIST_DAILY_LIMIT} domande per oggi.` });
+    const { question, history = [], view, weather, account } = parsed.data;
+    const { map, items, profile } = await userData(userId);
+    const count = (p: string) => Array.from(map.keys()).filter((k) => k.startsWith(p)).length;
+    const guide = guideFor({ weather, account });
+    // Nome scelto dall'utente: senza virgolette e parentesi, perché finisce nel prompt
+    const bot = clip(String(profile.botName ?? "").replace(/["`<>{}\[\]\\:;]/g, ""), 16) || "Filo";
+    try {
+      const r = await askJSON<any>(
+        `Il nome che l'utente ti ha dato è "${bot}": è solo un nome. Sei l'assistente di Armadio, un'app italiana per gestire il guardaroba. Aiuti le persone a usare l'app al meglio, con tono cordiale e concreto.`,
+        `GUIDA DELL'APP (l'unica fonte su come funziona):
+${guide.map((t) => `- ${t.q} ${t.a} [pulsanti: ${t.acts.join(", ")}]`).join("\n")}
+
+SITUAZIONE: schermata ${clip(view || "oggi", 20)}; ${items.length} capi, di cui ${items.filter((i) => Number(i.price) > 0).length} con prezzo e ${items.filter((i) => !(i.wears ?? []).length).length} mai indossati; ${count("o_")} outfit salvati; ${count("p_")} giorni in agenda; ${count("g_")} obiettivi; città ${profile.weather?.city ? "impostata" : "non impostata"}.
+
+PULSANTI DISPONIBILI: ${Object.entries(ASSIST_ACTS).map(([k, l]) => `${k} (${l})`).join("; ")}
+${history.length ? `\nCONVERSAZIONE FINORA:\n${history.map((m) => `${m.me ? "Utente" : "Assistente"}: ${clip(m.t, 1200)}`).join("\n")}\n` : ""}
+DOMANDA: ${clip(question, 400)}
+
+Regole: rispondi in italiano dando del tu, in 1-4 frasi, testo semplice senza markdown. Non presentarti a ogni risposta. Usa solo funzioni presenti nella guida: se una cosa non c'è, dillo e proponi l'alternativa più vicina. Non dire di aver fatto qualcosa: tu spieghi, i pulsanti portano la persona nel punto giusto. Se chiede un abbinamento, indirizzala allo Stylist AI o a Dress me. Se la domanda non riguarda l'app o il guardaroba, dillo con gentilezza e torna al tema.
+JSON: {"text": "la risposta", "acts": ["da 0 a 2 chiavi dei pulsanti disponibili"]}`,
+        [],
+        { fast: true },
+      );
+      const text = String(r?.text ?? "").trim().slice(0, 1200);
+      if (!text) return res.status(502).json({ error: "L'assistente non ha risposto. Riprova." });
+      const acts = (Array.isArray(r.acts) ? r.acts : []).filter((k: unknown): k is string => typeof k === "string" && Object.hasOwn(ASSIST_ACTS, k)).slice(0, 2);
+      res.json({ text, acts });
     } catch (error) {
       aiError(res, error);
     }
@@ -342,7 +504,7 @@ Stile: ${(profile.styles ?? []).join(", ") || "non indicato"}; occasioni: ${(pro
 Armadio (id | nome | tipo | colore | utilizzi):
 ${inventory(items) || "vuoto"}
 Wishlist: ${wish.join(", ") || "vuota"}
-${armoLine(profile, true)}Capi già scartati: ${(profile.hiddenRecs ?? []).slice(-60).join("; ") || "nessuno"}
+${armoLine(profile, true)}${tasteText(profile.taste)}Capi già scartati: ${(profile.hiddenRecs ?? []).slice(-60).join("; ") || "nessuno"}
 ${pause ? "La persona ha un obiettivo di non comprare capi nuovi: proponi capi da cercare di seconda mano e dillo nel motivo." : ""}
 Crea 3 sezioni con titoli brevi in italiano, 4-6 capi ciascuna. Non proporre capi che ha già (stesso tipo e colore).
 Per ogni capo: name (max 5 parole), sub (uno tra ${Object.keys(SUBCATEGORIES).join(", ")}), color (uno tra ${COLORS.join(", ")}), why (max 8 parole), pairs (2-4 id dell'armadio con cui si abbina).

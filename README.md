@@ -1,6 +1,18 @@
 # Armadio
 
-App per il guardaroba: catalogo dei capi con foto, outfit del giorno in base al meteo, agenda, statistiche (costo per utilizzo, palette, capi dimenticati), obiettivi ("usa di più, compra meno"), wishlist, valigia, stylist e consulente AI, e la sezione **Per te** con capi consigliati e prodotti reali dei negozi (Shopify Catalog).
+App per il guardaroba: catalogo dei capi con foto, outfit del giorno in base al meteo, agenda, statistiche (costo per utilizzo, palette, capi dimenticati), obiettivi ("usa di più, compra meno"), wishlist con foto, valigia, stylist e consulente AI.
+
+Funzioni principali aggiunte il 16 dicembre 2026:
+
+- **Filo**, l'assistente che spiega l'app (il nome si può cambiare): guida senza AI, domande libere con l'AI
+- **Domande di stile** al primo accesso, usate negli abbinamenti e dall'AI
+- **Trucchi**: beauty case, scadenze, trucco abbinato agli outfit
+- **Più capi insieme** da un video o da più foto
+- **Tutto pronto per…**: controlli, orari e promemoria per gli eventi in agenda
+- **Idee – Il pezzo giusto**: capi da aggiungere scelti con regole nostre, senza AI, con ricerca su eBay
+- **Vendilo**: prepara l'annuncio di un capo per eBay e tiene il conto degli incassi
+
+Il Premium per ora ha solo le etichette: blocchi e pagamenti sono da costruire. Decisioni e prossimi passi sono in `DA-FARE.md`.
 
 **Tecnologie:** frontend Vite + React (accesso e pagine legali) con l'app in un modulo JavaScript (`client/src/armadio/`); backend Express + Drizzle ORM + PostgreSQL.
 
@@ -17,14 +29,14 @@ npm run dev               # avvia l'app su http://localhost:5000
 
 Senza `DATABASE_URL` l'app parte comunque, ma usa un archivio in memoria che si svuota a ogni riavvio.
 Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti automatici.
-Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di ricerca).
+Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di ricerca su eBay).
 
 ## Variabili d'ambiente
 
 | Variabile | A cosa serve |
 |---|---|
 | `DATABASE_URL` | Connessione a PostgreSQL |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Stylist, riconoscimento dei capi dalla foto, consulente, consigli |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Stylist, riconoscimento dei capi dalla foto, consulente, assistente. Modello predefinito: `gpt-6-luna` |
 | `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Chiave del catalogo Shopify (Dev Dashboard > Catalogs) |
 | `SHOPIFY_CATALOG_URL` | URL MCP del catalogo (predefinito: Global Catalog) |
 | `SHOPIFY_AGENT_PROFILE_URL` | URL pubblico del profilo agente UCP |
@@ -32,6 +44,7 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email di recupero password |
 | `APP_URL` | Indirizzo pubblico dell'app, per i link nelle email |
 | `AI_DAILY_LIMIT` | Richieste AI per utente al giorno (predefinito 20) |
+| `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |
 
 Il meteo usa Open-Meteo (gratuito, senza chiave).
@@ -48,7 +61,7 @@ Il meteo usa Open-Meteo (gratuito, senza chiave).
 
 ## Come sono salvati i dati
 
-Ogni utente ha i suoi documenti nella tabella `user_docs` (un JSON per chiave): `profile`, i capi (`i_…`), gli outfit (`o_…`), l'agenda (`p_AAAA-MM-GG`), la wishlist (`w_…`), i viaggi (`t_…`), gli obiettivi (`g_…`) e i consigli AI (`recs`). API: `GET /api/docs`, `PUT /api/docs/:key`, `DELETE /api/docs/:key`, `DELETE /api/docs`.
+Ogni utente ha i suoi documenti nella tabella `user_docs` (un JSON per chiave): `profile`, i capi (`i_…`), gli outfit (`o_…`), l'agenda (`p_AAAA-MM-GG`), la wishlist (`w_…`), i viaggi (`t_…`), gli obiettivi (`g_…`) e i trucchi (`b_…`). I documenti `sys_…` (punti, premi, conteggio video) li scrive solo il server. API: `GET /api/docs`, `PUT /api/docs/:key`, `DELETE /api/docs/:key`, `DELETE /api/docs`.
 
 Le foto dei capi sono salvate ridotte (circa 400 px) dentro il documento del capo. Con molti utenti conviene spostarle su uno storage di file (vedi il piano).
 
@@ -74,3 +87,5 @@ Le foto dei capi sono salvate ridotte (circa 400 px) dentro il documento del cap
 - `client/src/pages/` – accesso, reimpostazione password, privacy e termini
 - `server/routes.ts` – API; `server/services/` – AI, meteo, Shopify, email
 - `shared/schema.ts` – schema del database; `shared/wardrobe.ts` – vocabolario dei capi
+- `shared/assistant.ts` – guida di Filo; `shared/taste.ts` – domande di stile; `shared/makeup.ts` – trucchi; `shared/ready.ts` – "Tutto pronto"; `shared/sell.ts` – "Vendilo"
+- `client/src/armadio/frames.js` – fotogrammi dai video

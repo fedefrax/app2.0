@@ -4,7 +4,7 @@ import OpenAI from "openai";
  * Accesso al modello AI (OpenAI). Tutte le richieste AI dell'app passano da qui:
  * i prompt li costruisce il server, il client invia solo i dati necessari.
  */
-const MODEL = process.env.OPENAI_MODEL || "gpt-5";
+const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
 
 export class AiUnavailableError extends Error {
   constructor() {
@@ -21,21 +21,23 @@ function getClient(): OpenAI {
 
 type Content = OpenAI.Chat.Completions.ChatCompletionContentPart[];
 
-function userContent(text: string, images: string[]): Content {
+function userContent(text: string, images: string[], detail: "low" | "high" = "low"): Content {
   return [
     { type: "text", text },
-    ...images.map((url) => ({ type: "image_url" as const, image_url: { url, detail: "low" as const } })),
+    ...images.map((url) => ({ type: "image_url" as const, image_url: { url, detail } })),
   ];
 }
 
 /** Chiede una risposta in JSON e la restituisce già interpretata. */
-export async function askJSON<T = Record<string, unknown>>(system: string, user: string, images: string[] = []): Promise<T> {
+export async function askJSON<T = Record<string, unknown>>(system: string, user: string, images: string[] = [], opts: { fast?: boolean; detail?: "low" | "high" } = {}): Promise<T> {
   const res = await getClient().chat.completions.create({
     model: MODEL,
+    // Risposte brevi: meno ragionamento, più velocità (solo sui modelli che lo prevedono)
+    ...(opts.fast && /^gpt-[56]/.test(MODEL) ? { reasoning_effort: "low" as const } : {}),
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: system + "\nRispondi SOLO con un oggetto JSON valido." },
-      { role: "user", content: userContent(user, images) },
+      { role: "user", content: userContent(user, images, opts.detail) },
     ],
   });
   const text = res.choices[0]?.message?.content || "{}";

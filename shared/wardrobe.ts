@@ -44,4 +44,4 @@ export const STYLES: Record<string, string> = {
 };
 
 /** Chiavi ammesse per i documenti dell'app. */
-export const DOC_KEY = /^(profile|recs|[iowtg]_[A-Za-z0-9_-]{1,40}|p_\d{4}-\d{2}-\d{2})$/;
+export const DOC_KEY = /^(profile|recs|[iowtgb]_[A-Za-z0-9_-]{1,40}|p_\d{4}-\d{2}-\d{2})$/;

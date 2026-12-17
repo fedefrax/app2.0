@@ -1,6 +1,6 @@
 # Piano: prodotti reali con Shopify Catalog
 
-Stato: integrazione pronta nel codice (`server/services/shopifyCatalog.ts`, `GET /api/shop/search`, sezione "Nei negozi" in Per te). Manca solo collegarla alle tue credenziali.
+Stato: integrazione pronta nel codice (`server/services/shopifyCatalog.ts`, `GET /api/shop/search`, sezione "Nei negozi" in Idee → Il pezzo giusto). Manca solo collegarla alle tue credenziali.
 
 Nota: questo piano riassume i termini di Shopify letti a dicembre 2026. Non è una consulenza legale: prima del lancio commerciale fallo verificare a un legale.
 
@@ -35,7 +35,7 @@ Serve invece un consenso scritto (di Shopify o del negozio) per:
 3. Facoltativo: crea un catalogo salvato (per esempio solo Italia, solo moda) e copia il suo URL MCP.
 4. Pubblica il tuo profilo agente UCP su un URL pubblico del tuo dominio (in sviluppo si può usare quello di esempio di Shopify).
 5. Inserisci nel file `.env`: `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET`, eventualmente `SHOPIFY_CATALOG_URL` e `SHOPIFY_AGENT_PROFILE_URL`.
-6. Riavvia l'app: in Per te, aprendo un consiglio, compare "Nei negozi".
+6. Riavvia l'app: in Idee, aprendo un consiglio, compare "Nei negozi".
 
 ## 4. Guadagno: Promoted Placements
 

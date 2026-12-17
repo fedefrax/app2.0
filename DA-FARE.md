@@ -26,6 +26,9 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 - [x] Meteo gratuito (17 dicembre 2026): previsioni dal MET Norway (gratis anche per uso commerciale, CC BY 4.0, fonte citata nella scheda Meteo) e ricerca città su un elenco locale GeoNames con i nomi in italiano. Open-Meteo non si usa più (il suo piano gratuito non vale per app con abbonamenti). Dati meteo tenuti in memoria almeno 3 ore, come chiede il MET.
 - [ ] Provare il meteo sul server vero (da qui il MET non era raggiungibile: provato con dati di esempio nel formato ufficiale) e mettere `WEATHER_CONTACT` nel `.env`
 
+**Costi dell'IA (17 dicembre 2026):** la richiesta dello Stylist è riordinata per la cache di OpenAI (prima regole e formato, poi l'armadio, in fondo la richiesta del giorno): le richieste ravvicinate, come "Cambia", pagano la parte iniziale il 90% in meno.
+- [ ] Con la chiave di OpenAI: provare lo Stylist con il ragionamento breve (`fast`), che accorcia la risposta (la parte più cara) e lo rende più veloce; tenerlo solo se gli outfit restano curati
+
 **Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
 
 **Da fare quando si riparte:**

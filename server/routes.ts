@@ -411,24 +411,30 @@ pao: i mesi scritti sul simbolo del barattolo aperto (es. 12M = 12) solo se legg
     try {
       const r = await askJSON<any>(
         "Sei uno stylist personale italiano, concreto e di buon gusto.",
-        `Componi UN outfit usando SOLO capi di questo armadio (formato: id | nome | tipo | colore | utilizzi):
-${inventory(items, true)}
+        // Ordine pensato per la cache di OpenAI: prima le parti sempre uguali (regole e formato),
+        // poi l'armadio (uguale finché non cambia), in fondo quello che cambia a ogni richiesta.
+        // Le richieste ravvicinate (es. "Cambia") pagano la parte iniziale il 90% in meno.
+        `Componi UN outfit usando SOLO capi dell'armadio qui sotto.
 
-Occasione: ${OCCASIONS[occ] ?? "Casual"}
-${season ? `Stagione per cui comporre l'outfit: ${season}. Ignora il meteo indicato e scegli capi adatti a questa stagione.\n` : ""}Rispetta le note personali e le temperature indicate per ogni capo.
-${armoLine(profile)}${tasteText(profile.taste)}Stile da ottenere: ${style && STYLES[style] ? STYLES[style] : "libero"}
-Meteo${when ? " previsto per " + when : ""}: ${weather.temp}°C, ${weather.cond}${weather.rain ? ", pioggia " + weather.rain + "%" : ""}${weather.city ? ", " + weather.city : ""}
-Stile della persona: ${(profile.styles ?? []).join(", ") || "non indicato"}; vestibilità preferita: ${profile.fit || "regolare"}
-Richiesta: ${note || "nessuna"}
-${exclude?.length ? "Proponi qualcosa di diverso da: " + exclude.join(", ") : ""}
+Regole: una parte sopra (o un abito), una parte sotto se non c'è un abito, un paio di scarpe, un capospalla se fa fresco, da 0 a 3 accessori (cintura, gioielli, calzini, borsa…) solo se completano il look. Rispetta le note personali e le temperature indicate per ogni capo. Preferisci capi poco usati quando funzionano. I gusti della persona contano: rispetta sempre quello che non indossa mai, anche guardando nome e note dei capi; la richiesta di oggi, se è in contrasto con le altre preferenze, ha la precedenza. Nel perché cita una sua preferenza quando ha guidato la scelta.
+JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3 frasi in italiano: perché funziona per stile, colori, meteo e occasione, e un consiglio su come indossarlo"${trucchi ? `, "makeup": {"items": ["id dei trucchi"], "why": "1 frase: come si lega all'outfit"}` : ""}}
 
-Regole: una parte sopra (o un abito), una parte sotto se non c'è un abito, un paio di scarpe, un capospalla se fa fresco, da 0 a 3 accessori (cintura, gioielli, calzini, borsa…) solo se completano il look. Preferisci capi poco usati quando funzionano. I gusti della persona contano: rispetta sempre quello che non indossa mai, anche guardando nome e note dei capi; la richiesta di oggi, se è in contrasto con le altre preferenze, ha la precedenza. Nel perché cita una sua preferenza quando ha guidato la scelta.${trucchi ? `
+ARMADIO (formato: id | nome | tipo | colore | utilizzi):
+${inventory(items, true)}${trucchi ? `
 
 TRUCCHI della persona (id | tipo | tonalità | finitura | nome):
 ${trucchi}
 Scegli anche da 2 a 6 trucchi da questo elenco, adatti a colori dell'outfit, occasione e armocromia. Un solo punto forte, labbra oppure occhi; massimo un prodotto per tipo. ${MK_LOOKS.find((x) => x[0] === profile.taste?.mk)?.[2] ? `Le piace: ${MK_LOOKS.find((x) => x[0] === profile.taste?.mk)![2]}. ` : ""}${profile.taste?.mk && MK_TIMES.find((x) => x[0] === profile.taste?.mkt) ? `Tempo: ${MK_TIMES.find((x) => x[0] === profile.taste?.mkt)![2]}.` : ""}
 Non dare consigli su pelle, ingredienti o allergie.` : ""}
-JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3 frasi in italiano: perché funziona per stile, colori, meteo e occasione, e un consiglio su come indossarlo"${trucchi ? `, "makeup": {"items": ["id dei trucchi"], "why": "1 frase: come si lega all'outfit"}` : ""}}`,
+
+${armoLine(profile)}${tasteText(profile.taste)}Stile della persona: ${(profile.styles ?? []).join(", ") || "non indicato"}; vestibilità preferita: ${profile.fit || "regolare"}
+
+RICHIESTA DI OGGI
+Occasione: ${OCCASIONS[occ] ?? "Casual"}
+${season ? `Stagione per cui comporre l'outfit: ${season}. Ignora il meteo indicato e scegli capi adatti a questa stagione.\n` : ""}Stile da ottenere: ${style && STYLES[style] ? STYLES[style] : "libero"}
+Meteo${when ? " previsto per " + when : ""}: ${weather.temp}°C, ${weather.cond}${weather.rain ? ", pioggia " + weather.rain + "%" : ""}${weather.city ? ", " + weather.city : ""}
+Richiesta: ${note || "nessuna"}
+${exclude?.length ? "Proponi qualcosa di diverso da: " + exclude.join(", ") : ""}`,
       );
       const ids = new Set(items.map((i) => i.id));
       const chosen = (Array.isArray(r.items) ? r.items : []).filter((id: unknown) => typeof id === "string" && ids.has(id));

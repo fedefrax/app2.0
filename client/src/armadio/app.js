@@ -1801,17 +1801,29 @@ const wxSG = () => { const w = wxFor(SG.date); return SG.tdelta ? {...w, temp: M
 const lookKeep = () => { if (DLP && DLP.mode === 'add') { const l = val('#lkLab'), t = val('#lkTime'); if (l !== '' || $('#lkLab')) DLP.label = l.trim().slice(0, 24); DLP.time = t; } };
 let SG = null, dictOn = false;
 function shSuggest(o = {}) {
-  SG = {occ: o.occ || TODAY.occ || 'casual', style: o.style ?? TODAY.style ?? '', sea: o.sea ?? TODAY.sea ?? '', tdelta: DLP && DLP.mode === 'add' && /sera|cena|notte|aperitivo/i.test(DLP.label || '') || (DLP && DLP.time >= '19') ? -4 : 0, ids: o.ids || null, why: '', name: '', ai: !!o.ai, lock: o.lock || null, note: '', busy: false, date: o.date || null};
+  SG = {occ: o.occ || TODAY.occ || 'casual', style: o.style ?? TODAY.style ?? '', sea: o.sea ?? TODAY.sea ?? '', tdelta: DLP && DLP.mode === 'add' && /sera|cena|notte|aperitivo/i.test(DLP.label || '') || (DLP && DLP.time >= '19') ? -4 : 0, ids: o.ids || null, why: '', name: '', ai: !!o.ai, lock: o.lock || null, note: '', busy: false, date: o.date || null, quota: null};
   if (!SG.ids && !SG.ai) SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea);
-  openSheet(() => { const w = wxSG();
-    return `${shTop(SG.ai ? 'Stylist AI' : 'Dress me', `${esc(w.temp)}° · ${esc((COND.find(c => c[0] === w.cond) || COND[1])[1])}${SG.lock ? ' · con ' + esc((itemById(SG.lock) || {}).name || '') : ''}`)}<div class="gap16">
-    <div class="gap8"><p class="over">Occasione</p><div class="chips">${chipsHtml(OCC, SG.occ, 'sgOcc')}</div><p class="over">Stile che vuoi ottenere</p><div class="chips">${styleChips(SG.style, 'sgStyle')}</div><p class="over">Stagione${SG.sea ? ` · <span style="text-transform:none;letter-spacing:0;font-weight:500">outfit per ${seaArt(SG.sea)}, senza guardare il meteo</span>` : ''}</p><div class="chips">${seaChips(SG.sea, 'sgSea')}</div></div>
-    ${SG.ai ? (aiOn() ? `<label class="f"><span>Dettagli (facoltativo)</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><textarea id="sgNote" data-sg="note" placeholder="Es. aperitivo all'aperto, voglio qualcosa di rilassato ma curato">${esc(SG.note)}</textarea>${dict ? `<button class="btn ib mic ${dictOn ? 'on' : ''}" data-act="mic" aria-label="Detta">${ic('mic')}</button>` : ''}</div></label>
-      <button class="btn ai full" data-act="sgAsk" ${SG.busy ? 'disabled' : ''}>${SG.busy ? '<i class="spin"></i>Sto componendo…' : ic('spark') + (SG.ids ? 'Proponine un altro' : 'Proponi un outfit')}</button>`
-      : `<p class="note">L'AI non è attiva su questo server: uso gli abbinamenti automatici.</p>`) : ''}
-    ${SG.ids ? `${SG.name ? `<h3>${esc(SG.name)}</h3>` : ''}${collage(SG.ids)}${accPanel(SG.ids, 'accS', SG)}${SG.why ? `<p class="aiout">${esc(SG.why)}</p>` : ''}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
-      <div class="row">${!SG.ai || !aiOn() ? `<button class="btn" data-act="sgShuffle">${ic('shuffle')}Mescola</button>` : ''}<button class="btn" data-act="sgSave">Salva outfit</button><button class="btn pri" data-act="sgPlan">${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div>` : ''}</div>`; });
+  openSheet(() => { const w = wxSG(), C = COND.find(c => c[0] === w.cond) || COND[1], live = SG.ai && aiOn(), its = SG.ids ? SG.ids.map(itemById).filter(Boolean) : [], q = SG.quota;
+    const pref = (icn, label, body) => `<div class="sgp"><span class="sgpl">${ic(icn)}${label}</span><div class="chips">${body}</div></div>`;
+    return `<div class="sgx ${SG.ai ? 'ai' : 'dm'}">
+    <div class="sghero"><span class="sgglow" aria-hidden="true"></span><button class="sgclose" data-act="close" aria-label="Chiudi">${ic('x')}</button>
+      <span class="sgbadge">${ic(SG.ai ? 'spark' : 'shuffle')}${SG.ai ? 'Stylist AI' : 'Dress me'}</span>
+      <h2>${SG.ai ? 'Il tuo stylist personale' : 'Un look in un tocco'}</h2>
+      <p>${SG.ai ? 'Dimmi dove vai: compongo un outfit con i tuoi capi e ti spiego perché funziona.' : 'Abbino i tuoi capi a occasione, stile e meteo. Non ti convince? Mescola.'}</p>
+      <div class="sgmeta"><span>${ic(SG.sea ? 'cal' : C[2])}${SG.sea ? 'Outfit per ' + esc(seaArt(SG.sea)) : `${esc(w.temp)}° · ${esc(C[1])}`}</span>${SG.date && SG.date !== today() ? `<span>${ic('cal')}${esc(fmtDay(SG.date, {weekday: 'short', day: 'numeric', month: 'short'}))}</span>` : ''}${SG.lock ? `<span>${ic('pin')}Con ${esc((itemById(SG.lock) || {}).name || '')}</span>` : ''}${live && q ? `<span>${ic('spark')}${q.unlimited ? 'Premium · senza attese' : q.left === 1 ? '1 creazione gratuita rimasta' : `${q.left} creazioni gratuite rimaste`}</span>` : ''}</div></div>
+    <div class="sgprefs">${pref('flag', 'Occasione', chipsHtml(OCC, SG.occ, 'sgOcc'))}${pref('star', 'Stile', styleChips(SG.style, 'sgStyle'))}${pref('sun', 'Stagione', seaChips(SG.sea, 'sgSea'))}</div>
+    ${live ? `<div class="sgask"><label class="f"><span>Raccontami l’occasione · facoltativo</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><textarea id="sgNote" data-sg="note" placeholder="Es. aperitivo all'aperto, voglio qualcosa di rilassato ma curato">${esc(SG.note)}</textarea>${dict ? `<button class="btn ib mic ${dictOn ? 'on' : ''}" data-act="mic" aria-label="Detta">${ic('mic')}</button>` : ''}</div></label>
+      <button class="btn ai full sggo" data-act="sgAsk" ${SG.busy ? 'disabled' : ''}>${SG.busy ? '<i class="spin"></i>Sto componendo…' : ic('spark') + (SG.ids ? 'Proponine un altro' : 'Proponi un outfit')}</button></div>`
+      : SG.ai ? `<p class="note">L'AI non è attiva su questo server: uso gli abbinamenti automatici.</p>` : ''}
+    ${SG.busy ? `<div class="sglook sgload" aria-live="polite"><div class="sgsk">${'<i></i>'.repeat(4)}</div><p class="muted sm" style="margin:10px 0 0;text-align:center">Scelgo i capi e controllo gli abbinamenti…</p></div>`
+    : SG.ids ? `<div class="sglook"><div class="row between sglh" style="flex-wrap:nowrap"><div><p class="over">${SG.ai && SG.why ? 'La proposta dello stylist' : 'Il tuo look'} · ${its.length} ${its.length === 1 ? 'capo' : 'capi'}</p><h3>${esc(SG.name || styledName(SG.ids, SG.style))}</h3></div>${!live ? `<button class="sgdice" data-act="sgShuffle" aria-label="Mescola: un altro look">${ic('shuffle')}</button>` : ''}</div>
+      ${collage(SG.ids)}<div class="sgnames">${its.map(i => `<span><i style="background:${HEX[i.color] || '#999'}"></i>${esc(i.name)}</span>`).join('')}</div></div>
+      ${SG.why ? `<div class="sgwhy"><span class="sgav">${ic('spark')}</span><div><p class="over">Perché funziona</p><p>${esc(SG.why)}</p></div></div>` : ''}
+      ${accPanel(SG.ids, 'accS', SG)}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
+      <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div>`
+    : live ? `<div class="sgempty"><div class="sgorb" aria-hidden="true">${ic('spark')}</div><b>Pronto quando vuoi</b><p class="muted sm">Scegli occasione e stile, aggiungi un dettaglio se ti va, poi tocca “Proponi un outfit”.</p></div>` : ''}</div>`; });
   if (SG.ai && !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), null, SG.style, SG.sea); reSheet(); }
+  if (SG.ai && aiOn()) api('GET', '/api/ai/stylist-quota').then(r => { if (SG && SG.ai) { SG.quota = r; reSheet(); } }).catch(() => {});
 }
 async function stylistAsk() {
   if (!S.items.length) return toast('Aggiungi prima qualche capo');
@@ -1820,7 +1832,7 @@ async function stylistAsk() {
   try {
     const r = await api('POST', '/api/ai/stylist', {occ: SG.occ, style: SG.style || undefined, season: SG.sea || undefined, weather: {temp: Number(w.temp) || 0, cond: String(w.cond || ''), city: w.city || undefined, rain: w.rain || undefined},
       when: SG.date && SG.date !== today() ? fmtDay(SG.date) : undefined, note: SG.note || undefined, exclude: SG.ids || undefined});
-    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
+    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); if (r.left != null) SG.quota = {left: r.left}; SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
     if (r.left === 0) setTimeout(() => toast('Era l’ultima creazione gratuita del mese: dal primo ne hai di nuove. Con il Premium sono senza attese.'), 600);
     else if (r.left > 0 && r.left <= 2) setTimeout(() => toast(r.left === 1 ? 'Ti resta 1 creazione gratuita questo mese' : 'Ti restano 2 creazioni gratuite questo mese'), 600);
   } catch (e) { aiErr(e); }

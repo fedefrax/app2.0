@@ -349,7 +349,7 @@ function sampleData() {
 
 /* ---------- navigazione ---------- */
 const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {premium: 'profilo', incassi: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
+const SUBV = {camerino: 'profilo', premium: 'profilo', incassi: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -595,7 +595,7 @@ function vProfilo() {
   <div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('spark')}Il tuo stile</p><div class="chips wrap">${tg('styles', STYLES)}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
-  <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['trucchi', 'lips', 'Trucchi', 'Il tuo beauty case, abbinato agli outfit', '#CB2A72'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
+  <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['camerino', 'wear', 'Camerino virtuale', 'Prova i tuoi capi su una tua foto', '#B05CF0'], ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['trucchi', 'lips', 'Trucchi', 'Il tuo beauty case, abbinato agli outfit', '#CB2A72'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
   <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="logout">Esci</button></div>
@@ -1085,7 +1085,7 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
   <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
   <button class="btn ghost" data-act="recHide" data-k="${esc(k)}">Non fa per me</button></div>`; }); }
 
-const VIEWS = {premium: vPremium, incassi: vIncassi, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
+const VIEWS = {camerino: vCamerino, premium: vPremium, incassi: vIncassi, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
 function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
@@ -1102,6 +1102,7 @@ function shItem(id) { DELC = null; openSheet(() => { const i = itemById(id); if 
   return `${shTop(esc(i.name), esc(SUBL[i.sub] || ''))}<button class="big zoomable" data-act="zoom" data-id="${i.id}" aria-label="Apri a schermo intero">${pic(i)}<span class="zIco">${ic('expand')}</span></button>
   ${gs.length ? `<div class="chips wrap" style="margin-top:12px">${gs.map(c => `<button class="chip" data-act="goCat" data-id="${c.id}">${ic('folder')}${esc(c.n)}</button>`).join('')}</div>` : ''}
   ${(i.tags || []).length ? `<div class="chips wrap" style="margin-top:8px">${i.tags.map(t => `<button class="chip" data-act="goTag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
+  ${tryable(i) ? `<button class="btn full trybtn" data-act="tryItem" data-id="${i.id}" ${TRY.busy ? 'disabled' : ''}>${TRY.busy ? '<i class="spin"></i>Ti sto vestendo…' : ic('spark') + 'Provalo su di me'}${isPrem() ? '' : ' <span class="ptag">Premium</span>'}</button>` : ''}
   ${i.note ? `<div class="notebox">${ic('note')}<p>${esc(i.note)}</p></div>` : ''}
   ${tRange(i) ? `<p class="sm trow">${ic('temp')}Da indossare ${tRange(i)}</p>` : ''}
   ${armo() && nearFace(i) ? `<p class="sm trow">${ic('drop')}${armoFit(i) > 0 ? `Nei tuoi colori (${esc(armo().l)}): ti valorizza vicino al viso` : armoFit(i) < 0 ? `Per la tua armocromia è meglio lontano dal viso: abbinalo a una sciarpa o un gioiello nei tuoi colori` : `Colore neutro per la tua armocromia`}</p>` : ''}
@@ -1637,6 +1638,7 @@ function shOutfit(id) { DELC = null; openSheet(() => { const o = S.outfits.find(
   return `${shTop(esc(o.name), esc([(OCC.find(x => x[0] === o.occ) || [, ''])[1], o.lookbook].filter(Boolean).join(' · ')))}${collage(o.items)}${mkPanel(o.items, o.occ, o.mk, 'outfit:' + o.id)}
   <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${o.items.map(itemById).filter(Boolean).map(i => tileItem(i)).join('')}</div>
   <div class="row" style="margin-top:16px;flex-wrap:nowrap"><input type="date" id="odate" value="${today()}" aria-label="Data"><button class="btn pri" data-act="planOutfit" data-id="${o.id}">Pianifica</button></div>
+  ${o.items.some(id => tryable(itemById(id))) ? `<button class="btn full trybtn" style="margin-top:12px" data-act="tryOutfit" data-id="${o.id}" ${TRY.busy ? 'disabled' : ''}>${TRY.busy ? '<i class="spin"></i>Ti sto vestendo…' : ic('spark') + 'Prova l’outfit su di me'}${isPrem() ? '' : ' <span class="ptag">Premium</span>'}</button>` : ''}
   <div class="row" style="margin-top:12px"><button class="btn" data-act="wearOutfit" data-id="${o.id}">${ic('check')}Indossato oggi</button><button class="btn" data-act="editOutfit" data-id="${o.id}">${ic('edit')}Modifica</button><button class="btn danger" data-act="delOutfit" data-id="${o.id}">${ic('trash')}${DELC === o.id ? 'Conferma' : 'Elimina'}</button></div>`; }); }
 
 /* creatore outfit */
@@ -2255,6 +2257,16 @@ const A = {
   prManage: async () => { try { await premManage(); } catch (e) { toast(e.message || 'Riprova tra poco'); } },
   incMonth: e => { INC.month = e.dataset.v; INC.data = null; INC.err = ''; render(); },
   incRetry: () => { INC.err = ''; render(); },
+  tryItem: e => tryRun([e.dataset.id]),
+  tryOutfit: e => { const o = S.outfits.find(x => x.id === e.dataset.id); if (o) tryRun(o.items.filter(id => tryable(itemById(id))).slice(0, 4)); },
+  tryPick: e => { const id = e.dataset.id, k = TRY.sel.indexOf(id); if (k >= 0) TRY.sel.splice(k, 1); else if (TRY.sel.length >= 4) return toast('Al massimo 4 capi per prova'); else TRY.sel.push(id); render(); },
+  tryClear: () => { TRY.sel = []; render(); },
+  tryGo: () => tryRun(TRY.sel.slice()),
+  tryOk: () => { TRY.ok = !TRY.ok; render(); },
+  tryAvSave: async () => { if (!TRY.av || !TRY.ok) return; TRY.busy = true; render(); try { await tryApi.avatar(TRY.av); TRY.av = null; TRY.ok = false; await trySync(); toast('Foto salvata: ora scegli cosa provare'); } catch (e) { if (e && e.premium) goPrem(e.message); else toast((e && e.message) || 'Non riesco a salvare la foto'); } TRY.busy = false; render(); },
+  tryAvDel: async () => { if (!confirm('Cancellare la tua foto e tutte le prove?')) return; try { await tryApi.avatarDel(); TRY.st = null; TRY.sel = []; await trySync(); toast('Foto e prove cancellate'); } catch { toast('Non riesco a cancellarle: riprova'); } render(); },
+  tryOpen: async e => { try { const r = await tryApi.img(e.dataset.id); if (r) tryShow(r, r.items); } catch (x) { toast((x && x.message) || 'Prova non trovata'); } },
+  tryDel: async e => { try { await tryApi.del(e.dataset.id); } catch {} closeSheet(); TRY.st = null; trySync(); toast('Prova eliminata'); },
   oqClear: () => { UI.oq = ''; render(); },
   fWash: e => { UI.fw = e.dataset.v; render(); },
   washShow: () => { UI.fw = 'sporchi'; UI.fopen = true; render(); },
@@ -2543,6 +2555,7 @@ document.addEventListener('change', async ev => {
     else if (t.dataset.file === 'avatar') { try { const ph = await squareImg(file); S.profile.av = {...avOf(), type: 'photo', photo: ph}; render(); await saveProfile(); toast('Foto profilo aggiornata'); } catch { toast('Non riesco a leggere questa immagine'); } }
     else if (t.dataset.file === 'makeup') { const f = MF; f.photo = (await resize(file, 360, .72)).data; if (MF !== f) return; mkForm(); if (aiOn()) mkAnalyze((await resize(file, 768, .8)).data); }
     else if (t.dataset.file === 'wish') { const f = WF, ph = (await resize(file, 480, .74)).data; if (WF !== f) return; f.photo = ph; mkForm(); }
+    else if (t.dataset.file === 'tryav') { const big = await resize(file, 1024, .88); TRY.av = big.data; TRY.ok = false; render(); }
     else if (t.dataset.file === 'armo') { const big = await resize(file, 768, .85); AR = {photo: big.data, blob: big.blob, data: big.data, busy: false, why: ''}; render(); }
     else { const big = await resize(file, 900, .82); CONS.photo = big.data; CONS.data = big.data; CONS.out = ''; render(); }
   } catch { toast('Non riesco a leggere questa immagine'); }
@@ -2845,7 +2858,7 @@ document.addEventListener('click', ev => { const t = ev.target.closest('.ptag');
 const PRV = {plan: 'year', busy: false};
 const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Senza attese'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
-  ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
+  ['Camerino virtuale: prova i capi su una tua foto', 0, '15 al mese'], ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {
   const P = PREM || {prices: {month: 4.99, year: 34.99}, trialDays: 7}, pr = P.prices, save = Math.round((1 - pr.year / (pr.month * 12)) * 100);
   const on = isPrem(), sub = P.sub, src = on ? (P.premium ? P.source : 'regalo') : null;
@@ -2906,6 +2919,60 @@ function vIncassi() {
     ${line('Utile', eurF(M.profit), 'tot')}</div>
   <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
   <p class="muted xs" style="margin:0">Le cifre vengono da Stripe. Le vendite da App Store e Google Play arriveranno quando l’app sarà negli store. IVA, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
+}
+/* camerino virtuale: chiamate al server */
+const tryApi = {
+  status: () => api('GET', '/api/tryon'),
+  avatar: image => api('PUT', '/api/tryon/avatar', {image, consent: true}),
+  avatarDel: () => api('DELETE', '/api/tryon/avatar'),
+  run: itemIds => api('POST', '/api/tryon', {itemIds}),
+  img: id => api('GET', '/api/tryon/img/' + id),
+  del: id => api('DELETE', '/api/tryon/' + id),
+};
+/* ---------- camerino virtuale (Premium): prova i capi su una tua foto ---------- */
+const TRY = {st: null, busy: false, av: null, ok: false, sel: [], last: null, loading: false};
+const tryable = i => !!(i && i.photo);
+async function trySync() { if (TRY.loading) return; TRY.loading = true; try { TRY.st = await tryApi.status(); } catch {} TRY.loading = false; if (route() === 'camerino') render(); }
+function tryShow(r, ids) { const its = ids.map(itemById).filter(Boolean);
+  openSheet(() => `${shTop('Il tuo camerino', its.map(i => esc(i.name)).join(' + '))}<div class="gap16">
+    ${r && r.img ? `<img class="tryimg" src="${r.img}" alt="Tu con ${esc(its.map(i => i.name).join(' e '))}">` : `<div class="trydemo"><div>${TRY.st && TRY.st.avatar ? `<img src="${TRY.st.avatar.photo}" alt="La tua foto">` : `<span>${ic('user')}</span>`}<small>La tua foto</small></div><b>+</b><div class="trydi">${its.map(i => pic(i)).join('')}<small>${its.length > 1 ? 'L’outfit' : 'Il capo'}</small></div></div>
+      <p class="note">Nell’anteprima non si generano immagini. Nell’app vera, qui vedresti ${its.length > 1 ? 'l’outfit' : 'il capo'} addosso a te in circa 15 secondi${its.length > 1 ? ' a capo' : ''}.</p>`}
+    <p class="muted xs row" style="margin:0;gap:6px;flex-wrap:nowrap;align-items:flex-start">${ic('ruler')}<span>Mostra come appare, non la taglia o la vestibilità.${r && r.left != null ? ` · Prove rimaste questo mese: ${r.left}` : ''}</span></p>
+    <div class="row">${r && r.id ? `<button class="btn danger" data-act="tryDel" data-id="${r.id}">${ic('trash')}Elimina</button>` : ''}<button class="btn pri" style="flex:1" data-act="close">Fatto</button></div></div>`); }
+async function tryRun(ids) {
+  if (!isPrem()) return goPrem('Il camerino virtuale è nel Premium');
+  if (!TRY.st) await trySync();
+  if (!TRY.st || !TRY.st.avatar) { closeSheet(); toast('Prima carica la tua foto nel camerino'); return go('camerino'); }
+  ids = ids.filter(id => tryable(itemById(id))).slice(0, 4);
+  if (!ids.length) return toast('Per provarlo serve la foto del capo');
+  if (TRY.busy) return; TRY.busy = true; render(); reSheet();
+  if (!(TRY.st && TRY.st.demo)) toast(ids.length > 1 ? `Ti vesto con ${ids.length} capi: ci vuole circa un minuto…` : 'Ti vesto: ci vogliono circa 15 secondi…');
+  try { const r = await tryApi.run(ids); TRY.busy = false; TRY.last = r; tryShow(r, ids); trySync(); }
+  catch (e) { TRY.busy = false; if (e && e.demo) tryShow(null, ids); else if (e && e.code === 'no_avatar') go('camerino'); else if (e && e.premium) goPrem(e.message); else toast((e && e.message) || 'La prova non è riuscita: riprova'); render(); }
+}
+function vCamerino() {
+  const head = `<div class="tryhero"><span class="prbadge">${ic('spark')}Premium</span><h1>Camerino virtuale</h1><p>Prova i tuoi capi su una tua foto, prima di uscire o prima di comprare.</p></div>`;
+  if (!isPrem()) return `<div class="stack">${backBtn('profilo')}${head}<div class="alock"><div class="alist">${[['user', 'Carichi una tua foto a figura intera, una volta sola'], ['hanger', 'Scegli un capo o un outfit del tuo armadio'], ['spark', 'Ti vedi addosso i vestiti in pochi secondi'], ['trash', 'Cancelli foto e prove quando vuoi']].map(([i, t]) => `<div><span>${ic(i)}</span>${t}</div>`).join('')}</div><button class="btn pri full prgo" data-act="go" data-to="premium">${ic('spark')}Scopri il Premium</button></div></div>`;
+  if (!TRY.st) { setTimeout(trySync, 0); return `<div class="stack">${backBtn('profilo')}${head}<p class="muted"><i class="spin"></i> Apro il camerino…</p></div>`; }
+  const st = TRY.st;
+  if (!st.avatar) return `<div class="stack">${backBtn('profilo')}${head}
+    <div class="card gap16"><div><p class="over">Passo 1</p><h3 style="margin:2px 0 0">La tua foto</h3><p class="muted sm" style="margin:4px 0 0">La usiamo come manichino: una foto buona dà prove più fedeli.</p></div>
+      <div class="atips2">${[['user', 'Figura intera, in piedi'], ['sun', 'Luce buona'], ['hanger', 'Abiti aderenti'], ['eye', 'Sfondo semplice']].map(([i, t]) => `<span>${ic(i)}${t}</span>`).join('')}</div>
+      <label class="drop trydrop ${TRY.av ? 'has' : ''}">${TRY.av ? `<img src="${TRY.av}" alt="La tua foto">` : `<span class="adface">${ic('user')}</span><b>Scegli una foto</b><span class="xs muted">Dalla testa ai piedi</span>`}<input type="file" accept="image/*" data-file="tryav"></label>
+      <label class="ck tryck"><input type="checkbox" ${TRY.ok ? 'checked' : ''} data-act="tryOk"><span class="sm">Acconsento che la mia foto sia inviata a FASHN, il servizio esterno che crea le prove, solo per questo scopo. La foto resta nel mio account e posso cancellarla quando voglio.</span></label>
+      <button class="btn pri full" data-act="tryAvSave" ${TRY.av && TRY.ok && !TRY.busy ? '' : 'disabled'}>${TRY.busy ? '<i class="spin"></i>Salvo…' : 'Usa questa foto'}</button></div></div>`;
+  const can = S.items.filter(tryable), sel = TRY.sel.filter(id => can.some(i => i.id === id));
+  return `<div class="stack">${backBtn('profilo')}${head}
+  <div class="card tryme"><img src="${st.avatar.photo}" alt="La tua foto"><div class="gap8" style="flex:1"><b>La tua foto</b><span class="muted xs" style="display:block">Prove rimaste questo mese: <b>${st.left}</b> di ${st.limit}${st.demo ? ' (anteprima)' : ''}</span>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><label class="btn sm" style="cursor:pointer">${ic('cam')}Cambia<input type="file" accept="image/*" data-file="tryav" hidden></label><button class="btn sm danger" data-act="tryAvDel">${ic('trash')}Cancella</button></div></div></div>
+  ${TRY.av ? `<div class="card gap8"><b>Nuova foto</b><img class="tryimg" src="${TRY.av}" alt=""><label class="ck tryck"><input type="checkbox" ${TRY.ok ? 'checked' : ''} data-act="tryOk"><span class="sm">Acconsento all’invio della foto a FASHN solo per creare le prove. Le prove fatte con la foto vecchia verranno cancellate.</span></label><button class="btn pri full" data-act="tryAvSave" ${TRY.ok && !TRY.busy ? '' : 'disabled'}>Usa questa foto</button></div>` : ''}
+  ${!st.on && !st.demo ? '<p class="note">Il camerino non è ancora attivo su questo server.</p>' : ''}
+  <div class="gap8"><div class="row between"><p class="over" style="margin:0">Scegli cosa provare · fino a 4 capi</p>${sel.length ? `<button class="chip" data-act="tryClear">Azzera</button>` : ''}</div>
+    ${can.length ? `<div class="grid c4 trypick">${can.map(i => `<button class="tile ${sel.includes(i.id) ? 'sel' : ''}" data-act="tryPick" data-id="${i.id}" aria-pressed="${sel.includes(i.id)}"><span class="ph">${pic(i)}</span>${sel.includes(i.id) ? `<span class="trynum">${sel.indexOf(i.id) + 1}</span>` : ''}</button>`).join('')}</div>` : '<p class="muted sm">Aggiungi capi con la foto per provarli.</p>'}
+    <button class="btn pri full prgo" data-act="tryGo" ${sel.length && !TRY.busy ? '' : 'disabled'}>${TRY.busy ? '<i class="spin"></i>Ti sto vestendo…' : ic('spark') + (sel.length > 1 ? `Prova questi ${sel.length} capi` : 'Provalo su di me')}</button>
+    <p class="muted xs" style="margin:0">Ogni capo provato conta come una prova. Mostra come appare, non la taglia.</p></div>
+  ${st.results.length ? `<div class="gap8"><p class="over">Le tue prove</p><div class="trygal">${st.results.map(r => `<button data-act="tryOpen" data-id="${r.id}"><span class="trymini">${r.items.slice(0, 3).map(id => itemById(id)).filter(Boolean).map(pic).join('')}</span><span class="xs muted">${new Date(r.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></button>`).join('')}</div></div>` : ''}
+  <p class="muted xs">La foto e le prove sono salvate solo nel tuo account. Cancellando la foto si cancellano anche tutte le prove.</p></div>`;
 }
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };

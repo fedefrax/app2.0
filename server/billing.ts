@@ -266,6 +266,8 @@ export function registerBilling(app: Express) {
     const pays = sys.filter((d) => d.key.startsWith("sys_pay_")).map((d) => d.value as any);
     const subs = sys.filter((d) => d.key.startsWith("sys_subidx_")).map((d) => d.value as any);
     const aiCalls = (sys.find((d) => d.key === "sys_ai_" + month)?.value as any)?.calls || 0;
+    const tryCalls = (sys.find((d) => d.key === "sys_tryon_" + month)?.value as any)?.calls || 0;
+    const tryCost = num(process.env.TRYON_COST_EUR, 0.07);
 
     const live = subs.filter((s) => subActive(s, now));
     const pr = await prices();
@@ -289,7 +291,7 @@ export function registerBilling(app: Express) {
     }
     const net = gross - refunds;
     const vatAmt = net - net / (1 + vat);
-    const ai = aiCalls * aiCost;
+    const ai = aiCalls * aiCost + tryCalls * tryCost;
     const profit = net - vatAmt - (fees ?? 0) - ai - fixed;
 
     const series: { month: string; gross: number }[] = [];
@@ -312,7 +314,7 @@ export function registerBilling(app: Express) {
         newThisMonth: subs.filter((s) => inMonth(s.since)).length, endedThisMonth: subs.filter((s) => inMonth(s.endedAt)).length,
       },
       mrr: Math.round(mrr * 100) / 100,
-      money: { gross, refunds, vat: vatAmt, fees, ai, aiCalls, fixed, profit, perPartner: profit / partners, partners },
+      money: { gross, refunds, vat: vatAmt, fees, ai, aiCalls, tryCalls, fixed, profit, perPartner: profit / partners, partners },
       series, recent,
     });
   });

@@ -51,6 +51,8 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `STRIPE_TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
 | `ADMIN_EMAILS` | Email dei soci che vedono il pannello Incassi, separate da virgola |
 | `PREMIUM_EMAILS` | Email con Premium gratuito (prove, collaboratori) |
+| `FASHN_API_KEY` | Camerino virtuale del Premium (prove dei capi su una foto dell'utente, servizio FASHN, modello `tryon-max`) |
+| `TRYON_MONTHLY`, `TRYON_COST_EUR` | Prove al mese con il Premium (predefinito 15) e costo stimato di una prova per il pannello Incassi (0,07 €) |
 | `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |

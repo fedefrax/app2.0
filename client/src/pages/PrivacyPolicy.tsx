@@ -93,6 +93,14 @@ export default function PrivacyPolicy() {
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">privacy policy di OpenAI</a>.
           </li>
           <li>
+            <strong>FASHN</strong> (Regno Unito): solo se usi il camerino virtuale del Premium e dai il
+            consenso. Riceve la tua foto a figura intera e la foto del capo da provare, e restituisce
+            l'immagine della prova. La tua foto e le prove restano salvate nel tuo account e le cancelli
+            quando vuoi dal camerino. FASHN conserva i registri delle richieste: per chiederne la
+            cancellazione puoi scriverci, oppure scrivere a legal@fashn.ai. Vedi la{" "}
+            <a href="https://fashn.ai/privacy" target="_blank" rel="noopener noreferrer">privacy policy di FASHN</a>.
+          </li>
+          <li>
             <strong>Shopify</strong> (Canada): quando apri un capo consigliato, il nome del capo cercato
             viene inviato al catalogo Shopify per mostrarti prodotti dei negozi. Non inviamo il tuo nome,
             la tua email né il contenuto del tuo armadio. Le foto dei prodotti vengono caricate dai server

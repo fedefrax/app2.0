@@ -2832,7 +2832,7 @@ const LVU = [
   [5, 'Stella dorata e tema Oro', 'Una stella sulla foto profilo e un tema esclusivo']
 ];
 /* temi di colore sbloccati a ogni livello (vedi THEME_LV) */
-const LVTH = [[2, 'Temi Salvia e Cipria'], [3, 'Temi Notte e Lavanda'], [4, 'Temi Oliva e Ottanio'], [5, 'Tema Bordeaux']];
+const LVTH = [[3, '7 nuovi temi di colore']];
 const lvMax = () => Math.max((S.profile && S.profile.lvMax) || 1, levelInfo().n);
 const hasLv = n => lvMax() >= n;
 /* giorno di Premium: attivato e misurato dal server, che ricalcola anche il livello. Qui contiamo solo il tempo
@@ -2859,7 +2859,7 @@ function checkLevel() {
   if (!S.profile) return;
   const n = levelInfo().n, was = S.profile.lvMax || 1; if (n <= was) return;
   S.profile.lvMax = n; saveProfile();
-  const u = [...LVU, ...LVTH.map(([k, t]) => [k, t, 'Nuovi colori per tutta l’app: li trovi in Personalizza profilo'])].filter(x => x[0] > was && x[0] <= n).sort((p, q) => p[0] - q[0]); if (!u.length) return;
+  const u = [...LVU, ...LVTH.map(([k, t]) => [k, t, 'Salvia, Cipria, Notte, Lavanda, Oliva, Ottanio e Bordeaux: li trovi in Personalizza profilo'])].filter(x => x[0] > was && x[0] <= n).sort((p, q) => p[0] - q[0]); if (!u.length) return;
   if (!SHEET) shLevelUp(n, u); else toast(`Livello ${n}: hai sbloccato ${u[u.length - 1][1].toLowerCase()}`);
 }
 function shLevelUp(n, u) {
@@ -2877,7 +2877,7 @@ function lvRewardsHtml() {
     if (!ok) act = `<span class="muted xs" style="white-space:nowrap">Livello ${n}</span>`;
     return `<div class="li${ok ? '' : ' lk'}"><span class="lvri" style="background:${LVRC[n][1]}">${ic(LVRC[n][0])}${ok ? `<i class="ok">${ic('check')}</i>` : `<i>${ic('lock')}</i>`}</span><span class="gr"><b class="sm">${esc(t)}</b><span class="muted xs" style="display:block">${esc(d)}</span></span>${act}</div>`; };
   const thRow = ([n, t]) => { const ok = hasLv(n), sw = Object.keys(THEME_LV).filter(k => THEME_LV[k] === n && k !== 'oro').map(k => (THEMES.find(x => x[0] === k) || [])[2]);
-    return `<div class="li${ok ? '' : ' lk'}"><span class="lvri lvth" style="background:linear-gradient(135deg,${sw[0]},${sw[1] || sw[0]})">${ic('drop')}${ok ? `<i class="ok">${ic('check')}</i>` : `<i>${ic('lock')}</i>`}</span><span class="gr"><b class="sm">${esc(t)}</b><span class="muted xs" style="display:block">Nuovi colori per tutta l’app, in Personalizza profilo</span></span>${ok ? `<button class="btn" style="min-height:34px;padding:0 12px" data-act="go" data-to="personalizza">Usa</button>` : `<span class="muted xs" style="white-space:nowrap">Livello ${n}</span>`}</div>`; };
+    return `<div class="li${ok ? '' : ' lk'}"><span class="lvri lvth" style="background:linear-gradient(135deg,${sw.join(',')})">${ic('drop')}${ok ? `<i class="ok">${ic('check')}</i>` : `<i>${ic('lock')}</i>`}</span><span class="gr"><b class="sm">${esc(t)}</b><span class="muted xs" style="display:block">Salvia, Cipria, Notte, Lavanda, Oliva, Ottanio e Bordeaux, in Personalizza profilo</span></span>${ok ? `<button class="btn" style="min-height:34px;padding:0 12px" data-act="go" data-to="personalizza">Usa</button>` : `<span class="muted xs" style="white-space:nowrap">Livello ${n}</span>`}</div>`; };
   const all = [...LVU.map(x => [x[0], 0, x]), ...LVTH.map(x => [x[0], 1, x])].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return `<div class="gap8"><p class="over">Premi dei livelli</p><div class="card lvr" style="padding:4px 16px">${all.map(([, k, x]) => k ? thRow(x) : row(x)).join('')}</div></div>`;
 }
@@ -2995,9 +2995,9 @@ function applyA11y() {
 applyA11y();
 /* temi dell'app: colori d'accento e sfondi */
 const THEMES = [['argilla', 'Argilla', '#C8643E', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'], ['salvia', 'Salvia', '#7FA67F', '#F1F3EC'], ['cipria', 'Cipria', '#E08FA6', '#F8EFEC'], ['notte', 'Notte', '#3E5FA8', '#EEF1F6'], ['oliva', 'Oliva', '#9A9A3C', '#F2F0E6'], ['lavanda', 'Lavanda', '#9B82D6', '#F3F0F8'], ['bordeaux', 'Bordeaux', '#8E2F3C', '#F7F1EF'], ['ottanio', 'Ottanio', '#1F6F6B', '#EFF3F2']];
-/* temi che si sbloccano salendo di livello con gli obiettivi (Argilla e Ardesia sono per tutti).
+/* temi che si sbloccano tutti al livello 3 con gli obiettivi (Argilla e Ardesia sono per tutti).
    Con il Premium sono tutti subito disponibili, tranne Oro che resta il premio del livello 5. */
-const THEME_LV = {salvia: 2, cipria: 2, notte: 3, lavanda: 3, oliva: 4, ottanio: 4, bordeaux: 5, oro: 5};
+const THEME_LV = {salvia: 3, cipria: 3, notte: 3, lavanda: 3, oliva: 3, ottanio: 3, bordeaux: 3, oro: 5};
 const themeOk = v => !S.profile || !THEME_LV[v] || hasLv(THEME_LV[v]) || S.profile.freeTheme === v || (v !== 'oro' && isPrem());
 const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || (THEMES.some(t => t[0] === v) && themeOk(v)) ? v : 'argilla'; };

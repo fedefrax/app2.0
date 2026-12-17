@@ -62,7 +62,7 @@ Il meteo usa le previsioni del MET Norway (istituto meteorologico norvegese: gra
 
 ## Premium e pagamenti (Stripe)
 
-1. Su Stripe (prima in **modalità test**) crea un prodotto "Armadio Premium" con due prezzi ricorrenti, IVA inclusa: 4,99 € al mese e 34,99 € all'anno. Copia i due id `price_…` in `STRIPE_PRICE_MONTH` e `STRIPE_PRICE_YEAR`.
+1. Su Stripe (prima in **modalità test**) crea un prodotto "Armadio Premium" con due prezzi ricorrenti, IVA inclusa: 6,99 € al mese e 49,99 € all'anno. Copia i due id `price_…` in `STRIPE_PRICE_MONTH` e `STRIPE_PRICE_YEAR`.
 2. Copia la chiave segreta in `STRIPE_SECRET_KEY` (solo nel file `.env`, mai nel codice).
 3. In Stripe > Sviluppatori > Webhook aggiungi l'indirizzo `https://tuodominio.it/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`. Copia il segreto `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
 4. Attiva il **portale clienti** di Stripe (Impostazioni > Fatturazione > Portale clienti): da lì gli utenti cambiano carta o disdicono.

@@ -2848,7 +2848,7 @@ const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty cas
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {
-  const P = PREM || {prices: {month: 4.99, year: 34.99}, trialDays: 7}, pr = P.prices, save = Math.round((1 - pr.year / (pr.month * 12)) * 100);
+  const P = PREM || {prices: {month: 6.99, year: 49.99}, trialDays: 7}, pr = P.prices, save = Math.round((1 - pr.year / (pr.month * 12)) * 100);
   const on = isPrem(), sub = P.sub, src = on ? (P.premium ? P.source : 'regalo') : null;
   const cell = v => v === 1 ? '<span class="prok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Sì"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : v === 0 ? '<span class="prno">—</span>' : `<span class="xs prtx">${esc(v)}</span>`;
   const stat = (t, d, btn = '') => `<div class="card prstat gap8"><p class="over">Il tuo Premium</p><h3 style="margin:0">${t}</h3><p class="muted sm" style="margin:0">${d}</p>${btn}</div>`;

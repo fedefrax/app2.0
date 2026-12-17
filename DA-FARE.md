@@ -39,7 +39,7 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 **Stato (17 dicembre 2026):** costruito per l'app web con Stripe, da collegare con le chiavi vere.
 
 **Fatto:**
-- Prezzi: 4,99 € al mese o 34,99 € all'anno (IVA inclusa), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti": a ogni abbonato restano circa 2,87 € al mese; servono circa 534 utenti attivi (con il 4% di paganti) per coprire circa 53 € di costi fissi.
+- Prezzi: 6,99 € al mese o 49,99 € all'anno (IVA inclusa; alzati il 17 dicembre 2026 da 4,99 € e 34,99 € dopo il confronto con i concorrenti), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti" (foglio Prezzi per il confronto): a ogni abbonato restano circa 3,92 € al mese; servono circa 336 utenti attivi (con il 4% di paganti e la pubblicità con ricompensa) per coprire circa 53 € di costi fissi. Su Stripe/store creare i prezzi nuovi. Dopo il lancio provare due prezzi con RevenueCat per 4–6 settimane.
 - Server (`server/billing.ts`): pagamento con Stripe Checkout, conferma al ritorno, webhook, portale per cambiare carta o disdire, stato nel documento protetto `sys_sub`. Il Premium vale anche durante il giorno in regalo del livello 4 e per le email in `PREMIUM_EMAILS`.
 - Blocchi veri sul server: armocromia, consulente e consigli AI solo Premium; Stylist AI senza Premium 5 creazioni al mese (`STYLIST_FREE_MONTHLY`, deciso il 17 dicembre), senza armocromia e trucchi; limite AI giornaliero 20 gratis / 60 Premium.
 - App: pagina Premium (piani, confronto Gratis/Premium, stato e disdetta), lucchetto sull'armocromia (la stagione salvata resta e torna con il Premium), tema "La mia armocromia", icone Vetro e Pixel e consulente portano alla pagina Premium; le etichette Premium sono cliccabili.
@@ -104,9 +104,9 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 - Capi e lookbook illimitati, statistiche avanzate
 
 ### Prezzo (ipotesi da verificare)
-- 3,99–4,99 € al mese oppure 29,99–39,99 € all'anno
+- Deciso il 17 dicembre 2026: 6,99 € al mese oppure 49,99 € all'anno (vedi punto 1 e foglio Prezzi)
 - Prova gratuita di 7 giorni, proposta dopo i primi 10 capi caricati
-- Confrontare con le app concorrenti prima di decidere
+- Fatto il confronto (dicembre 2026): Acloset Basic 3,99 $/mese e Premium 9,99 $/mese, Indyx Insider 12,99 $/mese o 74,99 $/anno, app di stylist IA 9,99–27 $/mese
 
 ### Da costruire (fatto il 17 dicembre, vedi sopra; restano i punti "Da fare")
 - Pagina "Premium" con confronto Gratis / Premium e prezzi

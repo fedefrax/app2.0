@@ -90,7 +90,7 @@ export function countAiCall() {
 // ------------------------------------------------------------ prezzi mostrati nella pagina Premium
 let priceCache: { at: number; month: number | null; year: number | null } | null = null;
 export async function prices() {
-  const fallback = { month: num(process.env.PRICE_MONTH_EUR, 4.99), year: num(process.env.PRICE_YEAR_EUR, 34.99) };
+  const fallback = { month: num(process.env.PRICE_MONTH_EUR, 6.99), year: num(process.env.PRICE_YEAR_EUR, 49.99) };
   if (!stripeOn()) return fallback;
   if (!priceCache || Date.now() - priceCache.at > 3600e3) {
     try {

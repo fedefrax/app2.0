@@ -710,20 +710,20 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 .mkp,.mkmini{background:color-mix(in srgb,var(--blush) 30%,var(--surface));border-color:color-mix(in srgb,var(--blush) 60%,var(--line))}
 .inbars i{background:color-mix(in srgb,var(--sage) 60%,var(--sunken))}.inbars .on i{background:var(--clay)}
 .adface{background:linear-gradient(135deg,#F2B48E,var(--clay));color:#fff}
-.pgband{background:linear-gradient(120deg,#2E2925,#6B4434 65%,var(--clay) 120%);box-shadow:0 6px 18px color-mix(in srgb,var(--clay) 20%,transparent)}.pgi.sm{background:rgba(255,255,255,.18)}
+.pgband{background:linear-gradient(120deg,#2E2925,color-mix(in srgb,var(--clay) 40%,#2E2925) 65%,var(--clay) 120%);box-shadow:0 6px 18px color-mix(in srgb,var(--clay) 20%,transparent)}.pgi.sm{background:rgba(255,255,255,.18)}
 .oact.dm{background:linear-gradient(135deg,#F8EBCB,#EFCBA4);color:#1A1714}
-.oact.sa{background:linear-gradient(135deg,#6B4434,#2E2925);color:#F6F2EC;border:1px solid rgba(255,255,255,.06)}
+.oact.sa{background:linear-gradient(135deg,color-mix(in srgb,var(--clay) 40%,#2E2925),#2E2925);color:#F6F2EC;border:1px solid rgba(255,255,255,.06)}
 .oact.dm .oai{background:rgba(255,255,255,.6)}.oact.sa .oai{background:rgba(255,255,255,.14)}
 .sgx.dm{--g1:#F8EBCB;--g2:#EFCBA4;--g3:#E2A57A;--gt:#1A1714}
-.sgx.ai{--g1:#7A4A36;--g2:#2E2925;--g3:#1E1A17;--gt:#F6F2EC}
+.sgx.ai{--g1:color-mix(in srgb,var(--clay) 40%,#2E2925);--g2:#2E2925;--g3:#1E1A17;--gt:#F6F2EC}
 .sghero{box-shadow:0 10px 24px rgba(26,23,20,.12)}.sgx.ai .sgglow{background:radial-gradient(circle,color-mix(in srgb,var(--clay) 55%,transparent),transparent 65%)}
 .sgp .chip.on,.sgx.dm .sgp .chip.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}.sgpl .icon{color:var(--clay)}
 .btn.ai.sggo{background:var(--clay);color:var(--on-accent);box-shadow:0 8px 18px color-mix(in srgb,var(--clay) 30%,transparent)}
 .sgdice{background:linear-gradient(135deg,#F8EBCB,#EFCBA4);color:#1A1714;box-shadow:none;border:0}
-.sgorb{background:radial-gradient(circle at 30% 30%,#F2B48E,var(--clay) 60%,#7A4A36);box-shadow:0 8px 20px color-mix(in srgb,var(--clay) 35%,transparent)}
+.sgorb{background:radial-gradient(circle at 30% 30%,#F2B48E,var(--clay) 60%,color-mix(in srgb,var(--clay) 40%,#2E2925));box-shadow:0 8px 20px color-mix(in srgb,var(--clay) 35%,transparent)}
 .sgav{background:var(--clay);color:#fff}
 .sgwhy{background:color-mix(in srgb,var(--clay) 8%,var(--surface));border-color:color-mix(in srgb,var(--clay) 22%,var(--line))}.sgwhy .over{color:var(--clay)}
-.prhero{background:linear-gradient(135deg,#2E2925 0%,#5A3F33 55%,var(--clay) 125%);box-shadow:0 12px 28px rgba(90,63,51,.25)}
+.prhero{background:linear-gradient(135deg,#2E2925 0%,color-mix(in srgb,var(--clay) 40%,#2E2925) 55%,var(--clay) 125%);box-shadow:0 12px 28px rgba(90,63,51,.25)}
 .btn.pri.prgo{background:var(--clay);border-color:var(--clay);color:var(--on-accent)}
 .prplan.on{border-color:var(--clay);box-shadow:0 6px 18px color-mix(in srgb,var(--clay) 18%,transparent)}.prstat{border-color:var(--clay)}
 .prrow.prh b:last-child{color:var(--clay)}.prok{background:var(--clay);color:#fff}

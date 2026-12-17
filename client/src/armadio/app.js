@@ -2844,7 +2844,7 @@ const fmtD = t => new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Senza attese'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Fino a 20 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {

@@ -25,6 +25,21 @@ const aiDailyPrem = createRateLimiter(AI_DAILY_LIMIT_PREMIUM, 24 * 60 * 60 * 100
 // Stylist AI senza Premium: STYLIST_FREE_MONTHLY creazioni al mese (predefinito 5), contate dal server.
 const STYLIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.STYLIST_FREE_MONTHLY || "5", 10) || 0);
 const STYLIST_KEY = "sys_stylist"; // documento protetto: { month, n }
+// Tetti contro gli usi estremi (deciso il 17 dicembre 2026, vedi il foglio "Costi per utenti"):
+// - senza Premium: AI_FREE_MONTHLY richieste IA al mese (predefinito 300) e ASSIST_FREE_MONTHLY domande a Filo (100)
+// - con il Premium: STYLIST_PREMIUM_DAILY outfit dello Stylist al giorno (predefinito 20)
+const AI_FREE_MONTHLY = Math.max(0, parseInt(process.env.AI_FREE_MONTHLY || "300", 10) || 0);
+const ASSIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.ASSIST_FREE_MONTHLY || "100", 10) || 0);
+const STYLIST_PREMIUM_DAILY = Math.max(1, parseInt(process.env.STYLIST_PREMIUM_DAILY || "20", 10) || 20);
+/** Contatori protetti (documenti sys_…), salvati dal server: { month, m, day, d }. */
+async function readUse(userId: string, key: string) {
+  const v = (await storage.getDocs(userId)).find((x) => x.key === key)?.value as any;
+  const day = dayOf(Date.now()), month = day.slice(0, 7);
+  return { key, month, day, m: v?.month === month ? Number(v.m) || 0 : 0, d: v?.day === day ? Number(v.d) || 0 : 0 };
+}
+async function addUse(userId: string, u: Awaited<ReturnType<typeof readUse>>) {
+  await storage.putDoc(userId, u.key, { month: u.month, day: u.day, m: u.m + 1, d: u.d + 1 });
+}
 const aiBurst = createRateLimiter(5, 60 * 1000);
 // L'assistente ha limiti suoi, così le domande non consumano le richieste dello stylist.
 const ASSIST_DAILY_LIMIT = 30;
@@ -47,9 +62,14 @@ async function aiLimit(req: Request, res: Response, next: NextFunction) {
   const userId = currentUserId(req);
   if (aiBurst.hit(userId)) return res.status(429).json({ error: "Troppe richieste AI. Aspetta un minuto e riprova." });
   const prem = (await premiumOf(userId)).premium;
+  const use = prem ? null : await readUse(userId, "sys_aiuse");
+  if (use && use.m >= AI_FREE_MONTHLY) {
+    return res.status(403).json({ error: `Hai usato le ${AI_FREE_MONTHLY} richieste AI gratuite di questo mese: dal primo ne hai di nuove, oppure passa al Premium.`, premium: true });
+  }
   if (prem ? aiDailyPrem.hit(userId) : aiDaily.hit(userId)) {
     return res.status(429).json({ error: `Hai raggiunto il limite di ${prem ? AI_DAILY_LIMIT_PREMIUM : AI_DAILY_LIMIT} richieste AI per oggi. Riprova domani.` });
   }
+  if (use) await addUse(userId, use);
   countAiCall();
   next();
 }
@@ -399,6 +419,10 @@ pao: i mesi scritti sul simbolo del barattolo aperto (es. 12M = 12) solo se legg
     const userId = currentUserId(req);
     const prem = (await premiumOf(userId)).premium;
     const quota = prem ? null : await stylistQuota(userId);
+    const pday = prem ? await readUse(userId, "sys_stylistday") : null;
+    if (pday && pday.d >= STYLIST_PREMIUM_DAILY) {
+      return res.status(429).json({ error: `Oggi hai già chiesto ${STYLIST_PREMIUM_DAILY} outfit allo Stylist: domani ne puoi chiedere altri. Intanto prova Dress me.` });
+    }
     if (quota && !quota.left) {
       return res.status(403).json({ error: `Senza Premium lo Stylist AI crea ${quota.limit === 1 ? "un outfit" : quota.limit + " outfit"} al mese: le hai usate tutte. Dal primo del mese ne hai di nuove, oppure prova Dress me.`, premium: true, quota });
     }
@@ -448,6 +472,7 @@ ${exclude?.length ? "Proponi qualcosa di diverso da: " + exclude.join(", ") : ""
       }).slice(0, 7);
       if (!chosen.length) return res.status(502).json({ error: "L'AI non ha proposto un outfit valido. Riprova." });
       if (quota) await storage.putDoc(userId, STYLIST_KEY, { month: quota.month, n: quota.used + 1 });
+      if (pday) await addUse(userId, pday);
       res.json({ ...(quota ? { left: quota.left - 1 } : {}), name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
     } catch (error) {
       aiError(res, error);
@@ -516,6 +541,11 @@ Scrivi in italiano, testo semplice senza markdown, con queste parti brevi: "Cosa
     if (!parsed.success) return res.status(400).json({ error: "Scrivi una domanda di al massimo 400 caratteri." });
     const userId = currentUserId(req);
     if (assistBurst.hit(userId)) return res.status(429).json({ error: "Un attimo: troppe domande insieme. Riprova tra un minuto." });
+    const aprem = (await premiumOf(userId)).premium;
+    const ause = aprem ? null : await readUse(userId, "sys_assist");
+    if (ause && ause.m >= ASSIST_FREE_MONTHLY) {
+      return res.status(403).json({ error: `Hai fatto le ${ASSIST_FREE_MONTHLY} domande gratuite di questo mese: dal primo ne hai di nuove, oppure passa al Premium.`, premium: true });
+    }
     if (assistDaily.hit(userId)) return res.status(429).json({ error: `Hai raggiunto il limite di ${ASSIST_DAILY_LIMIT} domande per oggi.` });
     countAiCall();
     const { question, history = [], view, weather, account } = parsed.data;
@@ -544,6 +574,7 @@ JSON: {"text": "la risposta", "acts": ["da 0 a 2 chiavi dei pulsanti disponibili
       const text = String(r?.text ?? "").trim().slice(0, 1200);
       if (!text) return res.status(502).json({ error: "L'assistente non ha risposto. Riprova." });
       const acts = (Array.isArray(r.acts) ? r.acts : []).filter((k: unknown): k is string => typeof k === "string" && Object.hasOwn(ASSIST_ACTS, k)).slice(0, 2);
+      if (ause) await addUse(userId, ause); // contano solo le risposte arrivate
       res.json({ text, acts });
     } catch (error) {
       aiError(res, error);

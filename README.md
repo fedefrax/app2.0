@@ -46,6 +46,9 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `AI_DAILY_LIMIT` | Richieste AI per utente al giorno (predefinito 20) |
 | `AI_DAILY_LIMIT_PREMIUM` | Richieste AI al giorno con il Premium, solo contro gli abusi (predefinito 60) |
 | `STYLIST_FREE_MONTHLY` | Creazioni dello Stylist AI al mese senza Premium (predefinito 5) |
+| `STYLIST_PREMIUM_DAILY` | Creazioni dello Stylist AI al giorno con il Premium (predefinito 20) |
+| `AI_FREE_MONTHLY` | Richieste AI al mese senza Premium (predefinito 300, oltre alle 20 al giorno) |
+| `ASSIST_FREE_MONTHLY` | Domande a Filo al mese senza Premium (predefinito 100, oltre alle 30 al giorno per tutti) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Pagamenti del Premium con Stripe |
 | `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR` | Id dei due prezzi creati in Stripe (`price_…`) |
 | `STRIPE_TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |

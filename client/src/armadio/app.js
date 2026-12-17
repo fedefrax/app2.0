@@ -434,7 +434,7 @@ function vOnboard() {
   const Q = {
     ciao: () => [({f: 'Benvenuta', m: 'Benvenuto', n: 'Ti diamo il benvenuto'})[OB.form] + ' in Armadio', 'Partiamo da te.', 'Sette domande veloci sui tuoi gusti. Le useremo per proporti outfit che metteresti davvero.',
       `<label class="f"><span>Come ti chiami?</span><input type="text" id="ob-name" data-ob="name" maxlength="30" value="${esc(OB.name)}" placeholder="Il tuo nome" autocomplete="given-name"></label>
-      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}</div>`],
+      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}<p class="muted xs obhint"><i style="background:${OB.form === 'm' ? '#2F5D8A' : '#D9643A'}"></i>${OB.form === 'm' ? 'L’app usa toni blu ardesia, più sobri' : 'L’app usa toni caldi color argilla'}: puoi cambiarli quando vuoi in Personalizza profilo.</p></div>`],
     giornate: () => ['Le tue giornate', 'Per cosa ti serve più spesso un outfit?', 'Scegli tutto quello che fa parte della tua vita.', big('occ', OCC.map(o => [o[1], o[1], ({casual: 'Tutti i giorni, commissioni, amici', lavoro: 'Ufficio, riunioni, colloqui', cena: 'Ristorante, aperitivo, appuntamento', festa: 'Compleanni e serate', matrimonio: 'Invitati e cerimonie', evento: 'Quando serve essere eleganti', sport: 'Movimento, treni, weekend fuori'})[o[0]]]))],
     stile: () => ['Il tuo stile', 'In quale stile ti riconosci?', 'Scegline fino a 3, anche molto diversi tra loro.', big('styles', STYLES.map(x => [x, x, (STY[x.toLowerCase()] || {d: ''}).d]))],
     priorita: () => ['La mattina', 'Cosa conta di più quando ti vesti?', 'Scegline fino a 2.', big('aim', AIMS)],
@@ -2240,7 +2240,7 @@ const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
   scrim: (e, ev) => { if (ev.target !== e) return; if (BV && ['busy', 'list'].includes(BV.step)) return toast('Usa la X per uscire senza aggiungere'); closeSheet(); },
   obT: e => { const k = e.dataset.k, v = e.dataset.v; if (OB[k].includes(v)) OB[k] = OB[k].filter(x => x !== v); else if (OBMAX[k] && OB[k].length >= OBMAX[k]) return toast(`Al massimo ${OBMAX[k]}: prima togline uno`); else OB[k] = [...OB[k], v]; render(); },
-  obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; render(); },
+  obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; if (e.dataset.k === 'form') applyAccent(); render(); },
   obCol: e => { const c = e.dataset.v, no = l => l.filter(x => x !== c); if (OB.love.includes(c)) { OB.love = no(OB.love); OB.avoid = [...OB.avoid, c]; } else if (OB.avoid.includes(c)) OB.avoid = no(OB.avoid); else OB.love = [...OB.love, c]; render(); },
   obS: () => { OB.sample = !OB.sample; render(); },
   obNext: () => { obName(); OB.step++; render(); window.scrollTo(0, 0); },
@@ -2313,7 +2313,7 @@ const A = {
   pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
   starterHide: async () => { S.profile.starterHide = true; await saveProfile(); render(); },
   cardSt: async e => { S.profile.cardStyle = e.dataset.v; SHARE.url = await storyCard({...SHARE.o, st: e.dataset.v}); reSheet(); await saveProfile(); },
-  lvTheme: () => openSheet(() => `${shTop('Il tuo tema per sempre', 'Premio del livello 3')}<div class="gap16"><p class="muted" style="margin:0">Scegline uno: resterà tuo anche senza Premium. La scelta è definitiva.</p><div class="accents">${THEMES.filter(([k]) => k !== 'argilla' && k !== 'oro').map(([k, l, a, g]) => `<button class="acc" data-act="lvThemePick" data-v="${k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>`),
+  lvTheme: () => openSheet(() => `${shTop('Il tuo tema per sempre', 'Premio del livello 3')}<div class="gap16"><p class="muted" style="margin:0">Scegline uno: resterà tuo anche senza Premium. La scelta è definitiva.</p><div class="accents">${THEMES.filter(([k]) => k !== 'argilla' && k !== 'ardesia' && k !== 'oro').map(([k, l, a, g]) => `<button class="acc" data-act="lvThemePick" data-v="${k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>`),
   lvThemePick: async e => { if (!hasLv(3) || ftOk()) return closeSheet(); S.profile.freeTheme = e.dataset.v; S.profile.accent = e.dataset.v; applyAccent(); closeSheet(); render(); toast('Tema ' + (THEMES.find(x => x[0] === e.dataset.v) || ['', ''])[1] + ' sbloccato per sempre'); await saveProfile(); },
   lvPrem: () => openSheet(() => `${shTop('1 giorno di Premium', 'Premio del livello 4')}<div class="gap16"><p class="muted" style="margin:0">Dal momento in cui lo attivi hai 24 ore di Premium. Non si può mettere in pausa: attivalo quando pensi di usare l’app.</p><button class="btn pri full" data-act="lvPremGo">Attiva ora</button><button class="btn full" data-act="close">Più tardi</button></div>`),
   lvPremGo: async () => { if (giftState() !== 'none') return closeSheet(); closeSheet(); if (await giftActivate()) { render(); toast('Premium attivo fino al ' + fmtWhen(giftEndAt())); } },
@@ -2888,7 +2888,7 @@ const icLocked = () => false;
 const icTag = k => k === 'soft' ? '' : '<span class="ptag">Premium</span>';
 const FRAMES = [['oro', 'Oro', '#D4A53C'], ['argilla', 'Argilla', '#D9643A'], ['cipria', 'Cipria', '#E08FA6'], ['notte', 'Notte', '#3E5FA8'], ['inchiostro', 'Inchiostro', '#1A1714']];
 const ftOk = () => !!(S.profile && S.profile.freeTheme && THEMES.some(t => t[0] === S.profile.freeTheme));
-const thTag = k => k === 'argilla' ? '' : k === 'oro' ? (hasLv(5) ? '<span class="ttag ok">Premio</span>' : '<span class="ttag">Livello 5</span>') : S.profile && S.profile.freeTheme === k ? '<span class="ttag ok">Tuo</span>' : '<span class="ptag">Premium</span>';
+const thTag = k => k === 'argilla' || k === 'ardesia' ? '' : k === 'oro' ? (hasLv(5) ? '<span class="ttag ok">Premio</span>' : '<span class="ttag">Livello 5</span>') : S.profile && S.profile.freeTheme === k ? '<span class="ttag ok">Tuo</span>' : '<span class="ptag">Premium</span>';
 let PREM = null;
 async function premSync() { try { PREM = await api('GET', '/api/premium'); } catch {} if (typeof applyAccent === 'function') applyAccent(); }
 /* acquisto e gestione: arriveranno con RevenueCat nell'app degli store (vedi DA-FARE) */
@@ -2989,9 +2989,11 @@ function applyA11y() {
 }
 applyA11y();
 /* temi dell'app: colori d'accento e sfondi */
-const THEMES = [['argilla', 'Argilla', '#D9643A', '#F6F2EC'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'],];
+const THEMES = [['argilla', 'Argilla', '#D9643A', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'],];
 const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || THEMES.some(t => t[0] === v) ? v : 'argilla'; };
+/* senza una scelta esplicita il tema segue il profilo: Ardesia al maschile, Argilla negli altri casi */
+const formNow = () => (S.profile ? S.profile.form : OB.form) || 'f';
+const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile ? S.profile.accent || (formNow() === 'm' ? 'ardesia' : 'argilla') : OB.step || OB.form !== 'f' ? (OB.form === 'm' ? 'ardesia' : 'argilla') : v) || 'argilla'; return v === 'armo' || THEMES.some(t => t[0] === v) ? v : 'argilla'; };
 const satOf = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => v / 255), mx = Math.max(...c), mn = Math.min(...c), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
 function armoTint(a, acc) { const t = a.pal[Math.min(a.pal.length - 1, 1)][1]; if (satOf(t) >= .35 && lum(t) > .08) return t;
   return a.pal.map(([, h]) => h).filter(h => h !== acc && lum(h) > .08 && lum(h) < .85).sort((p, q) => satOf(q) - satOf(p))[0] || t; }
@@ -3008,7 +3010,8 @@ function armoAccent() { const a = armo(); if (!a) return null; const sob = armoI
   const tint = sob ? deep : a.pal[Math.min(a.pal.length - 1, 1)][1];
   return {acc, bg: mid ? mid[0] : '#D8C7A6', hi, tint, sob, m: sob ? [11, 20, 30, 42, 48, 42] : [12, 22, 30, 55, 55, 62], more: [['--sage', rest[1] || acc], ['--blush', rest[2] || acc], ['--lilac', rest[3] || acc]]}; }
 function applyAccent() {
-  const r = document.documentElement, v = accentNow(), props = ['--ground', '--surface', '--sunken', '--line', '--clay', '--on-ink', '--on-accent', '--butter', '--sage', '--blush', '--lilac'];
+  const r = document.documentElement, v = accentNow(); if (formNow() === 'm') r.dataset.form = 'm'; else delete r.dataset.form;
+  const props = ['--ground', '--surface', '--sunken', '--line', '--clay', '--on-ink', '--on-accent', '--butter', '--sage', '--blush', '--lilac'];
   props.forEach(k => r.style.removeProperty(k));
   if (v === 'armo') { const x = typeof armo === 'function' && S.profile ? armoAccent() : null;
     if (x) { r.dataset.accent = 'armo';

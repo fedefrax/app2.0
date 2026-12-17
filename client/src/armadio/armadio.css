@@ -686,3 +686,22 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 .oact{min-height:124px;box-shadow:0 8px 20px rgba(26,23,20,.08);transition:transform .15s}.oact:active{transform:scale(.97)}
 .oact::before{content:"";position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),transparent 70%)}
 .oact.dm{background:linear-gradient(135deg,#FFE48A,#FFB55C 60%,#FF8A5B 130%)}.oact.sa{background:linear-gradient(135deg,#D2A8FF,#8B5CF6 60%,#E2457E 130%)}
+
+/* ---------- tema Ardesia (predefinito per chi sceglie "al maschile") ---------- */
+:root[data-accent=ardesia]{--ground:light-dark(#EEF1F4,#12161B);--on-ink:light-dark(#EEF1F4,#12161B);--surface:light-dark(#FBFCFD,#1A2027);--sunken:light-dark(#E1E6EC,#232B34);--line:light-dark(#CDD5DE,#323C47);--clay:light-dark(#2F5D8A,#7EA6D3);--on-accent:light-dark(#FFFFFF,#0F141A);--butter:light-dark(#C9D8E8,#9DB6D1);--blush:light-dark(#D3DBE3,#8F9DAE);--sage:light-dark(#B5C4B1,#8FA28A);--lilac:light-dark(#CBD3E6,#3A4458);--ink:light-dark(#161C24,#E8EDF3);--paper:light-dark(#E4E9EE,#C3CCD6)}
+/* profilo al maschile: sfumature blu e ottanio al posto di viola e rosa */
+:root[data-form=m] .prhero{background:linear-gradient(135deg,#1F3A5F 0%,#2F5D8A 45%,#3F8C9A 85%,#C9A13B 125%);box-shadow:0 12px 30px rgba(31,58,95,.3)}
+:root[data-form=m] .btn.pri.prgo,:root[data-form=m] .albadge{background:linear-gradient(120deg,#1F3A5F,#3E6FA8)}
+:root[data-form=m] .pgband{background:linear-gradient(120deg,#2F5D8A,#7FA6D6 55%,#C9A13B)}
+:root[data-form=m] .pgi.sm{background:linear-gradient(135deg,#7FA6D6,#2F5D8A)}
+:root[data-form=m] .sgx.ai{--g1:#8FB3DC;--g2:#3E6FA8;--g3:#2F8C8C}
+:root[data-form=m] .sgx.dm{--g1:#F2D08A;--g2:#D9A04A;--g3:#B8642B}
+:root[data-form=m] .oact.sa{background:linear-gradient(135deg,#8FB3DC,#3E6FA8 60%,#2F8C8C 130%)}
+:root[data-form=m] .oact.dm{background:linear-gradient(135deg,#F2D08A,#D9A04A 60%,#B8642B 130%)}
+:root[data-form=m] .btn.ai.sggo{background:linear-gradient(135deg,#5B86C9,#3E6FA8 55%,#2F8C8C);box-shadow:0 8px 20px rgba(62,111,168,.35)}
+:root[data-form=m] .sgorb{background:radial-gradient(circle at 30% 30%,#D6E4F5,#3E6FA8 60%,#2F8C8C);box-shadow:0 8px 22px rgba(62,111,168,.4)}
+:root[data-form=m] .sgav{background:linear-gradient(135deg,#5B86C9,#3E6FA8)}
+:root[data-form=m] .sgwhy{background:color-mix(in srgb,#3E6FA8 10%,var(--surface));border-color:color-mix(in srgb,#3E6FA8 25%,var(--line))}:root[data-form=m] .sgwhy .over{color:#3E6FA8}
+:root[data-form=m] .prplan.on,:root[data-form=m] .prstat{border-color:#3E6FA8}:root[data-form=m] .prok{background:#3E6FA8}:root[data-form=m] .prrow.prh b:last-child{color:#3E6FA8}
+:root[data-form=m] .ohero[data-tod=sera]{--t1:#F0B98A;--t2:#A9C1E6}:root[data-form=m] .ohero[data-tod=notte]{--t1:#8FA9D9;--t2:#9FB8C9}
+.obhint{display:flex;gap:8px;align-items:center;margin:4px 0 0}.obhint i{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.1)}

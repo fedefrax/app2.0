@@ -15,10 +15,16 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 - Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni Stripe, costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
 - Anteprima: nessun pagamento, il Premium si prova con un interruttore.
 
-**Da fare:**
-- [ ] Creare prodotto, prezzi e webhook su Stripe (prima in test) e mettere le chiavi nel `.env`
+**Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
+
+**Da fare quando si riparte:**
+- [ ] Impacchettare l'app per iOS e Android con Capacitor (tiene il codice attuale)
+- [ ] Sostituire Stripe con RevenueCat (plugin ufficiale per Capacitor; gratis fino a 2.500 $ di incassi al mese, poi 1%): acquisto e ripristino nella pagina Premium, webhook di RevenueCat al server che aggiorna `sys_sub`, pannello Incassi con i dati degli store
+- [ ] Creare gli abbonamenti in App Store Connect e Google Play Console; iscriversi al Small Business Program di Apple
+- [ ] Piano dei conti già aggiornato: 100% dei pagamenti dagli store, margine 2,78 € per abbonato al mese, pareggio a circa 554 utenti attivi
+
+**Da fare (resta valido):**
 - [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (consenso all'inizio immediato nel checkout), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
-- [ ] App su App Store e Google Play: abbonamenti con i loro sistemi (RevenueCat o simile) e incassi nel pannello
 - [ ] Pubblicità e video premio per lo Stylist gratuito (oggi solo 1 creazione al giorno)
 - [ ] Beauty automatico in valigia: ancora senza lucchetto
 - [ ] Limite di capi (es. 100) e statistiche avanzate nel Premium: da decidere

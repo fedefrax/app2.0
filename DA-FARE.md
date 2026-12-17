@@ -1,10 +1,27 @@
 # Da fare più avanti
 
-Elenco delle idee decise ma rimandate. Aggiornato il 16 dicembre 2026.
+Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 
 ## 1. Abbonamento Premium
 
-**Stato:** da fare più avanti.
+**Stato (17 dicembre 2026):** costruito per l'app web con Stripe, da collegare con le chiavi vere.
+
+**Fatto:**
+- Prezzi: 4,99 € al mese o 34,99 € all'anno (IVA inclusa), 7 giorni di prova al primo abbonamento. Conti nel foglio "Armadio – Piano dei conti": a ogni abbonato restano circa 2,87 € al mese; servono circa 534 utenti attivi (con il 4% di paganti) per coprire circa 53 € di costi fissi.
+- Server (`server/billing.ts`): pagamento con Stripe Checkout, conferma al ritorno, webhook, portale per cambiare carta o disdire, stato nel documento protetto `sys_sub`. Il Premium vale anche durante il giorno in regalo del livello 4 e per le email in `PREMIUM_EMAILS`.
+- Blocchi veri sul server: armocromia, consulente e consigli AI solo Premium; Stylist AI senza Premium 1 creazione al giorno (`STYLIST_FREE_DAILY`), senza armocromia e trucchi; limite AI giornaliero 20 gratis / 60 Premium.
+- App: pagina Premium (piani, confronto Gratis/Premium, stato e disdetta), lucchetto sull'armocromia (la stagione salvata resta e torna con il Premium), tema "La mia armocromia", icone Vetro e Pixel e consulente portano alla pagina Premium; le etichette Premium sono cliccabili.
+- Eliminando l'account si chiude subito l'abbonamento.
+- Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni Stripe, costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
+- Anteprima: nessun pagamento, il Premium si prova con un interruttore.
+
+**Da fare:**
+- [ ] Creare prodotto, prezzi e webhook su Stripe (prima in test) e mettere le chiavi nel `.env`
+- [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (consenso all'inizio immediato nel checkout), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
+- [ ] App su App Store e Google Play: abbonamenti con i loro sistemi (RevenueCat o simile) e incassi nel pannello
+- [ ] Pubblicità e video premio per lo Stylist gratuito (oggi solo 1 creazione al giorno)
+- [ ] Beauty automatico in valigia: ancora senza lucchetto
+- [ ] Limite di capi (es. 100) e statistiche avanzate nel Premium: da decidere
 
 ### Cosa resta gratis
 - Armadio con un limite generoso (es. 100 capi), categorie personalizzate, etichette, note, filtri, bucato
@@ -37,7 +54,7 @@ Elenco delle idee decise ma rimandate. Aggiornato il 16 dicembre 2026.
 - Prova gratuita di 7 giorni, proposta dopo i primi 10 capi caricati
 - Confrontare con le app concorrenti prima di decidere
 
-### Da costruire
+### Da costruire (fatto il 17 dicembre, vedi sopra; restano i punti "Da fare")
 - Pagina "Premium" con confronto Gratis / Premium e prezzi
 - Lucchetti sulle funzioni riservate e contatori per i limiti AI gratuiti
 - Server: campo `premium` sull'utente, controllo dei limiti sulle rotte `/api/ai/*`

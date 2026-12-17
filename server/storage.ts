@@ -34,6 +34,8 @@ export interface IStorage {
   // User methods
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  /** Numero di account registrati (per il pannello degli incassi). */
+  countUsers(): Promise<number>;
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(userId: string, passwordHash: string): Promise<void>;
   updateUserEmail(userId: string, email: string): Promise<void>;

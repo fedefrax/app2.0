@@ -44,10 +44,30 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email di recupero password |
 | `APP_URL` | Indirizzo pubblico dell'app, per i link nelle email |
 | `AI_DAILY_LIMIT` | Richieste AI per utente al giorno (predefinito 20) |
+| `AI_DAILY_LIMIT_PREMIUM` | Richieste AI al giorno con il Premium, solo contro gli abusi (predefinito 60) |
+| `STYLIST_FREE_DAILY` | Creazioni dello Stylist AI al giorno senza Premium (predefinito 1) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Pagamenti del Premium con Stripe |
+| `STRIPE_PRICE_MONTH`, `STRIPE_PRICE_YEAR` | Id dei due prezzi creati in Stripe (`price_…`) |
+| `STRIPE_TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
+| `ADMIN_EMAILS` | Email dei soci che vedono il pannello Incassi, separate da virgola |
+| `PREMIUM_EMAILS` | Email con Premium gratuito (prove, collaboratori) |
+| `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |
 
 Il meteo usa Open-Meteo (gratuito, senza chiave).
+
+## Premium e pagamenti (Stripe)
+
+1. Su Stripe (prima in **modalità test**) crea un prodotto "Armadio Premium" con due prezzi ricorrenti, IVA inclusa: 4,99 € al mese e 34,99 € all'anno. Copia i due id `price_…` in `STRIPE_PRICE_MONTH` e `STRIPE_PRICE_YEAR`.
+2. Copia la chiave segreta in `STRIPE_SECRET_KEY` (solo nel file `.env`, mai nel codice).
+3. In Stripe > Sviluppatori > Webhook aggiungi l'indirizzo `https://tuodominio.it/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`. Copia il segreto `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
+4. Attiva il **portale clienti** di Stripe (Impostazioni > Fatturazione > Portale clienti): da lì gli utenti cambiano carta o disdicono.
+5. Metti le vostre email in `ADMIN_EMAILS` per vedere Tu > Incassi.
+
+Come funziona: l'app apre la pagina di pagamento di Stripe; al ritorno il server verifica il pagamento e attiva il Premium; il webhook tiene aggiornato lo stato (rinnovi, disdette, pagamenti non riusciti). Lo stato è nel documento protetto `sys_sub`, che l'app non può scrivere. Il server blocca davvero armocromia, consulente e consigli AI senza Premium, conta le creazioni gratuite dello Stylist e, se un utente elimina l'account, chiude subito il suo abbonamento.
+
+In locale, per provare il webhook: `stripe listen --forward-to localhost:5000/api/stripe/webhook` (Stripe CLI).
 
 ## Comandi
 

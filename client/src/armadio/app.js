@@ -119,7 +119,7 @@ let CONFIG = {ai: false, shop: false, weather: true, account: true};
 async function api(method, url, body) {
   const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json'} : {}, body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401) { location.reload(); throw new Error('Sessione scaduta'); }
-  if (!r.ok) { let e = {}; try { e = await r.json(); } catch {} const err = new Error(e.error || 'Errore di rete'); err.status = r.status; err.code = e.error; throw err; }
+  if (!r.ok) { let e = {}; try { e = await r.json(); } catch {} const err = new Error(e.error || 'Errore di rete'); err.status = r.status; err.code = e.error; err.premium = !!e.premium; throw err; }
   return r.status === 204 ? null : r.json();
 }
 async function put(key, data) { try { await api('PUT', '/api/docs/' + encodeURIComponent(key), {value: data}); if (/^(profile|[iogp]_)/.test(key) && typeof rewardsLater === 'function') rewardsLater(); } catch (e) { toast(e.status === 413 ? 'Foto troppo grande: prova con un\'altra' : 'Non riesco a salvare: riprova'); } }
@@ -144,12 +144,13 @@ async function load() {
   if (S.profile) { AWAY = S.profile.lastSeen ? between(S.profile.lastSeen, today()) : 0; if (S.profile.lastSeen !== today()) { S.profile.lastSeen = today(); saveProfile(); } }
   S.outfits.sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   await giftSync();
+  await premSync();
   await rewardsSync();
 }
 
 /* ---------- AI (sul server) e dettatura (nel browser) ---------- */
 const aiOn = () => !!CONFIG.ai;
-const aiErr = e => toast((e && e.message) || 'L\'AI non ha risposto: riprova');
+const aiErr = e => e && e.premium ? goPrem(e.message) : toast((e && e.message) || 'L\'AI non ha risposto: riprova');
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let dict = SR ? {} : null, dictRec = null, dictTarget = null;
 
@@ -348,7 +349,7 @@ function sampleData() {
 
 /* ---------- navigazione ---------- */
 const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
+const SUBV = {premium: 'profilo', incassi: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -594,7 +595,7 @@ function vProfilo() {
   <div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('spark')}Il tuo stile</p><div class="chips wrap">${tg('styles', STYLES)}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
-  <div class="card tumenu" style="padding:4px 16px">${[['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['trucchi', 'lips', 'Trucchi', 'Il tuo beauty case, abbinato agli outfit', '#CB2A72'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
+  <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['trucchi', 'lips', 'Trucchi', 'Il tuo beauty case, abbinato agli outfit', '#CB2A72'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
   <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="logout">Esci</button></div>
@@ -780,7 +781,7 @@ function glSvg(n, s) {
     <g clip-path="url(#${u}c)"><g filter="url(#${u}b)">${back}</g></g>
     <g fill="url(#${u}w)" stroke="#fff" stroke-opacity=".9" stroke-width=".8">${front}</g>${glyph}</svg>`;
 }
-const iconStyle = () => (S.profile && S.profile.icons) || 'soft';
+const iconStyle = () => (isPrem() && S.profile && S.profile.icons) || 'soft';
 const cic = (n, s = 28) => iconStyle() === 'glass' && GLI[n] ? glSvg(n, Math.round(s * 1.15)) : iconStyle() === 'pixel' && PXI[n] ? pxSvg(n, Math.max(16, Math.round(s / 16) * 16)) : `<svg class="cic" viewBox="0 0 32 32" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n] || ''}</svg>`;
 const GCI = {wear: 'wear', revive: 'revive', nobuy: 'nobuy', second: 'second', outfits: 'layers', plan: 'plan', cpw: 'coin', custom: 'flag'};
 const GI = {wear: ['hanger', 'sage'], revive: ['recycle', 'butter'], nobuy: ['nobag', 'blush'], second: ['tag', 'sage'], outfits: ['layers', 'clay'], plan: ['calcheck', 'butter'], cpw: ['coin', 'sage'], custom: ['flag', 'blush']};
@@ -1084,7 +1085,7 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
   <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
   <button class="btn ghost" data-act="recHide" data-k="${esc(k)}">Non fa per me</button></div>`; }); }
 
-const VIEWS = {obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
+const VIEWS = {premium: vPremium, incassi: vIncassi, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
 function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
@@ -1232,7 +1233,8 @@ const ARMO = {
 };
 const ARMO_IDS = Object.keys(ARMO);
 const ARMO_SEASONS = ['Primavera', 'Estate', 'Autunno', 'Inverno'];
-const armo = () => { const a = S.profile && S.profile.armo; return a && ARMO[a.id] ? {...ARMO[a.id], id: a.id, on: a.on !== false, src: a.src, at: a.at} : null; };
+const armo = () => isPrem() ? armoSaved() : null;
+const armoSaved = () => { const a = S.profile && S.profile.armo; return a && ARMO[a.id] ? {...ARMO[a.id], id: a.id, on: a.on !== false, src: a.src, at: a.at} : null; };
 const armoOn = () => { const a = armo(); return a && a.on ? a : null; };
 const nearFace = i => ['top', 'outer'].includes(slot(i.sub)) || ['sciarpe', 'cappelli', 'gioielli', 'collane', 'orecchini'].includes(i.sub);
 const armoFit = (i, a = armo()) => !a ? 0 : a.top.includes(i.color) ? 1 : a.bad.includes(i.color) ? -1 : 0;
@@ -1282,7 +1284,7 @@ function vArmo() {
   const a = armo(), its = S.items.filter(nearFace);
   const good = a ? its.filter(i => armoFit(i, a) > 0) : [], bad = a ? its.filter(i => armoFit(i, a) < 0) : [];
   const pct = its.length ? Math.round(good.length / its.length * 100) : 0;
-  const ways = `<div class="gap8"><p class="over">${a ? 'Rifai o cambia' : 'Scoprila'}</p>
+  const ways = !isPrem() ? armoLock() : `<div class="gap8"><p class="over">${a ? 'Rifai o cambia' : 'Scoprila'}</p>
     <div class="card gap8"><div class="row" style="gap:14px"><span class="ag" style="background:var(--clay)">${ic('cam')}</span><span class="gr"><b>Con un selfie</b> <span class="ptag">Premium</span><span class="muted sm" style="display:block">Luce naturale, senza trucco, capelli visibili. La foto non viene salvata.</span></span></div>
     <label class="drop" style="aspect-ratio:16/9">${AR.photo ? `<img src="${AR.photo}" alt="">` : `${ic('cam')}<b>Scegli un selfie</b>`}<input type="file" accept="image/*" data-file="armo"></label>
     ${aiOn() ? `<button class="btn ai full" data-act="armoAI" ${AR.photo && !AR.busy ? '' : 'disabled'}>${AR.busy ? '<i class="spin"></i>Analizzo…' : ic('spark') + 'Analizza la mia armocromia'}</button>` : `<p class="note">L'AI non è disponibile qui: se conosci già la tua stagione puoi sceglierla qui sotto.</p>`}</div>
@@ -1753,6 +1755,7 @@ async function stylistAsk() {
     const r = await api('POST', '/api/ai/stylist', {occ: SG.occ, style: SG.style || undefined, season: SG.sea || undefined, weather: {temp: Number(w.temp) || 0, cond: String(w.cond || ''), city: w.city || undefined, rain: w.rain || undefined},
       when: SG.date && SG.date !== today() ? fmtDay(SG.date) : undefined, note: SG.note || undefined, exclude: SG.ids || undefined});
     Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
+    if (r.left === 0) setTimeout(() => toast('Era la creazione di oggi: domani ne hai un’altra. Con il Premium sono senza attese.'), 600);
   } catch (e) { aiErr(e); }
   SG.busy = false; reSheet();
 }
@@ -1858,7 +1861,7 @@ function vTrucchi() {
   <div class="grid c3 mkgrid">${list.map(tile).join('')}</div>` : `<div class="empty"><h3>Il beauty case è vuoto</h3><p>Aggiungi i prodotti che usi davvero: sotto ogni outfit troverai quali abbinare.</p><button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi un trucco</button></div>`}
   ${live.length && ids.length && beautyOn() ? `<div class="card"><p class="over" style="margin:0 0 8px">Con il look di oggi</p>${collage(ids)}${plan ? mkLook(today(), plan) : mkPanel(ids, TODAY.occ, todayMk(), 'today')}</div>` : ''}
   ${done.length ? `<div class="gap8"><p class="over">Finiti</p><div class="card" style="padding:0 16px">${done.map(m => `<div class="li"><div class="mini">${mkPic(m)}</div><div class="gr"><b>${esc(mkName(m))}</b><div class="muted sm">${esc([m.brand, m.code].filter(Boolean).join(' · ') || mkSub(m))}</div></div><button class="btn sm" data-act="mkRebuy" data-id="${m.id}">Ricomprato</button></div>`).join('')}</div></div>` : ''}
-  ${live.length ? `<div class="card mkprem"><h3>Con il Premium</h3><ul><li>Trucco scelto in base alla tua armocromia</li><li>Outfit e trucco insieme dallo Stylist AI</li><li>Beauty già pronto in valigia</li></ul><p class="muted sm">Per ora è tutto aperto: puoi usare ogni funzione.</p></div>` : ''}
+  ${live.length ? `<div class="card mkprem"><h3>Con il Premium</h3><ul><li>Trucco scelto in base alla tua armocromia</li><li>Outfit e trucco insieme dallo Stylist AI</li><li>Beauty già pronto in valigia</li></ul>${isPrem() ? '<p class="muted sm">Sono attivi nel tuo Premium.</p>' : '<button class="btn full" data-act="go" data-to="premium">Scopri il Premium</button>'}</div>` : ''}
   <div class="row between" style="flex-wrap:nowrap"><span class="gr"><b>Trucco negli outfit</b><span class="muted sm" style="display:block">${beautyOn() ? 'L’abbinamento compare sotto i look' : 'I look non mostrano l’abbinamento'}</span></span><button class="chip ${beautyOn() ? 'on' : ''}" data-act="mkToggle" aria-pressed="${beautyOn()}">${beautyOn() ? 'Attivo' : 'Spento'}</button></div></div>`;
 }
 function shMkItem(id) { DELC = null; openSheet(() => { const m = mkById(id); if (!m) return shTop('Trucco eliminato');
@@ -2177,6 +2180,7 @@ const A = {
   mon: e => { const [y, m] = UI.month.split('-').map(Number); UI.month = ymd(new Date(y, m - 1 + Number(e.dataset.v), 1)).slice(0, 7); render(); },
   zoom: e => openZoom(e.dataset.id),
   armoAI: async () => {
+    if (!isPrem()) return goPrem();
     if (!AR.data) return; AR.busy = true; render();
     try {
       const r = await api('POST', '/api/ai/armocromia', {image: AR.data});
@@ -2191,7 +2195,7 @@ const A = {
     if (AQ.k < AQS.length - 1) { AQ.k++; return reSheet(); }
     const sc = {T: 0, V: 0, C: 0}; AQ.ans.forEach((j, k) => { const d = (AQS[k].o[j] || [, {}])[1]; for (const x in d) sc[x] += d[x]; });
     const id = armoFromScores(sc); await setArmo(id, 'quiz'); AR.why = ''; closeSheet(); go('armocromia'); toast('Sei ' + ARMO[id].l); },
-  armoSet: async e => { await setArmo(e.dataset.v, 'manuale'); AR.why = ''; render(); window.scrollTo(0, 0); toast('Armocromia: ' + ARMO[e.dataset.v].l); },
+  armoSet: async e => { if (!isPrem()) return goPrem(); await setArmo(e.dataset.v, 'manuale'); AR.why = ''; render(); window.scrollTo(0, 0); toast('Armocromia: ' + ARMO[e.dataset.v].l); },
   armoToggle: async () => { S.profile.armo.on = S.profile.armo.on === false; await saveProfile(); render(); },
   askName: () => openSheet(() => `${shTop('Come ti chiami?')}<div class="gap16"><label class="f"><span>Nome</span><input type="text" id="nameIn" maxlength="30" value="${esc(uName())}" placeholder="Il tuo nome" autocomplete="given-name"></label><button class="btn pri full" data-act="saveName">Salva</button></div>`),
   saveName: async () => { const v = val('#nameIn').trim().slice(0, 30); if (!v) { toast('Scrivi il tuo nome'); return $('#nameIn').focus(); } if (!S.profile) S.profile = {}; S.profile.name = v; await saveProfile(); closeSheet(); render(); toast('Ciao, ' + v + '!'); },
@@ -2214,7 +2218,7 @@ const A = {
   swapDone: async e => { S.profile.swapDone = [...(S.profile.swapDone || []), e.dataset.k]; closeSheet(); render(); toast('Cambio armadio fatto: buona nuova stagione!'); await saveProfile(); },
   recapShare: e => { const c = yearRecap(recapYear())[Number(e.dataset.k)]; shareStory({over: c.over, big: c.big, icon: c.big ? null : (c.icon || null), color: c.color, title: c.title, sub: c.sub}, `armadio-${recapYear()}-${Number(e.dataset.k) + 1}.png`); },
   bdayCard: () => shareStory({over: 'Oggi è il mio compleanno', icon: 'heart', color: '#EBC4B8', title: `Buon compleanno${uName() ? ', ' + uName() : ''}!`, sub: 'Oggi indosso il capo che amo di più.'}, 'armadio-compleanno.png'),
-  iconStyle: async e => { const v = e.dataset.v; S.profile.icons = v; render(); await saveProfile(); },
+  iconStyle: async e => { const v = e.dataset.v; if (v !== 'soft' && !isPrem()) return goPrem('Le icone Vetro e Pixel sono nel Premium'); S.profile.icons = v; render(); await saveProfile(); },
   valToggle: async () => { S.profile.hideValue = !S.profile.hideValue; render(); toast(S.profile.hideValue ? 'Prezzi e valore nascosti' : 'Prezzi e valore visibili'); await saveProfile(); },
   avType: async e => { S.profile.av = {...avOf(), type: e.dataset.v, icon: avOf().icon || 'heart'}; render(); await saveProfile(); },
   avIcon: async e => { S.profile.av = {...avOf(), type: 'icon', icon: e.dataset.v}; render(); await saveProfile(); },
@@ -2225,13 +2229,18 @@ const A = {
   pText: async e => { S.profile.textSize = e.dataset.v; applyA11y(); render(); await saveProfile(); },
   pCalm: async () => { S.profile.calm = !S.profile.calm; applyA11y(); render(); await saveProfile(); },
   armoInt: async e => { S.profile.armoInt = e.dataset.v; applyAccent(); render(); await saveProfile(); },
-  pAccent: async e => { const v = e.dataset.v; if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
+  pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
   starterHide: async () => { S.profile.starterHide = true; await saveProfile(); render(); },
   cardSt: async e => { S.profile.cardStyle = e.dataset.v; SHARE.url = await storyCard({...SHARE.o, st: e.dataset.v}); reSheet(); await saveProfile(); },
   lvTheme: () => openSheet(() => `${shTop('Il tuo tema per sempre', 'Premio del livello 3')}<div class="gap16"><p class="muted" style="margin:0">Scegline uno: resterà tuo anche senza Premium. La scelta è definitiva.</p><div class="accents">${THEMES.filter(([k]) => k !== 'argilla' && k !== 'oro').map(([k, l, a, g]) => `<button class="acc" data-act="lvThemePick" data-v="${k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>`),
   lvThemePick: async e => { if (!hasLv(3) || ftOk()) return closeSheet(); S.profile.freeTheme = e.dataset.v; S.profile.accent = e.dataset.v; applyAccent(); closeSheet(); render(); toast('Tema ' + (THEMES.find(x => x[0] === e.dataset.v) || ['', ''])[1] + ' sbloccato per sempre'); await saveProfile(); },
   lvPrem: () => openSheet(() => `${shTop('1 giorno di Premium', 'Premio del livello 4')}<div class="gap16"><p class="muted" style="margin:0">Dal momento in cui lo attivi hai 24 ore di Premium. Non si può mettere in pausa: attivalo quando pensi di usare l’app.</p><button class="btn pri full" data-act="lvPremGo">Attiva ora</button><button class="btn full" data-act="close">Più tardi</button></div>`),
   lvPremGo: async () => { if (giftState() !== 'none') return closeSheet(); closeSheet(); if (await giftActivate()) { render(); toast('Premium attivo fino al ' + fmtWhen(giftEndAt())); } },
+  prPlan: e => { PRV.plan = e.dataset.v; render(); },
+  prBuy: async () => { if (PRV.busy) return; PRV.busy = true; render(); try { await premBuy(PRV.plan); } catch (e) { toast(e.message || 'Il pagamento non si apre: riprova'); } PRV.busy = false; render(); },
+  prManage: async () => { try { await premManage(); } catch (e) { toast(e.message || 'Riprova tra poco'); } },
+  incMonth: e => { INC.month = e.dataset.v; INC.data = null; INC.err = ''; render(); },
+  incRetry: () => { INC.err = ''; render(); },
   oqClear: () => { UI.oq = ''; render(); },
   fWash: e => { UI.fw = e.dataset.v; render(); },
   washShow: () => { UI.fw = 'sporchi'; UI.fopen = true; render(); },
@@ -2421,7 +2430,7 @@ const A = {
   tripMk: async () => { const t = S.trips.find(x => x.id === UI.trip); t.mk = packMk(t); MKO = ''; render(); await saveRec('trips', t); },
   tripMkTog: async e => { const t = S.trips.find(x => x.id === UI.trip), id = e.dataset.id; t.mk = (t.mk || []).includes(id) ? t.mk.filter(x => x !== id) : [...(t.mk || []), id]; render(); await saveRec('trips', t); },
   tripDel: async () => { await delRec('trips', UI.trip); UI.trip = null; render(); },
-  consGo: async () => {
+  consGo: async () => { if (!isPrem()) return goPrem('Il consulente di stile è nel Premium');
     const out = $('#consOut'); out.hidden = false; out.textContent = 'Sto guardando la foto…';
     const q = val('#consQ').trim();
     try { const r = await api('POST', '/api/ai/consult', {image: CONS.data, question: q || undefined}); CONS.out = r.text; out.textContent = CONS.out; }
@@ -2758,7 +2767,7 @@ function giftCheck() {
   S.profile.giftEndSeen = true; saveProfile();
   openSheet(() => `${shTop('Il tuo giorno di Premium è finito', 'Premio del livello 4')}<div class="gap16"><p class="muted" style="margin:0">Speriamo ti sia piaciuto. Con il Premium avrai sempre:</p>
   <div class="card" style="padding:4px 16px">${[['spark', 'Armocromia con il selfie e tutti i consigli sui colori'], ['drop', 'Il tema “La mia armocromia”'], ['star', 'Le icone Vetro e Pixel'], ['shuffle', 'Lo Stylist AI senza limiti'], ['cam', 'Il consulente di stile con foto']].map(([i, t]) => `<div class="li"><span class="pgi sm">${ic(i)}</span><span class="gr sm">${t}</span></div>`).join('')}</div>
-  <p class="muted xs" style="margin:0">L’abbonamento Premium arriverà presto: ti avviseremo appena è disponibile.</p><button class="btn pri full" data-act="close">Va bene</button></div>`);
+  <button class="btn pri full" data-act="go" data-to="premium">Scopri il Premium</button><button class="btn full" data-act="close">Più tardi</button></div>`);
 }
 setInterval(() => { const el = document.getElementById('pgLeft'); if (el) { if (giftState() === 'active') el.textContent = giftLeftTxt(); else render(); } }, 30000);
 const fmtWhen = t => new Date(t).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
@@ -2798,6 +2807,87 @@ const icTag = k => k === 'soft' ? '' : '<span class="ptag">Premium</span>';
 const FRAMES = [['oro', 'Oro', '#D4A53C'], ['argilla', 'Argilla', '#D9643A'], ['cipria', 'Cipria', '#E08FA6'], ['notte', 'Notte', '#3E5FA8'], ['inchiostro', 'Inchiostro', '#1A1714']];
 const ftOk = () => !!(S.profile && S.profile.freeTheme && THEMES.some(t => t[0] === S.profile.freeTheme));
 const thTag = k => k === 'argilla' ? '' : k === 'oro' ? (hasLv(5) ? '<span class="ttag ok">Premio</span>' : '<span class="ttag">Livello 5</span>') : S.profile && S.profile.freeTheme === k ? '<span class="ttag ok">Tuo</span>' : '<span class="ptag">Premium</span>';
+let PREM = null;
+async function premSync() { try { PREM = await api('GET', '/api/premium'); } catch {} if (typeof applyAccent === 'function') applyAccent(); }
+async function premBuy(plan) { const r = await api('POST', '/api/premium/checkout', {plan}); location.href = r.url; await new Promise(() => {}); }
+async function premManage() { const r = await api('POST', '/api/premium/portal'); location.href = r.url; await new Promise(() => {}); }
+/* ritorno dalla pagina di pagamento di Stripe */
+async function premReturn() {
+  const q = new URLSearchParams(location.search), st = q.get('premium'); if (!st) return;
+  history.replaceState(null, '', location.pathname + '#premium');
+  if (st === 'ok' && q.get('session_id')) { try { await api('POST', '/api/premium/confirm', {sessionId: q.get('session_id')}); } catch (e) { toast(e.message || 'Pagamento ricevuto: il Premium si attiva tra poco'); } await premSync(); if (isPrem()) setTimeout(() => toast('Il Premium è attivo: buon divertimento!'), 300); }
+  else if (st === 'annullato') setTimeout(() => toast('Pagamento annullato: non ti è stato addebitato nulla'), 300);
+  else await premSync();
+}
+const incLoad = m => api('GET', '/api/admin/incassi' + (m ? '?month=' + m : ''));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.profile) premSync().then(() => render()); });
+/* ---------- Premium: stato, pagina dell'abbonamento e pannello degli incassi ---------- */
+const isPrem = () => !!(PREM && PREM.premium) || giftState() === 'active';
+const goPrem = msg => { closeSheet(); if (msg) toast(msg); go('premium'); };
+const eurF = (n, d = 2) => Number(n || 0).toLocaleString('it-IT', {style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtD = t => new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month: 'long', year: 'numeric'});
+/* le etichette Premium portano alla pagina dell'abbonamento */
+document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
+const PRV = {plan: 'year', busy: false};
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '1 al giorno', 'Senza attese'],
+  ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
+  ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
+function vPremium() {
+  const P = PREM || {prices: {month: 4.99, year: 34.99}, trialDays: 7}, pr = P.prices, save = Math.round((1 - pr.year / (pr.month * 12)) * 100);
+  const on = isPrem(), sub = P.sub, src = on ? (P.premium ? P.source : 'regalo') : null;
+  const cell = v => v === 1 ? '<span class="prok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Sì"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : v === 0 ? '<span class="prno">—</span>' : `<span class="xs prtx">${esc(v)}</span>`;
+  const stat = (t, d, btn = '') => `<div class="card prstat gap8"><p class="over">Il tuo Premium</p><h3 style="margin:0">${t}</h3><p class="muted sm" style="margin:0">${d}</p>${btn}</div>`;
+  const status = !on ? '' : src === 'abbonamento' && sub ? stat(`${sub.status === 'trialing' ? 'Prova gratuita' : 'Premium attivo'} · piano ${sub.plan === 'year' ? 'annuale' : 'mensile'}`,
+      sub.status === 'trialing' && sub.trialEnd ? `Gratis fino al ${fmtD(sub.trialEnd)}${sub.cancelAtPeriodEnd ? ', poi finisce: non pagherai nulla.' : ', poi parte il pagamento.'}` : sub.cancelAtPeriodEnd ? `Disdetto: resta attivo fino al ${fmtD(sub.periodEnd)}.` : sub.status === 'past_due' ? 'Il rinnovo non è andato a buon fine: aggiorna il metodo di pagamento.' : `Si rinnova il ${fmtD(sub.periodEnd)}.`,
+      `<button class="btn full" data-act="prManage">${ic('edit')}Gestisci o disdici</button>`)
+    : src === 'regalo' ? stat('Giorno di Premium in regalo', `Il premio del livello 4 scade tra ${giftLeftTxt()}. Se ti piace, puoi continuare qui sotto.`)
+    : src === 'omaggio' ? stat('Premium in omaggio', 'Hai tutte le funzioni Premium, senza pagamenti.')
+    : src === 'demo' ? stat('Premium di prova attivo', 'Nell’anteprima puoi provare tutte le funzioni Premium. Nell’app vera qui si paga con Stripe.', '<button class="btn full" data-act="prManage">Disattiva il Premium di prova</button>') : '';
+  const trial = P.trialDays && !P.hadTrial ? P.trialDays : 0, buyOk = !on || src === 'regalo';
+  const buy = !buyOk ? '' : `<div class="gap8"><p class="over">Scegli il piano</p><div class="prplans">${[['year', 'Annuale', eurF(pr.year), 'all’anno', `${eurF(pr.year / 12)} al mese · risparmi il ${save}%`], ['month', 'Mensile', eurF(pr.month), 'al mese', 'Disdici quando vuoi']].map(([k, l, p, per, d]) => `<button class="prplan ${PRV.plan === k ? 'on' : ''}" data-act="prPlan" data-v="${k}" aria-pressed="${PRV.plan === k}">${k === 'year' ? '<span class="prbest">Conviene</span>' : ''}<b>${l}</b><span class="prp">${p}</span><span class="xs prper">${per}</span><span class="xs muted">${d}</span></button>`).join('')}</div>
+    <button class="btn pri full prgo" data-act="prBuy" ${PRV.busy ? 'disabled' : ''}>${PRV.busy ? '<i class="spin"></i>Apro il pagamento…' : ic('spark') + (P.demo ? 'Prova il Premium (anteprima)' : trial ? `Prova ${trial} giorni gratis` : 'Passa a Premium')}</button>
+    <p class="muted xs" style="margin:0;text-align:center">${P.demo ? 'Nell’anteprima non si paga: l’interruttore mostra come cambia l’app. ' : ''}${trial && !P.demo ? `Per ${trial} giorni non paghi nulla, poi ${PRV.plan === 'year' ? eurF(pr.year) + ' all’anno' : eurF(pr.month) + ' al mese'}. ` : ''}Rinnovo automatico, disdici quando vuoi da questa pagina: il Premium resta fino alla fine del periodo pagato. Prezzi IVA inclusa. Pagamento sicuro con Stripe.</p>
+    ${P.payments === false && !P.demo ? '<p class="note">I pagamenti non sono ancora attivi su questo server.</p>' : ''}</div>`;
+  return `<div class="stack">${backBtn('profilo')}
+  <div class="prhero"><span class="prglow"></span><span class="prbadge">${ic('spark')}Premium</span><h1>Il tuo armadio, al massimo</h1><p>I colori che ti valorizzano, lo Stylist AI senza attese, il trucco su misura e un’app tutta tua.</p></div>
+  ${status}${buy}
+  <div class="gap8"><p class="over">Gratis e Premium</p><div class="card prcmp"><div class="prrow prh"><span></span><b>Gratis</b><b>Premium</b></div>${PFEAT.map(([l, f, p]) => `<div class="prrow"><span class="sm">${l}</span>${cell(f)}${cell(p)}</div>`).join('')}</div>
+  <p class="muted xs" style="margin:0">Aggiungere capi, trucchi e outfit resta sempre gratis.</p></div></div>`;
+}
+const armoLock = () => { const sv = armoSaved(); return `<div class="card prlock gap8"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="pgi">${ic('lock')}</span><span class="gr"><b>L’armocromia è nel Premium</b><span class="muted sm" style="display:block">${sv ? `La tua stagione, ${esc(sv.l)}, è salvata: la ritrovi con il Premium.` : 'Selfie, stagione, palette, consigli e il tema dell’app con i tuoi colori.'}</span></span></div><button class="btn pri full" data-act="go" data-to="premium">${ic('spark')}Scopri il Premium</button></div>`; };
+const premItems = () => [['premium', 'ai', isPrem() ? 'Il tuo Premium' : 'Passa a Premium', isPrem() ? 'Piano, rinnovo e disdetta' : 'Armocromia, Stylist AI senza attese e altro', '#8B5CF6'], ...(PREM && PREM.admin ? [['incassi', 'coin', 'Incassi', 'Abbonati, entrate e costi · solo per i soci', '#3FB37A']] : [])];
+
+/* pannello degli incassi: solo per le email dei soci (ADMIN_EMAILS sul server) */
+const INC = {month: '', data: null, busy: false, err: ''};
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const mLab = (k, long) => { const [y, m] = k.split('-').map(Number); return long ? new Date(y, m - 1, 1).toLocaleDateString('it-IT', {month: 'long', year: 'numeric'}) : MESI[m - 1]; };
+async function incFetch() { INC.busy = true; INC.err = ''; try { INC.data = await incLoad(INC.month); INC.month = INC.data.month; } catch (e) { INC.err = e.message || 'Non riesco a leggere gli incassi'; INC.demo = !!e.demo; } INC.busy = false; if (route() === 'incassi') render(); }
+function vIncassi() {
+  if (!PREM || !PREM.admin) return `<div class="stack">${backBtn('profilo')}<div class="empty"><h3>Pagina riservata ai soci</h3></div></div>`;
+  if (!INC.data && !INC.busy && !INC.err) setTimeout(incFetch, 0);
+  const D = INC.data, head = `<div><p class="over">Solo per i soci</p><h1>Incassi</h1><p class="muted">Abbonati, entrate e costi di Armadio, mese per mese.</p></div>`;
+  if (!D) return `<div class="stack">${backBtn('profilo')}${head}${INC.err ? `<div class="card gap8"><p style="margin:0">${esc(INC.err)}</p>${INC.demo ? '' : '<button class="btn" data-act="incRetry">Riprova</button>'}</div>` : '<p class="muted"><i class="spin"></i> Leggo i dati…</p>'}</div>`;
+  const M = D.money, s = D.subscribers, max = Math.max(1, ...D.series.map(x => x.gross)), conv = D.users ? Math.round((s.active + s.trialing) / D.users * 1000) / 10 : null;
+  const neg = v => v ? '−' + eurF(v) : eurF(0);
+  const line = (l, v, cls = '') => `<div class="inrow ${cls}"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="stack">${backBtn('profilo')}${head}
+  <div class="chips wrap">${D.series.map(x => `<button class="chip ${x.month === D.month ? 'on' : ''}" data-act="incMonth" data-v="${x.month}">${mLab(x.month)}</button>`).join('')}</div>
+  ${D.payments ? '' : '<p class="note">Stripe non è ancora collegato: aggiungi le chiavi nel file .env del server (vedi README). Fino ad allora qui vedi solo zeri.</p>'}
+  <div class="kpis inkpis">
+    <div class="kpi"><span class="xs muted">Abbonati attivi</span><b>${s.active}</b><span class="xs muted">${s.trialing ? `+ ${s.trialing} in prova · ` : ''}${s.month} mensili, ${s.year} annuali</span></div>
+    <div class="kpi"><span class="xs muted">Incassato a ${mLab(D.month)}</span><b>${eurF(M.gross, 0)}</b><span class="xs muted">IVA inclusa · ${D.recent.length} pagamenti</span></div>
+    <div class="kpi ${M.profit < 0 ? 'neg' : 'pos'}"><span class="xs muted">Utile del mese</span><b>${eurF(M.profit, 0)}</b><span class="xs muted">prima delle tasse sul reddito</span></div>
+    <div class="kpi"><span class="xs muted">A testa (${M.partners} soci)</span><b>${eurF(M.perPartner, 0)}</b><span class="xs muted">questo mese</span></div></div>
+  <div class="card gap8"><p class="over">Andamento</p><div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Entrate ricorrenti al mese: <b>${eurF(D.mrr)}</b></span>${D.users != null ? `<span>Utenti registrati: <b>${D.users}</b>${conv != null ? ` · paganti ${conv.toLocaleString('it-IT')}%` : ''}</span>` : ''}</div>
+    <div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Nuovi a ${mLab(D.month)}: <b>${s.newThisMonth}</b></span><span>Usciti: <b>${s.endedThisMonth}</b></span><span>Disdetti, ancora attivi: <b>${s.canceling}</b></span></div>
+    <div class="inbars" role="img" aria-label="Incassato negli ultimi 6 mesi">${D.series.map(x => `<div class="${x.month === D.month ? 'on' : ''}"><em>${x.gross ? eurF(x.gross, 0) : ''}</em><i style="height:${Math.max(2, Math.round(x.gross / max * 100))}%"></i><span>${mLab(x.month)}</span></div>`).join('')}</div></div>
+  <div class="card inlist"><p class="over" style="margin:0 0 6px">Conto di ${mLab(D.month, true)}</p>
+    ${line('Incassato (IVA inclusa)', eurF(M.gross))}${M.refunds ? line('Rimborsi', neg(M.refunds)) : ''}${line('IVA da versare', neg(M.vat))}
+    ${line('Commissioni Stripe', M.fees == null ? 'n.d.' : neg(M.fees))}${line(`Costo IA · ${M.aiCalls} richieste`, neg(M.ai))}${line('Costi fissi (server, account, dominio)', neg(M.fixed))}
+    ${line('Utile', eurF(M.profit), 'tot')}</div>
+  <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
+  <p class="muted xs" style="margin:0">Le cifre vengono da Stripe. Le vendite da App Store e Google Play arriveranno quando l’app sarà negli store. IVA, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
+}
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {
@@ -2855,7 +2945,7 @@ window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener
 
 /* ---------- avvio ---------- */
 (async () => {
-  try { await load(); } catch { $('#app').innerHTML = '<p class="muted" style="padding-top:40vh;text-align:center">Non riesco a caricare i tuoi dati. Ricarica la pagina.</p>'; return; }
+  try { await load(); await premReturn(); } catch { $('#app').innerHTML = '<p class="muted" style="padding-top:40vh;text-align:center">Non riesco a caricare i tuoi dati. Ricarica la pagina.</p>'; return; }
   render(); refreshWx(); setInterval(() => refreshWx(), 30 * 60e3);
 })();
 

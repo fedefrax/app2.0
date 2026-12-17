@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { z } from "zod";
 import { storage } from "./storage";
 import { recordDoc, verify, dayOf } from "./rewards";
+import { registerBilling, registerStripeWebhook, premiumOf, requirePremium, countAiCall, stripeOn } from "./billing";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
@@ -15,8 +16,14 @@ import { MK_TYPES, MK_SHADES, MK_FIN, MK_LOOKS, MK_TIMES, mkInventory, mkOn, typ
 // ------------------------------------------------------------ limiti
 // AI: al massimo AI_DAILY_LIMIT richieste al giorno per utente (predefinito 20) e 5 al minuto.
 // I contatori sono in memoria: si azzerano al riavvio.
+// Con il Premium il limite giornaliero è più alto (AI_DAILY_LIMIT_PREMIUM, predefinito 60): serve solo contro gli abusi.
 const AI_DAILY_LIMIT = Math.max(1, parseInt(process.env.AI_DAILY_LIMIT || "20", 10) || 20);
+const AI_DAILY_LIMIT_PREMIUM = Math.max(AI_DAILY_LIMIT, parseInt(process.env.AI_DAILY_LIMIT_PREMIUM || "60", 10) || 60);
 const aiDaily = createRateLimiter(AI_DAILY_LIMIT, 24 * 60 * 60 * 1000);
+const aiDailyPrem = createRateLimiter(AI_DAILY_LIMIT_PREMIUM, 24 * 60 * 60 * 1000);
+// Stylist AI senza Premium: STYLIST_FREE_DAILY creazioni al giorno (predefinito 1), contate dal server.
+const STYLIST_FREE_DAILY = Math.max(0, parseInt(process.env.STYLIST_FREE_DAILY || "1", 10) || 0);
+const STYLIST_KEY = "sys_stylist"; // documento protetto: { day, n }
 const aiBurst = createRateLimiter(5, 60 * 1000);
 // L'assistente ha limiti suoi, così le domande non consumano le richieste dello stylist.
 const ASSIST_DAILY_LIMIT = 30;
@@ -35,13 +42,23 @@ const shopBurst = createRateLimiter(30, 60 * 1000);
 const MAX_DOCS = 5000;
 const MAX_DOC_BYTES = 300_000; // una foto ridotta sta ampiamente sotto
 
-function aiLimit(req: Request, res: Response, next: NextFunction) {
+async function aiLimit(req: Request, res: Response, next: NextFunction) {
   const userId = currentUserId(req);
   if (aiBurst.hit(userId)) return res.status(429).json({ error: "Troppe richieste AI. Aspetta un minuto e riprova." });
-  if (aiDaily.hit(userId)) {
-    return res.status(429).json({ error: `Hai raggiunto il limite di ${AI_DAILY_LIMIT} richieste AI per oggi. Riprova domani.` });
+  const prem = (await premiumOf(userId)).premium;
+  if (prem ? aiDailyPrem.hit(userId) : aiDaily.hit(userId)) {
+    return res.status(429).json({ error: `Hai raggiunto il limite di ${prem ? AI_DAILY_LIMIT_PREMIUM : AI_DAILY_LIMIT} richieste AI per oggi. Riprova domani.` });
   }
+  countAiCall();
   next();
+}
+
+/** Stylist AI: senza Premium poche creazioni al giorno, contate e salvate dal server. */
+async function stylistQuota(userId: string) {
+  const day = dayOf(Date.now());
+  const d = (await storage.getDocs(userId)).find((x) => x.key === STYLIST_KEY)?.value as { day: string; n: number } | undefined;
+  const used = d?.day === day ? d.n : 0;
+  return { day, used, left: Math.max(0, STYLIST_FREE_DAILY - used), limit: STYLIST_FREE_DAILY };
 }
 
 function aiError(res: Response, error: unknown) {
@@ -108,6 +125,8 @@ async function giftStatus(userId: string) {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Sessioni e rotte /api/auth/* (registrazione, accesso, uscita, eliminazione account)
   setupAuth(app);
+  // Stripe chiama il webhook senza sessione: va prima del controllo di accesso
+  registerStripeWebhook(app);
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "healthy", timestamp: new Date().toISOString(), version: "2.0.0" });
@@ -131,8 +150,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: stripeOn() });
   });
+
+  // Premium: stato, pagamento con Stripe, gestione dell'abbonamento, pannello degli incassi
+  registerBilling(app);
 
   // ------------------------------------------------------------ dati dell'app
   app.get("/api/docs", async (req, res) => {
@@ -358,8 +380,16 @@ pao: i mesi scritti sul simbolo del barattolo aperto (es. 12M = 12) solo se legg
     const parsed = stylistSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Richiesta non valida" });
     const { occ, style, season, weather, when, note, exclude } = parsed.data;
-    const { items, profile, map } = await userData(currentUserId(req));
-    const beauty = Array.from(map.entries()).filter(([k]) => k.startsWith("b_")).map(([, v]) => v as Makeup);
+    const userId = currentUserId(req);
+    const prem = (await premiumOf(userId)).premium;
+    const quota = prem ? null : await stylistQuota(userId);
+    if (quota && !quota.left) {
+      return res.status(403).json({ error: `Senza Premium lo Stylist AI crea ${quota.limit === 1 ? "un outfit" : quota.limit + " outfit"} al giorno. Domani ne hai di nuovo, oppure prova Dress me.`, premium: true, quota });
+    }
+    const { items, profile: saved, map } = await userData(userId);
+    // Armocromia e trucchi dallo Stylist sono Premium: senza, non entrano nella richiesta
+    const profile = prem ? saved : { ...saved, armo: undefined };
+    const beauty = prem ? Array.from(map.entries()).filter(([k]) => k.startsWith("b_")).map(([, v]) => v as Makeup) : [];
     const trucchi = mkOn(profile, beauty) && beauty.length ? mkInventory(beauty) : "";
     if (!items.length) return res.status(400).json({ error: "Aggiungi prima qualche capo." });
     try {
@@ -395,15 +425,23 @@ JSON: {"name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "2-3
         return true;
       }).slice(0, 7);
       if (!chosen.length) return res.status(502).json({ error: "L'AI non ha proposto un outfit valido. Riprova." });
-      res.json({ name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
+      if (quota) await storage.putDoc(userId, STYLIST_KEY, { day: quota.day, n: quota.used + 1 });
+      res.json({ ...(quota ? { left: quota.left - 1 } : {}), name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
     } catch (error) {
       aiError(res, error);
     }
   });
 
+  // Creazioni dello Stylist AI rimaste oggi (senza Premium)
+  app.get("/api/ai/stylist-quota", async (req, res) => {
+    const userId = currentUserId(req);
+    if ((await premiumOf(userId)).premium) return res.json({ unlimited: true });
+    res.json(await stylistQuota(userId));
+  });
+
   // Consulente di stile: parere su una foto della persona
   // Armocromia da selfie: la foto non viene salvata, restituiamo solo il sottogruppo
-  app.post("/api/ai/armocromia", aiLimit, async (req, res) => {
+  app.post("/api/ai/armocromia", requirePremium, aiLimit, async (req, res) => {
     const { image } = req.body ?? {};
     if (!isImageDataUrl(image)) return res.status(400).json({ error: "Immagine non valida" });
     try {
@@ -422,7 +460,7 @@ JSON: {"id": "uno dei 12", "why": "2 frasi in italiano: cosa hai notato di sotto
     }
   });
 
-  app.post("/api/ai/consult", aiLimit, async (req, res) => {
+  app.post("/api/ai/consult", requirePremium, aiLimit, async (req, res) => {
     const { image, question } = req.body ?? {};
     if (!isImageDataUrl(image)) return res.status(400).json({ error: "Immagine non valida" });
     const { items, profile, map } = await userData(currentUserId(req));
@@ -457,6 +495,7 @@ Scrivi in italiano, testo semplice senza markdown, con queste parti brevi: "Cosa
     const userId = currentUserId(req);
     if (assistBurst.hit(userId)) return res.status(429).json({ error: "Un attimo: troppe domande insieme. Riprova tra un minuto." });
     if (assistDaily.hit(userId)) return res.status(429).json({ error: `Hai raggiunto il limite di ${ASSIST_DAILY_LIMIT} domande per oggi.` });
+    countAiCall();
     const { question, history = [], view, weather, account } = parsed.data;
     const { map, items, profile } = await userData(userId);
     const count = (p: string) => Array.from(map.keys()).filter((k) => k.startsWith(p)).length;
@@ -490,7 +529,7 @@ JSON: {"text": "la risposta", "acts": ["da 0 a 2 chiavi dei pulsanti disponibili
   });
 
   // Consigli di capi da comprare, personalizzati
-  app.post("/api/ai/recs", aiLimit, async (req, res) => {
+  app.post("/api/ai/recs", requirePremium, aiLimit, async (req, res) => {
     const userId = currentUserId(req);
     const { map, items, profile } = await userData(userId);
     const entries = Array.from(map.entries());

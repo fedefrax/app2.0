@@ -246,6 +246,10 @@ export class MemStorage implements IStorage {
   }
 
   // User methods
+  async countUsers(): Promise<number> {
+    return this.users.size;
+  }
+
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }

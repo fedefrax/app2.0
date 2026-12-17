@@ -75,6 +75,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // ---------------------------------------------------------------- Users
+  async countUsers(): Promise<number> {
+    const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(users);
+    return Number(row?.n ?? 0);
+  }
+
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await this.db.select().from(users).where(eq(users.id, id));
     return user;

@@ -379,7 +379,7 @@ function render() {
 const uName = () => ((S.profile && S.profile.name) || '').trim() || ACCT.trim().split(/\s+/)[0] || '';
 const valHidden = () => !!(S.profile && S.profile.hideValue);
 /* foto profilo o avatar */
-const AVC = [['clay', '#E0703F'], ['blush', '#EBC4B8'], ['butter', '#F2D98B'], ['sage', '#A9B89A'], ['lilac', '#C9B6E4'], ['denim', '#8FB0D6'], ['ink', '#1A1714']];
+const AVC = [['clay', '#8A7262'], ['blush', '#EBC4B8'], ['butter', '#F2D98B'], ['sage', '#A9B89A'], ['lilac', '#C9B6E4'], ['denim', '#8FB0D6'], ['ink', '#1A1714']];
 const AVI = ['wear', 'heart', 'ai', 'palette', 'year', 'layers'];
 const avOf = () => (S.profile && S.profile.av) || {type: 'initial', color: 'clay'};
 function avatarHtml(size = 44) {
@@ -434,7 +434,7 @@ function vOnboard() {
   const Q = {
     ciao: () => [({f: 'Benvenuta', m: 'Benvenuto', n: 'Ti diamo il benvenuto'})[OB.form] + ' in Armadio', 'Partiamo da te.', 'Sette domande veloci sui tuoi gusti. Le useremo per proporti outfit che metteresti davvero.',
       `<label class="f"><span>Come ti chiami?</span><input type="text" id="ob-name" data-ob="name" maxlength="30" value="${esc(OB.name)}" placeholder="Il tuo nome" autocomplete="given-name"></label>
-      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}<p class="muted xs obhint"><i style="background:${OB.form === 'm' ? '#2F5D8A' : '#D9643A'}"></i>${OB.form === 'm' ? 'L’app usa toni blu ardesia, più sobri' : 'L’app usa toni caldi color argilla'}: puoi cambiarli quando vuoi in Personalizza profilo.</p></div>`],
+      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}</div>`],
     giornate: () => ['Le tue giornate', 'Per cosa ti serve più spesso un outfit?', 'Scegli tutto quello che fa parte della tua vita.', big('occ', OCC.map(o => [o[1], o[1], ({casual: 'Tutti i giorni, commissioni, amici', lavoro: 'Ufficio, riunioni, colloqui', cena: 'Ristorante, aperitivo, appuntamento', festa: 'Compleanni e serate', matrimonio: 'Invitati e cerimonie', evento: 'Quando serve essere eleganti', sport: 'Movimento, treni, weekend fuori'})[o[0]]]))],
     stile: () => ['Il tuo stile', 'In quale stile ti riconosci?', 'Scegline fino a 3, anche molto diversi tra loro.', big('styles', STYLES.map(x => [x, x, (STY[x.toLowerCase()] || {d: ''}).d]))],
     priorita: () => ['La mattina', 'Cosa conta di più quando ti vesti?', 'Scegline fino a 2.', big('aim', AIMS)],
@@ -657,7 +657,7 @@ function packList(tr) {
   return [...take('top', Math.min(n, 7)), ...take('bottom', Math.min(Math.ceil(n / 2), 4)), ...(tr.climate !== 'caldo' ? take('outer', 1) : []), ...take('shoes', n > 3 ? 2 : 1), ...take('acc', 2)];
 }
 const ESS = ['Documenti e carte', 'Caricabatterie', 'Spazzolino e dentifricio', 'Medicine', 'Biancheria', 'Pigiama', 'Occhiali o lenti'];
-const CLIM = {caldo: ['sun', '#F2A54A', 'Caldo'], mite: ['cloud', '#7FA67F', 'Mite'], freddo: ['snow', '#5B8FD0', 'Freddo']};
+const CLIM = {caldo: ['sun', '#B89470', 'Caldo'], mite: ['cloud', '#8E9A86', 'Mite'], freddo: ['snow', '#7F93A8', 'Freddo']};
 const climOf = c => CLIM[c] || CLIM.mite;
 const tripCount = t => { const bk = (t.mk || []).filter(mkById), tot = t.items.length + t.ess.length + bk.length, done = t.items.filter(i => t.packed[i]).length + t.ess.filter(e => e.done).length + bk.filter(i => t.packed['b_' + i]).length; return {tot, done}; };
 const tripWhen = t => { const td = today(); if (t.to < td) return 'Concluso'; if (t.from <= td) return 'In viaggio'; const n = Math.round((parse(t.from) - parse(td)) / 864e5); return n === 1 ? 'Si parte domani' : `Si parte tra ${n} giorni`; };
@@ -719,7 +719,7 @@ const szPct = k => { const [, , a, b] = SZR[k]; return Math.max(0, Math.min(100,
 const szRow = k => { const [l, u, a, b, st] = SZR[k];
   return `<div class="szr"><div class="row between" style="flex-wrap:nowrap"><span class="szl">${l}</span><span class="szv"><b id="szv${k}">${szN(SZ[k])}</b> ${u}</span></div>
   <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="szb" data-act="szStep" data-k="${k}" data-v="-1" aria-label="${l}: meno">${ic('minus')}</button><input type="range" min="${a}" max="${b}" step="${st}" value="${SZ[k]}" data-in="sz${k}" aria-label="${l} in ${u}" style="--p:${szPct(k)}%"><button class="szb" data-act="szStep" data-k="${k}" data-v="1" aria-label="${l}: più">${ic('plus')}</button></div></div>`; };
-const SZTAPE = `<svg class="sztape" viewBox="0 0 360 46" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="6" width="360" height="34" rx="6" fill="#F2D98B"/>${Array.from({length: 37}, (_, i) => `<path d="M${i * 10} 6v${i % 5 ? 8 : 15}" stroke="#1A1714" stroke-width="1.4" opacity=".7"/>${i % 5 || !i ? '' : `<text x="${i * 10}" y="34" font-size="9" font-family="Manrope,sans-serif" font-weight="700" text-anchor="middle" fill="#1A1714" opacity=".75">${140 + i * 2}</text>`}`).join('')}</svg>`;
+const SZTAPE = `<svg class="sztape" viewBox="0 0 360 46" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="6" width="360" height="34" rx="6" fill="#E3D8C6"/>${Array.from({length: 37}, (_, i) => `<path d="M${i * 10} 6v${i % 5 ? 8 : 15}" stroke="#1A1714" stroke-width="1.4" opacity=".7"/>${i % 5 || !i ? '' : `<text x="${i * 10}" y="34" font-size="9" font-family="Manrope,sans-serif" font-weight="700" text-anchor="middle" fill="#1A1714" opacity=".75">${140 + i * 2}</text>`}`).join('')}</svg>`;
 function vTaglie() {
   return `<div class="stack">${backBtn('oggi')}
   <div class="szhero">${SZTAPE}<p class="over">Indicativo</p><h1>La tua taglia</h1><p class="sm">Altezza, peso e piede: ti dico quale taglia cercare in Italia, in Europa e negli Stati Uniti.</p>
@@ -953,7 +953,7 @@ function goalImpact(g) {
 }
 const medalSvg = (type, tier, size = 56) => { const c = tier ? tier[2] : 'var(--line)';
   return `<span class="medal ${tier ? '' : 'off'}" style="width:${size}px;height:${size}px;--mc:${c}">${cic(GCI[type] || 'flag', Math.round(size * .5))}${tier ? `<em style="background:${tier[2]}">${tier[1][0]}</em>` : ''}</span>`; };
-const LVCOL = [['#9CCBFF', '#4F7DF0'], ['#B4EDB9', '#3FB37A'], ['#FFC37A', '#F0643A'], ['#FF9CC0', '#E2457E'], ['#D2A8FF', '#8B5CF6'], ['#FFE88A', '#E0A22A']];
+const LVCOL = [['#B9B2A8', '#7D756C'], ['#B5BAAD', '#727A68'], ['#C9B4A0', '#86705E'], ['#C4B0AA', '#80665F'], ['#B9B3BF', '#6F6779'], ['#CDBB96', '#8C7650']];
 const LVICO = ['search', 'spark', 'heartf', 'star', 'ring', 'trophy'];
 const lvGrad = n => { const c = LVCOL[Math.max(0, Math.min(5, n - 1))]; return `linear-gradient(135deg,${c[0]},${c[1]})`; };
 function rewardsCard() {
@@ -2113,7 +2113,7 @@ const botClean = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, BOTMA
 const botName = () => botClean(S.profile && S.profile.botName) || BOT;
 const askBot = () => `Chiedi ${/^[aàá]/i.test(botName()) ? 'ad' : 'a'} ${botName()}`;
 /* Filo, l'assistente: un bottone con i fori per occhi e un filo cucito per sorriso */
-const filo = (s = 28) => `<svg class="filo" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#D9643A"/><circle cx="20" cy="20" r="14" fill="#F08A5D"/><circle cx="20" cy="20" r="14" fill="none" stroke="#B94D27" stroke-width="1.2"/><g class="fe" fill="#2A1710"><circle cx="15" cy="17" r="2.7"/><circle cx="25" cy="17" r="2.7"/></g><g fill="#fff"><circle cx="15.9" cy="16.1" r=".9"/><circle cx="25.9" cy="16.1" r=".9"/></g><path d="M13.5 23.5Q20 30.5 26.5 23.5" fill="none" stroke="#FFFDFA" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.4 3"/></svg>`;
+const filo = (s = 28) => `<svg class="filo" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#7A6455"/><circle cx="20" cy="20" r="14" fill="#9C8676"/><circle cx="20" cy="20" r="14" fill="none" stroke="#5E4B3F" stroke-width="1.2"/><g class="fe" fill="#2A1710"><circle cx="15" cy="17" r="2.7"/><circle cx="25" cy="17" r="2.7"/></g><g fill="#fff"><circle cx="15.9" cy="16.1" r=".9"/><circle cx="25.9" cy="16.1" r=".9"/></g><path d="M13.5 23.5Q20 30.5 26.5 23.5" fill="none" stroke="#FFFDFA" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.4 3"/></svg>`;
 /* azioni dei pulsanti: le altre chiavi sono nomi di schermate */
 const ASGO = {nuovoCapo: () => shForm(null), creaOutfit: () => shMaker(null), dressMe: () => shSuggest({}), stylist: () => shSuggest({ai: true}), nuovoObiettivo: () => shGoal(), meteo: () => shWeather(), nuovaCategoria: () => shCat(null), gusti: () => A.tasteEdit(), nuovoTrucco: () => shMk(), piuInsieme: () => shBatch('c')};
 function asTips() {
@@ -2240,7 +2240,7 @@ const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
   scrim: (e, ev) => { if (ev.target !== e) return; if (BV && ['busy', 'list'].includes(BV.step)) return toast('Usa la X per uscire senza aggiungere'); closeSheet(); },
   obT: e => { const k = e.dataset.k, v = e.dataset.v; if (OB[k].includes(v)) OB[k] = OB[k].filter(x => x !== v); else if (OBMAX[k] && OB[k].length >= OBMAX[k]) return toast(`Al massimo ${OBMAX[k]}: prima togline uno`); else OB[k] = [...OB[k], v]; render(); },
-  obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; if (e.dataset.k === 'form') applyAccent(); render(); },
+  obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; render(); },
   obCol: e => { const c = e.dataset.v, no = l => l.filter(x => x !== c); if (OB.love.includes(c)) { OB.love = no(OB.love); OB.avoid = [...OB.avoid, c]; } else if (OB.avoid.includes(c)) OB.avoid = no(OB.avoid); else OB.love = [...OB.love, c]; render(); },
   obS: () => { OB.sample = !OB.sample; render(); },
   obNext: () => { obName(); OB.step++; render(); window.scrollTo(0, 0); },
@@ -2989,11 +2989,9 @@ function applyA11y() {
 }
 applyA11y();
 /* temi dell'app: colori d'accento e sfondi */
-const THEMES = [['argilla', 'Argilla', '#D9643A', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'],];
+const THEMES = [['argilla', 'Naturale', '#7A6455', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'],];
 const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-/* senza una scelta esplicita il tema segue il profilo: Ardesia al maschile, Argilla negli altri casi */
-const formNow = () => (S.profile ? S.profile.form : OB.form) || 'f';
-const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile ? S.profile.accent || (formNow() === 'm' ? 'ardesia' : 'argilla') : OB.step || OB.form !== 'f' ? (OB.form === 'm' ? 'ardesia' : 'argilla') : v) || 'argilla'; return v === 'armo' || THEMES.some(t => t[0] === v) ? v : 'argilla'; };
+const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || THEMES.some(t => t[0] === v) ? v : 'argilla'; };
 const satOf = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => v / 255), mx = Math.max(...c), mn = Math.min(...c), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
 function armoTint(a, acc) { const t = a.pal[Math.min(a.pal.length - 1, 1)][1]; if (satOf(t) >= .35 && lum(t) > .08) return t;
   return a.pal.map(([, h]) => h).filter(h => h !== acc && lum(h) > .08 && lum(h) < .85).sort((p, q) => satOf(q) - satOf(p))[0] || t; }
@@ -3010,8 +3008,7 @@ function armoAccent() { const a = armo(); if (!a) return null; const sob = armoI
   const tint = sob ? deep : a.pal[Math.min(a.pal.length - 1, 1)][1];
   return {acc, bg: mid ? mid[0] : '#D8C7A6', hi, tint, sob, m: sob ? [11, 20, 30, 42, 48, 42] : [12, 22, 30, 55, 55, 62], more: [['--sage', rest[1] || acc], ['--blush', rest[2] || acc], ['--lilac', rest[3] || acc]]}; }
 function applyAccent() {
-  const r = document.documentElement, v = accentNow(); if (formNow() === 'm') r.dataset.form = 'm'; else delete r.dataset.form;
-  const props = ['--ground', '--surface', '--sunken', '--line', '--clay', '--on-ink', '--on-accent', '--butter', '--sage', '--blush', '--lilac'];
+  const r = document.documentElement, v = accentNow(), props = ['--ground', '--surface', '--sunken', '--line', '--clay', '--on-ink', '--on-accent', '--butter', '--sage', '--blush', '--lilac'];
   props.forEach(k => r.style.removeProperty(k));
   if (v === 'armo') { const x = typeof armo === 'function' && S.profile ? armoAccent() : null;
     if (x) { r.dataset.accent = 'armo';

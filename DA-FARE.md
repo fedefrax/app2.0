@@ -2,6 +2,38 @@
 
 Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 
+## 0. Prima del lancio: una settimana di prova dell'app completa
+
+Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android), usarla per **7 giorni** come la userebbe un cliente, prima di pubblicarla. Meglio in 3–5 persone, con telefoni diversi (iPhone e Android, vecchi e nuovi). Ogni problema si segna con: giorno, telefono, cosa si stava facendo, cosa è successo, schermata.
+
+**Giorno 1: inizio**
+- [ ] Registrazione, accesso, uscita, password dimenticata (arriva l'email?)
+- [ ] Primi passi e primi capi: foto, rimozione dello sfondo, riconoscimento con l'IA, video con più capi
+- [ ] Le foto si vedono anche chiudendo e riaprendo l'app, e su un secondo telefono con lo stesso account
+
+**Giorni 2–3: uso di tutti i giorni**
+- [ ] Oggi: meteo della propria città, Dress me, Stylist AI (5 creazioni gratuite al mese), "Indossato"
+- [ ] Outfit, agenda, valigia, bucato, wishlist, trucchi, statistiche
+- [ ] Obiettivi, punti e livelli: i punti arrivano davvero dopo i tempi previsti
+
+**Giorni 4–5: Premium e pagamenti (in modalità di prova degli store)**
+- [ ] Acquisto mensile e annuale, prova gratuita, rinnovo, disdetta, ripristino degli acquisti
+- [ ] Le funzioni Premium si sbloccano subito e si bloccano alla scadenza (armocromia, temi, icone, consulente)
+- [ ] Il giorno di Premium del livello 4
+- [ ] Il pannello Incassi mostra abbonati, incassi e costi giusti
+
+**Giorno 6: casi difficili**
+- [ ] Senza internet o con rete lenta, in metro o in aereo
+- [ ] Armadio grande (200 capi o più): velocità di apertura e di scorrimento
+- [ ] Testo grande, modalità scura, riduci animazioni
+- [ ] Elimina account ed esporta i dati
+
+**Giorno 7: bilancio**
+- [ ] Controllare i costi reali della settimana (OpenAI, Render) contro il piano dei conti
+- [ ] Controllare gli errori nei log del server
+- [ ] Decidere cosa sistemare prima del lancio e cosa dopo; se si cambia molto, rifare la prova sui punti toccati
+
+
 ## 1. Abbonamento Premium
 
 **Stato (17 dicembre 2026):** costruito per l'app web con Stripe, da collegare con le chiavi vere.

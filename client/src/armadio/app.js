@@ -2310,7 +2310,7 @@ const A = {
   pText: async e => { S.profile.textSize = e.dataset.v; applyA11y(); render(); await saveProfile(); },
   pCalm: async () => { S.profile.calm = !S.profile.calm; applyA11y(); render(); await saveProfile(); },
   armoInt: async e => { S.profile.armoInt = e.dataset.v; applyAccent(); render(); await saveProfile(); },
-  pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v !== 'armo' && !themeOk(v)) return goPrem('I temi di colore sono nel Premium: Argilla e Ardesia restano gratis'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
+  pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v !== 'armo' && !themeOk(v)) { const n = THEME_LV[v]; return toast(`Il tema ${(THEMES.find(t => t[0] === v) || ['', v])[1]} si sblocca al livello ${n} · ${LEVELS[n - 1][1]}: completa gli obiettivi per salire`); } if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
   starterHide: async () => { S.profile.starterHide = true; await saveProfile(); render(); },
   cardSt: async e => { S.profile.cardStyle = e.dataset.v; SHARE.url = await storyCard({...SHARE.o, st: e.dataset.v}); reSheet(); await saveProfile(); },
   lvTheme: () => openSheet(() => `${shTop('Il tuo tema per sempre', 'Premio del livello 3')}<div class="gap16"><p class="muted" style="margin:0">Scegline uno: resterà tuo anche senza Premium. La scelta è definitiva.</p><div class="accents">${THEMES.filter(([k]) => k !== 'argilla' && k !== 'ardesia' && k !== 'oro').map(([k, l, a, g]) => `<button class="acc" data-act="lvThemePick" data-v="${k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>`),
@@ -2831,6 +2831,8 @@ const LVU = [
   [4, '1 giorno di Premium', 'Attivalo quando vuoi: tutte le funzioni Premium per 24 ore'],
   [5, 'Stella dorata e tema Oro', 'Una stella sulla foto profilo e un tema esclusivo']
 ];
+/* temi di colore sbloccati a ogni livello (vedi THEME_LV) */
+const LVTH = [[2, 'Temi Salvia e Cipria'], [3, 'Temi Notte e Lavanda'], [4, 'Temi Oliva e Ottanio'], [5, 'Tema Bordeaux']];
 const lvMax = () => Math.max((S.profile && S.profile.lvMax) || 1, levelInfo().n);
 const hasLv = n => lvMax() >= n;
 /* giorno di Premium: attivato e misurato dal server, che ricalcola anche il livello. Qui contiamo solo il tempo
@@ -2857,7 +2859,7 @@ function checkLevel() {
   if (!S.profile) return;
   const n = levelInfo().n, was = S.profile.lvMax || 1; if (n <= was) return;
   S.profile.lvMax = n; saveProfile();
-  const u = LVU.filter(x => x[0] > was && x[0] <= n); if (!u.length) return;
+  const u = [...LVU, ...LVTH.map(([k, t]) => [k, t, 'Nuovi colori per tutta l’app: li trovi in Personalizza profilo'])].filter(x => x[0] > was && x[0] <= n).sort((p, q) => p[0] - q[0]); if (!u.length) return;
   if (!SHEET) shLevelUp(n, u); else toast(`Livello ${n}: hai sbloccato ${u[u.length - 1][1].toLowerCase()}`);
 }
 function shLevelUp(n, u) {
@@ -2874,7 +2876,10 @@ function lvRewardsHtml() {
     if (ok && n === 4) act = giftState() === 'none' ? `<button class="btn pri" style="min-height:34px;padding:0 12px" data-act="lvPrem">Attiva</button>` : giftState() === 'active' ? `<span class="muted xs">Fino al ${esc(fmtWhen(giftEndAt()))}</span>` : '<span class="muted xs">Usato</span>';
     if (!ok) act = `<span class="muted xs" style="white-space:nowrap">Livello ${n}</span>`;
     return `<div class="li${ok ? '' : ' lk'}"><span class="lvri" style="background:${LVRC[n][1]}">${ic(LVRC[n][0])}${ok ? `<i class="ok">${ic('check')}</i>` : `<i>${ic('lock')}</i>`}</span><span class="gr"><b class="sm">${esc(t)}</b><span class="muted xs" style="display:block">${esc(d)}</span></span>${act}</div>`; };
-  return `<div class="gap8"><p class="over">Premi dei livelli</p><div class="card lvr" style="padding:4px 16px">${LVU.map(row).join('')}</div></div>`;
+  const thRow = ([n, t]) => { const ok = hasLv(n), sw = Object.keys(THEME_LV).filter(k => THEME_LV[k] === n && k !== 'oro').map(k => (THEMES.find(x => x[0] === k) || [])[2]);
+    return `<div class="li${ok ? '' : ' lk'}"><span class="lvri lvth" style="background:linear-gradient(135deg,${sw[0]},${sw[1] || sw[0]})">${ic('drop')}${ok ? `<i class="ok">${ic('check')}</i>` : `<i>${ic('lock')}</i>`}</span><span class="gr"><b class="sm">${esc(t)}</b><span class="muted xs" style="display:block">Nuovi colori per tutta l’app, in Personalizza profilo</span></span>${ok ? `<button class="btn" style="min-height:34px;padding:0 12px" data-act="go" data-to="personalizza">Usa</button>` : `<span class="muted xs" style="white-space:nowrap">Livello ${n}</span>`}</div>`; };
+  const all = [...LVU.map(x => [x[0], 0, x]), ...LVTH.map(x => [x[0], 1, x])].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return `<div class="gap8"><p class="over">Premi dei livelli</p><div class="card lvr" style="padding:4px 16px">${all.map(([, k, x]) => k ? thRow(x) : row(x)).join('')}</div></div>`;
 }
 const CARDST = {
   classico: {l: 'Classico', bg: ['#F6F2EC', '#EBC4B8', '#F2D98B'], ink: '#1A1714', sub: '#3D3731', blob: 'rgba(255,255,255,.35)'},
@@ -2888,7 +2893,7 @@ const icLocked = () => false;
 const icTag = k => k === 'soft' ? '' : '<span class="ptag">Premium</span>';
 const FRAMES = [['oro', 'Oro', '#D4A53C'], ['argilla', 'Argilla', '#D9643A'], ['cipria', 'Cipria', '#E08FA6'], ['notte', 'Notte', '#3E5FA8'], ['inchiostro', 'Inchiostro', '#1A1714']];
 const ftOk = () => !!(S.profile && S.profile.freeTheme && THEMES.some(t => t[0] === S.profile.freeTheme));
-const thTag = k => k === 'argilla' || k === 'ardesia' ? '' : k === 'oro' ? (hasLv(5) ? '<span class="ttag ok">Premio</span>' : '<span class="ttag">Livello 5</span>') : S.profile && S.profile.freeTheme === k ? '<span class="ttag ok">Tuo</span>' : '<span class="ptag">Premium</span>';
+const thTag = k => { const n = THEME_LV[k]; if (k === 'armo') return '<span class="ptag">Premium</span>'; if (!n) return ''; if (hasLv(n)) return k === 'oro' ? '<span class="ttag ok">Premio</span>' : ''; if (S.profile && S.profile.freeTheme === k) return '<span class="ttag ok">Tuo</span>'; return isPrem() && k !== 'oro' ? '<span class="ttag ok">Premium</span>' : `<span class="ttag">${ic('lock')}Livello ${n}</span>`; };
 let PREM = null;
 async function premSync() { try { PREM = await api('GET', '/api/premium'); } catch {} if (typeof applyAccent === 'function') applyAccent(); }
 /* acquisto e gestione: arriveranno con RevenueCat nell'app degli store (vedi DA-FARE) */
@@ -2990,8 +2995,10 @@ function applyA11y() {
 applyA11y();
 /* temi dell'app: colori d'accento e sfondi */
 const THEMES = [['argilla', 'Argilla', '#C8643E', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'], ['salvia', 'Salvia', '#7FA67F', '#F1F3EC'], ['cipria', 'Cipria', '#E08FA6', '#F8EFEC'], ['notte', 'Notte', '#3E5FA8', '#EEF1F6'], ['oliva', 'Oliva', '#9A9A3C', '#F2F0E6'], ['lavanda', 'Lavanda', '#9B82D6', '#F3F0F8'], ['bordeaux', 'Bordeaux', '#8E2F3C', '#F7F1EF'], ['ottanio', 'Ottanio', '#1F6F6B', '#EFF3F2']];
-/* temi senza Premium: i due di base, Oro dal livello 5 e quello scelto come premio del livello 3 */
-const themeOk = v => v === 'argilla' || v === 'ardesia' || (v === 'oro' && hasLv(5)) || !!(S.profile && S.profile.freeTheme === v) || !PREM || isPrem();
+/* temi che si sbloccano salendo di livello con gli obiettivi (Argilla e Ardesia sono per tutti).
+   Con il Premium sono tutti subito disponibili, tranne Oro che resta il premio del livello 5. */
+const THEME_LV = {salvia: 2, cipria: 2, notte: 3, lavanda: 3, oliva: 4, ottanio: 4, bordeaux: 5, oro: 5};
+const themeOk = v => !S.profile || !THEME_LV[v] || hasLv(THEME_LV[v]) || S.profile.freeTheme === v || (v !== 'oro' && isPrem());
 const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || (THEMES.some(t => t[0] === v) && themeOk(v)) ? v : 'argilla'; };
 const satOf = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => v / 255), mx = Math.max(...c), mn = Math.min(...c), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };

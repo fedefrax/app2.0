@@ -101,8 +101,9 @@ export default function PrivacyPolicyEN() {
             <strong>Resend</strong> (USA): sending password reset emails (receives your email address and name).
           </li>
           <li>
-            <strong>Open-Meteo</strong> (Switzerland): weather and city search. It receives the city you
-            search for, or approximate coordinates if you choose to use your location.
+            <strong>MET Norway</strong> (Norway, public meteorological institute): weather forecasts. It
+            receives from our server only the approximate coordinates of your city (about 1 km), never your
+            name, email or IP address. City search runs on our server, with no external service.
           </li>
           <li>
             <strong>Hosting and database:</strong> <Fill value={LEGAL.hostingProvider} label="hosting and database provider to be completed" />,

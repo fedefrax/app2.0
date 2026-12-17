@@ -55,7 +55,7 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |
 
-Il meteo usa Open-Meteo (gratuito, senza chiave).
+Il meteo usa le previsioni del MET Norway (istituto meteorologico norvegese: gratuite anche per uso commerciale, licenza CC BY 4.0, fonte citata nella scheda Meteo dell'app). La ricerca della città usa un elenco locale di circa 139.000 città con i nomi in italiano (dati GeoNames, CC BY 4.0) in `server/data/cities-it.tsv.gz`, senza servizi esterni; si rigenera con `node scripts/build-cities.mjs`. Facoltativo: `WEATHER_CONTACT` (email o sito da mettere nello User-Agent, come chiede il MET; altrimenti si usa `APP_URL`).
 
 ## Premium e pagamenti (Stripe)
 

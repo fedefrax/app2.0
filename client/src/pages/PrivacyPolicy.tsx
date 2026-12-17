@@ -104,8 +104,10 @@ export default function PrivacyPolicy() {
             indirizzo email e il tuo nome).
           </li>
           <li>
-            <strong>Open-Meteo</strong> (Svizzera): meteo e ricerca della città. Riceve il nome della
-            città che cerchi o le coordinate approssimative, se scegli di usare la tua posizione.
+            <strong>MET Norway</strong> (Norvegia, istituto meteorologico pubblico): previsioni del meteo.
+            Riceve dal nostro server solo le coordinate approssimative della città (circa 1 km), mai il tuo
+            nome, la tua email o il tuo indirizzo IP. La ricerca della città avviene sul nostro server,
+            senza servizi esterni.
           </li>
           <li>
             <strong>Hosting e database:</strong> <Fill value={LEGAL.hostingProvider} label="fornitore di hosting e database da completare" />,

@@ -23,7 +23,8 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 **Foto fuori dai documenti (fatto il 17 dicembre 2026):** prima ogni apertura dell'app riscaricava tutto l'armadio con le foto (circa 6 MB per utente: con 10.000 utenti al giorno circa 1.800 GB al mese di traffico, circa 270 $ al mese su Render). Ora le foto stanno nella tabella `user_blobs` e si scaricano una volta sola. Il pannello Incassi mostra lo spazio usato dalle foto.
 - [ ] Dopo l'aggiornamento sul server: `npm run db:push` (nuova tabella `user_blobs`)
 - [ ] Con l'app impacchettata (Capacitor) l'app e il server avranno indirizzi diversi: controllare cookie e accesso alle foto (CORS)
-- [ ] Meteo: per un'app con abbonamenti serve il piano commerciale di Open-Meteo (Standard, 29 $ al mese per 1 milione di chiamate secondo l'annuncio: prezzo da confermare). Già nel piano dei conti
+- [x] Meteo gratuito (17 dicembre 2026): previsioni dal MET Norway (gratis anche per uso commerciale, CC BY 4.0, fonte citata nella scheda Meteo) e ricerca città su un elenco locale GeoNames con i nomi in italiano. Open-Meteo non si usa più (il suo piano gratuito non vale per app con abbonamenti). Dati meteo tenuti in memoria almeno 3 ore, come chiede il MET.
+- [ ] Provare il meteo sul server vero (da qui il MET non era raggiungibile: provato con dati di esempio nel formato ufficiale) e mettere `WEATHER_CONTACT` nel `.env`
 
 **Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
 

@@ -73,7 +73,7 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 
 **Da fare (resta valido):**
 - [ ] Con un consulente: diritto di recesso di 14 giorni per i contenuti digitali (consenso all'inizio immediato nel checkout), termini d'uso e privacy aggiornati, fatture/corrispettivi e regime IVA (OSS per i clienti UE)
-- [ ] Pubblicità e video premio per lo Stylist gratuito (oggi 5 creazioni al mese)
+- [ ] Pubblicità e video premio per lo Stylist gratuito (oggi 5 creazioni al mese): vedi il piano al punto 10
 - [ ] Beauty automatico in valigia: ancora senza lucchetto
 - [ ] Limite di capi (es. 100) e statistiche avanzate nel Premium: da decidere
 
@@ -258,6 +258,17 @@ Limite che resta: il server non può sapere se una persona ha davvero indossato 
 Deciso il 16 dicembre 2026, da costruire insieme ai pagamenti:
 - poca pubblicità: niente nei primi 3 giorni, un solo banner per schermata e mai in Oggi, mai mentre si carica un capo, si crea un outfit o ci si prepara; nessuna con il Premium
 - meglio i video scelti dall'utente (per lo Stylist AI vedi il punto 1)
+
+**Piano della pubblicità con ricompensa (17 dicembre 2026), da fare con l'app negli store:**
+- Solo **video con ricompensa** (rewarded) di Google AdMob, scelti dall'utente; niente banner né annunci a schermo intero all'inizio
+- Ricompense (da confermare): 1 video = +1 creazione dello Stylist, oppure +10 domande a Filo, oppure +1 video con più capi. Al massimo 2–3 video al giorno per persona
+- Le ricompense restano più piccole del Premium: un video non sblocca mai armocromia, consulente, temi o icone
+- Restano valide le regole sopra: niente nei primi 3 giorni, mai mentre si carica un capo o si crea un outfit, nessuna pubblicità con il Premium; se il video non c'è o viene interrotto, niente ricompensa
+- Stima: video con ricompensa in Italia circa 8–15 $ ogni 1.000 visualizzazioni (stima di settore), cioè circa 1 centesimo a video; una creazione dello Stylist costa circa 0,001 €. Nel piano dei conti (foglio Ipotesi, righe "Pubblicità con ricompensa"): con 1 utente gratuito su 4 che guarda 10 video al mese, la pubblicità copre il costo dell'IA dei gratuiti e porta il pareggio da circa 579 a circa 475 utenti
+- [ ] Consenso: modulo di Google (UMP, certificato e collegato al TCF) al primo avvio per Europa, Regno Unito e Svizzera; su iPhone anche la richiesta di tracciamento di Apple (senza consenso gli annunci girano ma rendono meno)
+- [ ] Riscrivere la pagina Privacy (oggi dice che i dati non si usano per pubblicità) prima di attivare gli annunci
+- [ ] Tecnica: plugin AdMob per Capacitor (es. @capacitor-community/admob, con video con ricompensa e consenso UMP); ricompense date dal server solo dopo la **verifica lato server** di AdMob (callback firmato), con contatori nei documenti protetti sys_… come per lo Stylist
+- [ ] Dopo un mese: guardare guadagno per video, quante persone li guardano e se gli abbonamenti calano; se calano, ridurre le ricompense
 - [ ] La pagina Privacy oggi dice che i dati non si usano per pubblicità: cambiare il testo e chiedere il consenso prima di attivarla
 - [ ] Controllo legale di termini, privacy e uso del nome eBay
 - [ ] Con almeno 10.000 utenti attivi servono circa 2 abbonati ogni 100 per andare in pari (stime, imposte e INPS esclusi)

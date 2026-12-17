@@ -537,16 +537,30 @@ function vOutfit() {
     return `<button class="tile otile" style="--g1:${cs[0] || 'transparent'};--g2:${cs[1] || cs[0] || 'transparent'}" data-act="outfit" data-id="${o.id}"><div class="ocw">${collage(o.items)}</div><div class="nm">${esc(o.name)}</div>${tags.length || o.lookbook ? `<div class="otags">${o.lookbook ? `<span class="lb">${esc(o.lookbook)}</span>` : ''}${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<div class="odots">${cs.slice(0, 6).map(c => `<i style="background:${c}"></i>`).join('')}<span>${n} ${n === 1 ? 'capo' : 'capi'}</span></div></button>`; }).join('')}</div>` : `${oq ? `<div class="empty"><h3>Nessun outfit trovato</h3><p>Prova con un'altra parola: cerco nel nome, nel lookbook, nello stile e nei capi.</p><button class="btn" data-act="oqClear">Mostra tutti</button></div>` : ''}${oq ? '' : `<div class="empty"><h3>Nessun outfit ancora</h3><p>Componine uno a mano, chiedi allo stylist o lascia fare a Dress me.</p></div>`}`}</div>`;
 }
 
+const relDay = d => { const n = Math.round((parse(d) - parse(today())) / 864e5); return n === 0 ? 'Oggi' : n === 1 ? 'Domani' : n === -1 ? 'Ieri' : n > 1 ? `Tra ${n} giorni` : `${-n} giorni fa`; };
 function vAgenda() {
   const [y, m] = UI.month.split('-').map(Number), first = new Date(y, m - 1, 1), k = (first.getDay() - WK0() + 7) % 7, t = today();
   const days = [...Array(42)].map((_, i) => ymd(new Date(y, m - 1, 1 - k + i)));
-  const title = first.toLocaleDateString('it-IT', {month: 'long', year: 'numeric'});
-  const up = Object.keys(S.plans).filter(d => d >= t).sort().slice(0, 6);
-  return `<div class="stack">${backBtn('oggi')}<div class="top" style="padding-top:0"><div><p class="over">Pianifica i tuoi look</p><h1 style="text-transform:capitalize">${title}</h1></div><div class="row"><button class="btn ib" data-act="mon" data-v="-1" aria-label="Mese precedente">${ic('left')}</button><button class="btn ib" data-act="mon" data-v="1" aria-label="Mese successivo">${ic('right')}</button></div></div>
-  <div class="month">${(WK0() === 0 ? ['D', 'L', 'M', 'M', 'G', 'V', 'S'] : ['L', 'M', 'M', 'G', 'V', 'S', 'D']).map(d => `<div class="h">${d}</div>`).join('')}${days.map(d => { const p = S.plans[d], its = planIds(p).map(itemById).filter(Boolean).slice(0, 3);
-    return `<button class="md ${d.slice(0, 7) !== UI.month ? 'out' : ''} ${d === t ? 'today' : ''} ${p ? 'planned' : ''}" data-act="day" data-d="${d}" aria-label="${fmtDay(d)}">${parse(d).getDate()}${its.length ? `<span class="cs">${its.map(i => `<i style="background:${HEX[i.color] || '#999'}"></i>`).join('')}</span>` : ''}</button>`; }).join('')}</div>
-  <div class="gap8"><p class="over">In arrivo</p>${up.length ? `<div class="card" style="padding:4px 16px">${up.map(d => { const p = S.plans[d], o = S.outfits.find(x => x.id === p.outfit), f = planIds(p).map(itemById).filter(Boolean)[0];
-    return `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left" data-act="day" data-d="${d}"><div class="mini">${f ? pic(f) : ''}</div><div class="gr"><b style="text-transform:capitalize">${esc(fmtDay(d))}</b><div class="muted sm">${esc(o ? o.name : 'Outfit libero')}${looksOf(d).length > 1 ? ' + altri ' + (looksOf(d).length - 1) : ''}${p.note ? ' · ' + esc(p.note) : ''}</div>${looksOf(d).length && !ready(d).ok ? `<div class="xs rdw">${ready(d).todo.length === 1 ? '1 cosa da sistemare' : ready(d).todo.length + ' cose da sistemare'}</div>` : ''}</div>${ic('right')}</button>`; }).join('')}</div>` : `<p class="muted">Niente in programma. Tocca un giorno per assegnare un outfit o un evento.</p>`}</div></div>`;
+  const weeks = days.slice(35).every(d => d.slice(0, 7) !== UI.month) ? days.slice(0, 35) : days;
+  const title = first.toLocaleDateString('it-IT', {month: 'long'}), year = first.getFullYear();
+  const up = Object.keys(S.plans).filter(d => d >= t && looksOf(d).length).sort().slice(0, 6);
+  const nMonth = Object.keys(S.plans).filter(d => d.slice(0, 7) === UI.month && looksOf(d).length).length;
+  const isNow = UI.month === t.slice(0, 7);
+  return `<div class="stack">${backBtn('oggi')}
+  <div class="aghead"><div><p class="over">Pianifica i tuoi look</p><h1><span class="agm">${esc(title)}</span> <span class="agy">${year}</span></h1></div>
+    <div class="row agnav">${isNow ? '' : `<button class="chip" data-act="monNow">Oggi</button>`}<button class="btn ib" data-act="mon" data-v="-1" aria-label="Mese precedente">${ic('left')}</button><button class="btn ib" data-act="mon" data-v="1" aria-label="Mese successivo">${ic('right')}</button></div></div>
+  <div class="agsum"><span>${ic('calcheck')}<b>${nMonth}</b> ${nMonth === 1 ? 'giorno pianificato' : 'giorni pianificati'} a ${esc(title)}</span>${up.length ? `<span>${ic('spark')}Prossimo look: <b>${esc(relDay(up[0]).toLowerCase())}</b></span>` : ''}</div>
+  <div class="agcal"><div class="month">${(WK0() === 0 ? ['D', 'L', 'M', 'M', 'G', 'V', 'S'] : ['L', 'M', 'M', 'G', 'V', 'S', 'D']).map(d => `<div class="h">${d}</div>`).join('')}${weeks.map(d => { const p = S.plans[d], its = planIds(p).map(itemById).filter(Boolean).slice(0, 3), on = p && looksOf(d).length;
+    return `<button class="md ${d.slice(0, 7) !== UI.month ? 'out' : ''} ${d === t ? 'today' : ''} ${on ? 'planned' : ''} ${d < t ? 'past' : ''}" data-act="day" data-d="${d}" aria-label="${esc(fmtDay(d))}${on ? ', look in programma' : ''}"><span class="mdn">${parse(d).getDate()}</span>${its.length ? `<span class="cs">${its.map(i => `<i style="background:${HEX[i.color] || '#999'}"></i>`).join('')}</span>` : ''}</button>`; }).join('')}</div>
+    <p class="aghint xs muted">${ic('plus')}Tocca un giorno per scegliere l’outfit o segnare un evento</p></div>
+  <div class="gap8"><p class="over">In arrivo</p>${up.length ? `<div class="agtl">${up.map(d => { const p = S.plans[d], L = looksOf(d), o = S.outfits.find(x => x.id === p.outfit), its = planIds(p).map(itemById).filter(Boolean), r = ready(d), dt = parse(d);
+    return `<button class="agi ${d === t ? 'now' : ''}" data-act="day" data-d="${d}"><span class="agd"><b>${dt.getDate()}</b><span>${esc(dt.toLocaleDateString('it-IT', {month: 'short'}).replace('.', ''))}</span></span>
+      <span class="agc"><span class="row between" style="flex-wrap:nowrap;gap:8px"><span class="agrel">${esc(relDay(d))} · ${esc(dt.toLocaleDateString('it-IT', {weekday: 'long'}))}</span>${ic('right')}</span>
+        <b class="agn">${esc(o ? o.name : 'Outfit libero')}${L.length > 1 ? ` <span class="muted sm">+ altri ${L.length - 1}</span>` : ''}</b>
+        ${p.note ? `<span class="agnote sm">${ic('note')}${esc(p.note)}</span>` : ''}
+        ${its.length ? `<span class="agpics">${its.slice(0, 5).map(i => `<span>${pic(i)}</span>`).join('')}${its.length > 5 ? `<span class="more">+${its.length - 5}</span>` : ''}</span>` : ''}
+        ${L.length && !r.ok ? `<span class="xs rdw">${r.todo.length === 1 ? '1 cosa da sistemare' : r.todo.length + ' cose da sistemare'}</span>` : ''}</span></button>`; }).join('')}</div>`
+    : `<div class="agempty">${cic('plan', 40)}<div><b>Niente in programma</b><p class="muted sm" style="margin:4px 0 0">Tocca un giorno del calendario per assegnare un outfit o un evento: la mattina lo trovi già pronto in Oggi.</p></div></div>`}</div></div>`;
 }
 
 function vPersonalizza() {
@@ -643,20 +657,39 @@ function packList(tr) {
   return [...take('top', Math.min(n, 7)), ...take('bottom', Math.min(Math.ceil(n / 2), 4)), ...(tr.climate !== 'caldo' ? take('outer', 1) : []), ...take('shoes', n > 3 ? 2 : 1), ...take('acc', 2)];
 }
 const ESS = ['Documenti e carte', 'Caricabatterie', 'Spazzolino e dentifricio', 'Medicine', 'Biancheria', 'Pigiama', 'Occhiali o lenti'];
+const CLIM = {caldo: ['sun', '#F2A54A', 'Caldo'], mite: ['cloud', '#7FA67F', 'Mite'], freddo: ['snow', '#5B8FD0', 'Freddo']};
+const climOf = c => CLIM[c] || CLIM.mite;
+const tripCount = t => { const bk = (t.mk || []).filter(mkById), tot = t.items.length + t.ess.length + bk.length, done = t.items.filter(i => t.packed[i]).length + t.ess.filter(e => e.done).length + bk.filter(i => t.packed['b_' + i]).length; return {tot, done}; };
+const tripWhen = t => { const td = today(); if (t.to < td) return 'Concluso'; if (t.from <= td) return 'In viaggio'; const n = Math.round((parse(t.from) - parse(td)) / 864e5); return n === 1 ? 'Si parte domani' : `Si parte tra ${n} giorni`; };
+const tripDays = t => Math.round((parse(t.to) - parse(t.from)) / 864e5) + 1;
+const ring = (done, tot, size = 56) => { const r = size / 2 - 5, c = 2 * Math.PI * r, f = tot ? done / tot : 0;
+  return `<span class="vring" style="width:${size}px;height:${size}px" role="img" aria-label="${done} su ${tot} in valigia"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--sunken)" stroke-width="5"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--tc,var(--clay))" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg><b>${tot && done === tot ? ic('check') : Math.round(f * 100) + '%'}</b></span>`; };
+const SUITCASE = `<svg viewBox="0 0 120 110" width="120" height="110" aria-hidden="true"><rect x="44" y="8" width="32" height="18" rx="8" fill="none" stroke="var(--ink)" stroke-width="4"/><rect x="14" y="24" width="92" height="70" rx="16" fill="var(--butter)" stroke="var(--ink)" stroke-width="3"/><path d="M14 46h92" stroke="var(--ink)" stroke-width="3" opacity=".25"/><rect x="34" y="24" width="10" height="70" fill="var(--clay)" opacity=".85"/><rect x="76" y="24" width="10" height="70" fill="var(--clay)" opacity=".85"/><circle cx="30" cy="100" r="5" fill="var(--ink)"/><circle cx="90" cy="100" r="5" fill="var(--ink)"/><path d="M92 36l4-9 4 9-9-4 9-1z" fill="#fff" opacity=".9"/></svg>`;
 function vValigia() {
   if (UI.trip) { const tr = S.trips.find(x => x.id === UI.trip); if (tr) return vTrip(tr); }
-  return `<div class="stack">${backBtn('oggi')}<div class="top" style="padding-top:0"><div><p class="over">Viaggia leggero</p><h1>Valigia</h1></div><button class="btn pri" data-act="tripForm">${ic('plus')}Nuovo viaggio</button></div>
-  ${S.trips.length ? S.trips.map(t => { const bk = (t.mk || []).filter(mkById), tot = t.items.length + t.ess.length + bk.length, done = t.items.filter(i => t.packed[i]).length + t.ess.filter(e => e.done).length + bk.filter(i => t.packed['b_' + i]).length;
-    return `<button class="card" style="width:100%;text-align:left;cursor:pointer;display:block" data-act="trip" data-id="${t.id}"><div class="row between"><div><h3>${esc(t.dest)}</h3><p class="muted sm">${esc(fmtDay(t.from, {day: 'numeric', month: 'short'}))} – ${esc(fmtDay(t.to, {day: 'numeric', month: 'short'}))} · ${esc(t.climate)}</p></div><span class="num"><b>${done}/${tot}</b></span></div><div class="bar" style="grid-template-columns:1fr;margin-top:10px"><span class="tr"><i style="width:${tot ? done / tot * 100 : 0}%;background:var(--butter)"></i></span></div></button>`; }).join('') : `<div class="empty"><h3>Nessun viaggio</h3><p>Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare.</p></div>`}</div>`;
+  const td = today(), list = [...S.trips].sort((a, b) => (a.to < td) - (b.to < td) || (a.to < td ? b.from.localeCompare(a.from) : a.from.localeCompare(b.from)));
+  return `<div class="stack">${backBtn('oggi')}<div class="top" style="padding-top:0"><div><p class="over">Viaggia leggero</p><h1>Valigia</h1></div>${S.trips.length ? `<button class="btn pri" data-act="tripForm">${ic('plus')}Nuovo viaggio</button>` : ''}</div>
+  ${list.length ? `<div class="vlist">${list.map(t => { const {tot, done} = tripCount(t), [ci, cc, cl] = climOf(t.climate), past = t.to < td;
+    return `<button class="vtk ${past ? 'past' : ''}" style="--tc:${cc}" data-act="trip" data-id="${t.id}"><span class="vtop"><span class="vwhen">${esc(tripWhen(t))}</span><span class="vdest">${esc(t.dest)}</span><span class="vmeta">${esc(fmtDay(t.from, {day: 'numeric', month: 'short'}))} → ${esc(fmtDay(t.to, {day: 'numeric', month: 'short'}))} · ${tripDays(t)} ${tripDays(t) === 1 ? 'giorno' : 'giorni'}</span><span class="vclim">${ic(ci)}${cl}</span></span>
+      <span class="vcut" aria-hidden="true"></span>
+      <span class="vbot">${ring(done, tot, 52)}<span class="gr"><b class="sm">${tot && done === tot ? 'Valigia pronta' : `${done} di ${tot} in valigia`}</b><span class="muted xs" style="display:block">${t.items.length} capi${(t.mk || []).filter(mkById).length ? ` · ${(t.mk || []).filter(mkById).length} trucchi` : ''} · ${t.ess.length} essenziali</span></span>${ic('right')}</span></button>`; }).join('')}</div>`
+  : `<div class="vempty">${SUITCASE}<h2>Dove si va?</h2><p class="muted">Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare, più gli essenziali da non dimenticare.</p><button class="btn pri" data-act="tripForm">${ic('plus')}Prepara il primo viaggio</button></div>`}</div>`;
 }
 function vTrip(t) {
-  const row = (on, label, act, k, extra = '') => `<button class="ck ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}"><span class="bx">${on ? ic('check') : ''}</span>${extra}<span class="tx">${esc(label)}</span></button>`;
-  return `<div class="stack"><button class="back" data-act="tripBack">${ic('left')}Viaggi</button><div><p class="over">${esc(fmtDay(t.from, {day: 'numeric', month: 'long'}))} – ${esc(fmtDay(t.to, {day: 'numeric', month: 'long'}))}</p><h1>${esc(t.dest)}</h1>${t.wx ? `<p class="muted sm" style="margin-top:8px">${esc(t.wx)}</p>` : ''}</div>
-  <div class="card"><p class="over">Capi (${t.items.length})</p>${t.items.map(id => { const i = itemById(id); return i ? row(t.packed[id], i.name, 'pack', id, `<span class="mini" style="width:36px;height:42px;border-radius:8px;background:var(--paper);display:grid;place-items:center;overflow:hidden">${pic(i)}</span>`) : ''; }).join('')}</div>
-  ${beautyOn() && S.makeup.length ? (() => { const ids = (t.mk || []).filter(mkById), op = MKO === 'trip'; return `<div class="card"><div class="row between" style="flex-wrap:nowrap"><p class="over" style="margin:0">Trucchi (${ids.length}) ${PTAG}</p><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm2" data-act="tripMk">${ic('shuffle')}${ids.length ? 'Riproponi' : 'Suggeriscimi'}</button><button class="btn sm2" data-act="mkChoose" data-src="trip" aria-expanded="${op}">${op ? 'Fatto' : ic('plus') + 'Scegli'}</button></div></div>
+  const row = (on, label, act, k, extra = '') => `<button class="ck ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${!!on}"><span class="bx">${on ? ic('check') : ''}</span>${extra}<span class="tx">${esc(label)}</span></button>`;
+  const {tot, done} = tripCount(t), [ci, cc, cl] = climOf(t.climate), bk = (t.mk || []).filter(mkById);
+  const sec = (title, d, n, extra = '') => `<div class="row between vsech" style="flex-wrap:nowrap"><p class="over" style="margin:0">${title}</p><span class="row" style="gap:8px;flex-wrap:nowrap">${extra}<span class="vcnt ${n && d === n ? 'ok' : ''}">${d}/${n}</span></span></div>`;
+  const itDone = t.items.filter(i => t.packed[i]).length;
+  return `<div class="stack"><button class="back" data-act="tripBack">${ic('left')}Viaggi</button>
+  <div class="vtk vhero" style="--tc:${cc}"><span class="vtop"><span class="vwhen">${esc(tripWhen(t))}</span><span class="vdest">${esc(t.dest)}</span><span class="vmeta">${esc(fmtDay(t.from, {weekday: 'short', day: 'numeric', month: 'long'}))} → ${esc(fmtDay(t.to, {weekday: 'short', day: 'numeric', month: 'long'}))}</span><span class="row" style="gap:6px"><span class="vclim">${ic(ci)}${cl}</span><span class="vclim">${ic('cal')}${tripDays(t)} ${tripDays(t) === 1 ? 'giorno' : 'giorni'}</span></span>${t.wx ? `<span class="vwx xs">${ic('temp')}${esc(t.wx)}</span>` : ''}</span>
+    <span class="vcut" aria-hidden="true"></span>
+    <span class="vbot">${ring(done, tot, 64)}<span class="gr"><b>${tot && done === tot ? 'Valigia pronta: buon viaggio!' : `${done} di ${tot} cose in valigia`}</b><span class="vbar"><i style="width:${tot ? done / tot * 100 : 0}%"></i></span></span></span></div>
+  <div class="card">${sec(`Capi (${t.items.length})`, itDone, t.items.length)}<p class="muted xs" style="margin:2px 0 10px">Tocca un capo quando è in valigia.</p>
+    <div class="vgrid">${t.items.map(id => { const i = itemById(id), on = !!t.packed[id]; return i ? `<button class="vit ${on ? 'on' : ''}" data-act="pack" data-k="${esc(id)}" aria-pressed="${on}"><span class="vph">${pic(i)}<span class="vok">${ic('check')}</span></span><span class="xs vnm">${esc(i.name)}</span></button>` : ''; }).join('')}</div></div>
+  ${beautyOn() && S.makeup.length ? (() => { const ids = bk, op = MKO === 'trip'; return `<div class="card">${sec(`Trucchi (${ids.length}) ${PTAG}`, ids.filter(i => t.packed['b_' + i]).length, ids.length)}<div class="row" style="gap:6px;margin:8px 0 4px"><button class="btn sm2" data-act="tripMk">${ic('shuffle')}${ids.length ? 'Riproponi' : 'Suggeriscimi'}</button><button class="btn sm2" data-act="mkChoose" data-src="trip" aria-expanded="${op}">${op ? 'Fatto' : ic('plus') + 'Scegli'}</button></div>
     ${op ? mkGrid(ids, 'data-act="tripMkTog"') : ids.length ? ids.map(id => row(t.packed['b_' + id], mkName(mkById(id)), 'pack', 'b_' + id, `<span class="mini mkph" style="width:42px;height:42px;border-radius:8px">${mkPic(mkById(id))}</span>`)).join('') : '<p class="muted sm" style="margin:8px 0 0">Ti preparo un beauty essenziale: un trucco per il giorno e uno per la sera.</p>'}</div>`; })() : ''}
-  <div class="card"><p class="over">Essenziali</p>${t.ess.map((e, k) => row(e.done, e.t, 'ess', k)).join('')}
-  <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="essIn" placeholder="Aggiungi un essenziale"><button class="btn" data-act="essAdd">${ic('plus')}</button></div></div>
+  <div class="card">${sec('Essenziali', t.ess.filter(e => e.done).length, t.ess.length)}${t.ess.map((e, k) => row(e.done, e.t, 'ess', k)).join('')}
+  <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="essIn" placeholder="Aggiungi un essenziale"><button class="btn ib" data-act="essAdd" aria-label="Aggiungi">${ic('plus')}</button></div></div>
   <div class="row"><button class="btn" data-act="tripRegen">${ic('shuffle')}Rigenera lista capi</button><button class="btn danger" data-act="tripDel">${ic('trash')}Elimina viaggio</button></div></div>`;
 }
 
@@ -670,23 +703,43 @@ function vConsulente() {
 }
 
 let SZ = {g: 'donna', h: 168, w: 60, f: 24.5};
+const SZL = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 function sizes() {
   const bmi = SZ.w / (SZ.h / 100) ** 2, idx = bmi < 18.5 ? 0 : bmi < 21 ? 1 : bmi < 24 ? 2 : bmi < 27 ? 3 : bmi < 30 ? 4 : 5;
-  const L = ['XS', 'S', 'M', 'L', 'XL', 'XXL'][idx], d = SZ.g === 'donna';
-  const eu = (d ? [36, 38, 42, 44, 46, 48] : [44, 46, 50, 52, 54, 56])[idx], us = (d ? ['2', '4–6', '8–10', '12', '14', '16'] : ['XS', 'S', 'M', 'L', 'XL', 'XXL'])[idx];
+  const d = SZ.g === 'donna';
+  const it = (d ? ['38', '40', '42–44', '46', '48', '50'] : ['44', '46', '48–50', '52', '54', '56'])[idx];
+  const eu = (d ? ['34', '36', '38–40', '42', '44', '46'] : ['44', '46', '48–50', '52', '54', '56'])[idx];
+  const us = (d ? ['0–2', '4', '6–8', '10–12', '14', '16'] : ['34', '36', '38–40', '42', '44', '46'])[idx];
   const se = Math.round(1.5 * (Number(SZ.f) + 1.5) * 2) / 2;
-  return {L, eu, us, se, sus: Math.round((se - (d ? 31 : 33)) * 2) / 2};
+  return {idx, d, L: SZL[idx], it, eu, us, se, sus: Math.round((se - (d ? 31 : 33)) * 2) / 2};
 }
+const SZR = {h: ['Altezza', 'cm', 140, 210, 1], w: ['Peso', 'kg', 38, 150, 1], f: ['Lunghezza del piede', 'cm', 20, 32, 0.5]};
+const szN = v => Number(v).toLocaleString('it-IT', {maximumFractionDigits: 1});
+const szPct = k => { const [, , a, b] = SZR[k]; return Math.max(0, Math.min(100, (SZ[k] - a) / (b - a) * 100)); };
+const szRow = k => { const [l, u, a, b, st] = SZR[k];
+  return `<div class="szr"><div class="row between" style="flex-wrap:nowrap"><span class="szl">${l}</span><span class="szv"><b id="szv${k}">${szN(SZ[k])}</b> ${u}</span></div>
+  <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="szb" data-act="szStep" data-k="${k}" data-v="-1" aria-label="${l}: meno">${ic('minus')}</button><input type="range" min="${a}" max="${b}" step="${st}" value="${SZ[k]}" data-in="sz${k}" aria-label="${l} in ${u}" style="--p:${szPct(k)}%"><button class="szb" data-act="szStep" data-k="${k}" data-v="1" aria-label="${l}: più">${ic('plus')}</button></div></div>`; };
+const SZTAPE = `<svg class="sztape" viewBox="0 0 360 46" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="6" width="360" height="34" rx="6" fill="#F2D98B"/>${Array.from({length: 37}, (_, i) => `<path d="M${i * 10} 6v${i % 5 ? 8 : 15}" stroke="#1A1714" stroke-width="1.4" opacity=".7"/>${i % 5 || !i ? '' : `<text x="${i * 10}" y="34" font-size="9" font-family="Manrope,sans-serif" font-weight="700" text-anchor="middle" fill="#1A1714" opacity=".75">${140 + i * 2}</text>`}`).join('')}</svg>`;
 function vTaglie() {
-  const s = sizes();
-  return `<div class="stack">${backBtn('oggi')}<div><p class="over">Indicativo</p><h1>Calcola la tua taglia</h1></div>
-  <div class="chips">${chipsHtml([['donna', 'Taglie donna'], ['uomo', 'Taglie uomo']], SZ.g, 'szG')}</div>
-  <div class="two"><label class="f"><span>Altezza (cm)</span><input type="number" inputmode="numeric" data-in="szh" value="${SZ.h}"></label><label class="f"><span>Peso (kg)</span><input type="number" inputmode="numeric" data-in="szw" value="${SZ.w}"></label></div>
-  <label class="f"><span>Lunghezza del piede (cm)</span><input type="number" step="0.5" inputmode="decimal" data-in="szf" value="${SZ.f}"></label>
-  <div class="kpis" id="szOut">${szOut(s)}</div>
+  return `<div class="stack">${backBtn('oggi')}
+  <div class="szhero">${SZTAPE}<p class="over">Indicativo</p><h1>La tua taglia</h1><p class="sm">Altezza, peso e piede: ti dico quale taglia cercare in Italia, in Europa e negli Stati Uniti.</p>
+    <div class="szseg" role="group" aria-label="Tipo di taglie">${[['donna', 'Donna'], ['uomo', 'Uomo']].map(([k, l]) => `<button class="${SZ.g === k ? 'on' : ''}" data-act="szG" data-v="${k}" aria-pressed="${SZ.g === k}">${l}</button>`).join('')}</div></div>
+  <div class="card szin">${szRow('h')}${szRow('w')}${szRow('f')}</div>
+  <div id="szOut">${szOut(sizes())}</div>
+  <details class="card szhow"><summary><span class="row" style="gap:10px;flex-wrap:nowrap">${cic('tape', 30)}<b>Come misurare il piede</b></span>${ic('right')}</summary>
+    <ol><li>Appoggia un foglio a terra contro il muro e mettici sopra il piede, con il tallone contro il muro.</li><li>Segna con una matita il punto dell’alluce più lungo.</li><li>Misura dal muro al segno, in centimetri. Fallo la sera, quando il piede è un po’ più gonfio, e tieni la misura del piede più lungo.</li></ol></details>
   <p class="note">Una stima basata su altezza e peso: le taglie cambiano molto da marca a marca. Controlla sempre la tabella del negozio.</p></div>`;
 }
-const szOut = s => `<div class="kpi" style="background:var(--butter);color:#1A1714;border-color:var(--butter)"><span class="over" style="color:inherit">Taglia</span><b>${s.L}</b></div><div class="kpi"><span class="over">EU / IT</span><b>${s.eu}</b></div><div class="kpi"><span class="over">US</span><b>${s.us}</b></div><div class="kpi"><span class="over">Scarpe EU · US</span><b>${s.se} · ${s.sus}</b></div>`;
+/* aggiorna taglia e cursore senza ridisegnare la pagina (il cursore resta fermo sotto il dito) */
+function szSet(k, v, moveRange) {
+  SZ[k] = v; const r = $(`[data-in=sz${k}]`), lab = $('#szv' + k);
+  if (r) { if (moveRange) r.value = v; r.style.setProperty('--p', szPct(k) + '%'); }
+  if (lab) lab.textContent = szN(v);
+  const o = $('#szOut'); if (o) o.innerHTML = szOut(sizes());
+}
+const szOut = s => `<div class="szres"><div class="szbig"><span class="over">La tua taglia</span><b>${s.L}</b><span class="sm">Taglie ${s.d ? 'donna' : 'uomo'}</span></div>
+  <div class="szscale" role="img" aria-label="Scala delle taglie: la tua è ${s.L}">${SZL.map((x, i) => `<span class="${i === s.idx ? 'on' : ''}">${x}</span>`).join('')}</div>
+  <div class="szgrid">${(s.d ? [['Italia', s.it], ['Europa', s.eu], ['USA', s.us]] : [['Italia ed Europa', s.it], ['USA (giacca)', s.us]]).map(([l, v]) => `<div><span class="over">${l}</span><b>${v}</b></div>`).join('')}<div class="szshoe"><span class="over">Scarpe</span><b>${szN(s.se)}</b><span class="xs">EU · USA ${szN(s.sus)}</span></div></div></div>`;
 
 /* ---------- obiettivi ---------- */
 const between = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
@@ -2192,6 +2245,7 @@ const A = {
   },
   cat: e => { UI.cat = e.dataset.v; UI.sub = ''; render(); }, sub: e => { UI.sub = e.dataset.v; render(); },
   lb: e => { UI.lb = e.dataset.v; render(); },
+  monNow: () => { UI.month = today().slice(0, 7); render(); },
   mon: e => { const [y, m] = UI.month.split('-').map(Number); UI.month = ymd(new Date(y, m - 1 + Number(e.dataset.v), 1)).slice(0, 7); render(); },
   zoom: e => openZoom(e.dataset.id),
   armoAI: async () => {
@@ -2490,6 +2544,7 @@ const A = {
   asSend: () => asAsk(val('#asq')),
   asGo: e => { const k = e.dataset.v; if (!Object.hasOwn(ASSIST_ACTS, k)) return; AS.open = false; closeSheet(); if (ASGO[k]) ASGO[k](); else go(k); },
   szG: e => { SZ.g = e.dataset.v; render(); },
+  szStep: e => { const k = e.dataset.k, [, , a, b, st] = SZR[k]; szSet(k, Math.max(a, Math.min(b, Math.round((SZ[k] + Number(e.dataset.v) * st) * 10) / 10)), true); },
   rec: e => { const k = e.dataset.k, pause = activeGoals().find(g => g.type === 'second'); SHOPF = pause ? 'secondhand' : 'tutti'; SHOPL = 4; shRec(k); if (CONFIG.shop) loadShop(k); },
   shopMore: e => { SHOPL = 8; loadShop(e.dataset.k); },
 
@@ -2533,7 +2588,7 @@ document.addEventListener('input', ev => {
   else if (d.in === 'pmotto') { S.profile.motto = t.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
   else if (d.in === 'pbot') { S.profile.botName = botClean(t.value); $('#asfab span').textContent = askBot(); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
   else if (d.in === 'pname') { S.profile.name = t.value.slice(0, 40); clearTimeout(qT); qT = setTimeout(saveProfile, 600); }
-  else if (/^sz/.test(d.in || '')) { SZ[d.in[2]] = Number(t.value) || 0; $('#szOut').innerHTML = szOut(sizes()); }
+  else if (/^sz/.test(d.in || '')) szSet(d.in[2], Number(t.value) || 0);
 });
 document.addEventListener('change', async ev => {
   const t = ev.target; if (!t.dataset.file || !t.files[0]) return;

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer, uniqueIndex, jsonb, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, uniqueIndex, jsonb, primaryKey, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -170,6 +170,20 @@ export const userDocs = pgTable("user_docs", {
 }));
 
 export type UserDoc = typeof userDocs.$inferSelect;
+
+// Foto dell'app (capi, trucchi, wishlist, avatar) salvate a parte, una volta sola per contenuto:
+// i documenti contengono solo l'indirizzo /api/img/<hash>, che il telefono scarica una volta e tiene in cache.
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+export const userBlobs = pgTable("user_blobs", {
+  userId: varchar("user_id").notNull(),
+  hash: varchar("hash", { length: 64 }).notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.userId, table.hash] }),
+}));
 
 // Zod schemas for validation
 export const insertUserSchema = createInsertSchema(users).pick({

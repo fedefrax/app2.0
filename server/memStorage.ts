@@ -47,6 +47,7 @@ export class MemStorage implements IStorage {
   private scheduledOutfits: Map<string, ScheduledOutfit>;
   private resetTokens: Map<string, PasswordResetToken> = new Map();
   private docs: Map<string, Map<string, { value: unknown; updatedAt: Date }>> = new Map();
+  private blobs: Map<string, Map<string, { mime: string; data: Buffer }>> = new Map();
 
   constructor() {
     this.users = new Map();
@@ -317,6 +318,29 @@ export class MemStorage implements IStorage {
     this.docs.get(userId)?.delete(key);
   }
 
+  async putBlob(userId: string, hash: string, mime: string, data: Buffer): Promise<void> {
+    if (!this.blobs.has(userId)) this.blobs.set(userId, new Map());
+    this.blobs.get(userId)!.set(hash, { mime, data });
+  }
+
+  async getBlob(userId: string, hash: string) {
+    return this.blobs.get(userId)?.get(hash);
+  }
+
+  async listBlobs(userId: string) {
+    return Array.from(this.blobs.get(userId)?.entries() ?? []).map(([hash, b]) => ({ hash, size: b.data.length }));
+  }
+
+  async deleteBlobs(userId: string, hashes: string[]): Promise<void> {
+    for (const h of hashes) this.blobs.get(userId)?.delete(h);
+  }
+
+  async blobStats() {
+    let count = 0, bytes = 0;
+    for (const m of Array.from(this.blobs.values())) for (const b of Array.from(m.values())) { count++; bytes += b.data.length; }
+    return { count, bytes };
+  }
+
   async deleteUserData(userId: string): Promise<void> {
     const removeWhere = <T extends { id: string }>(map: Map<string, T>, test: (row: T) => boolean) => {
       for (const [id, row] of Array.from(map.entries())) if (test(row)) map.delete(id);
@@ -334,6 +358,7 @@ export class MemStorage implements IStorage {
     removeWhere(this.friendships, (r) => r.followerId === userId || r.followingId === userId);
     this.users.delete(userId);
     this.docs.delete(userId);
+    this.blobs.delete(userId);
   }
 
   // Wardrobe item methods

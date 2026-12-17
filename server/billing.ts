@@ -304,9 +304,10 @@ export function registerBilling(app: Express) {
       at: p.at, amount: p.amount, plan: p.plan, reason: p.reason, who: p.userId ? mask(await userEmail(p.userId)) : "—",
     })));
     const users = typeof (storage as any).countUsers === "function" ? await (storage as any).countUsers() : null;
+    const photos = await storage.blobStats();
 
     res.json({
-      month, payments: stripeOn(), users,
+      month, payments: stripeOn(), users, photos: { count: photos.count, mb: Math.round(photos.bytes / 1048576 * 10) / 10 },
       subscribers: {
         active: live.filter((s) => s.status !== "trialing").length, trialing: live.filter((s) => s.status === "trialing").length,
         month: live.filter((s) => s.plan === "month").length, year: live.filter((s) => s.plan === "year").length,

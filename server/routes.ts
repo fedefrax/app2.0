@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { z } from "zod";
 import { storage } from "./storage";
 import { recordDoc, verify, dayOf } from "./rewards";
+import { registerImages, extractImages, inlineImages, gcLater } from "./images";
 import { registerBilling, registerStripeWebhook, premiumOf, requirePremium, countAiCall, stripeOn } from "./billing";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
@@ -144,7 +145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({
       exportedAt: new Date().toISOString(),
       account: { email: user?.username, createdAt: user?.createdAt },
-      data: Object.fromEntries(docs.map((d) => [d.key, d.value])),
+      data: Object.fromEntries(await Promise.all(docs.map(async (d) => [d.key, await inlineImages(userId, d.value)]))),
     });
   });
 
@@ -157,15 +158,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerBilling(app);
 
   // ------------------------------------------------------------ dati dell'app
+  // Foto dei documenti, salvate a parte (vedi server/images.ts)
+  registerImages(app);
+
   app.get("/api/docs", async (req, res) => {
-    const docs = await storage.getDocs(currentUserId(req));
-    res.json({ docs: docs.filter((d) => !d.key.startsWith("sys_")).map((d) => ({ key: d.key, value: d.value })) });
+    const userId = currentUserId(req);
+    const docs = (await storage.getDocs(userId)).filter((d) => !d.key.startsWith("sys_"));
+    // Documenti salvati prima del cambio: le foto in base64 si spostano a parte una volta sola
+    for (const d of docs) {
+      if (!JSON.stringify(d.value).includes("data:image/")) continue;
+      const r = await extractImages(userId, d.value);
+      if (r.changed) { await storage.putDoc(userId, d.key, r.value); d.value = r.value; }
+    }
+    res.json({ docs: docs.map((d) => ({ key: d.key, value: d.value })) });
   });
 
   app.put("/api/docs/:key", async (req, res) => {
     const userId = currentUserId(req);
     const { key } = req.params;
-    const value = req.body?.value;
+    let value = req.body?.value;
     if (!DOC_KEY.test(key)) return res.status(400).json({ error: "Chiave non valida" });
     if (value === null || typeof value !== "object" || Array.isArray(value)) return res.status(400).json({ error: "Valore non valido" });
     if (JSON.stringify(value).length > MAX_DOC_BYTES) return res.status(413).json({ error: "Dati troppo grandi" });
@@ -173,14 +184,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (existing.length >= MAX_DOCS && !existing.some((d) => d.key === key)) {
       return res.status(409).json({ error: "Hai raggiunto il numero massimo di elementi." });
     }
+    value = (await extractImages(userId, value)).value;
     await storage.putDoc(userId, key, value);
     await recordDoc(userId, key, value);
+    const prev = existing.find((d) => d.key === key);
+    if (prev && JSON.stringify(prev.value).includes("/api/img/")) gcLater(userId); // una foto cambiata o tolta
     res.status(204).send();
   });
 
   app.delete("/api/docs/:key", async (req, res) => {
     if (!DOC_KEY.test(req.params.key)) return res.status(400).json({ error: "Chiave non valida" });
     await storage.deleteDoc(currentUserId(req), req.params.key);
+    gcLater(currentUserId(req));
     res.status(204).send();
   });
 
@@ -188,6 +203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/docs", async (req, res) => {
     const userId = currentUserId(req);
     for (const d of await storage.getDocs(userId)) if (!d.key.startsWith("sys_")) await storage.deleteDoc(userId, d.key);
+    gcLater(userId);
     res.status(204).send();
   });
 

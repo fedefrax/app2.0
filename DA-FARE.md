@@ -20,6 +20,11 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 - [ ] Prova di qualità con foto vere (confrontare FASHN e Google/Gemini) e scelta del fornitore, meglio con server in Europa: FASHN conserva i registri delle richieste senza un modo automatico per cancellarli
 - [ ] Aggiornare di nuovo la pagina Privacy e il piano dei conti (con 8 prove al mese il margine per abbonato scende di circa 0,5 €)
 
+**Foto fuori dai documenti (fatto il 17 dicembre 2026):** prima ogni apertura dell'app riscaricava tutto l'armadio con le foto (circa 6 MB per utente: con 10.000 utenti al giorno circa 1.800 GB al mese di traffico, circa 270 $ al mese su Render). Ora le foto stanno nella tabella `user_blobs` e si scaricano una volta sola. Il pannello Incassi mostra lo spazio usato dalle foto.
+- [ ] Dopo l'aggiornamento sul server: `npm run db:push` (nuova tabella `user_blobs`)
+- [ ] Con l'app impacchettata (Capacitor) l'app e il server avranno indirizzi diversi: controllare cookie e accesso alle foto (CORS)
+- [ ] Meteo: per un'app con abbonamenti serve il piano commerciale di Open-Meteo (Standard, 29 $ al mese per 1 milione di chiamate secondo l'annuncio: prezzo da confermare). Già nel piano dei conti
+
 **Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
 
 **Da fare quando si riparte:**

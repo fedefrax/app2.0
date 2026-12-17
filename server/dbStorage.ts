@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import {
   users,
   profiles,
@@ -14,6 +14,7 @@ import {
   scheduledOutfits,
   passwordResetTokens,
   userDocs,
+  userBlobs,
   type PasswordResetToken,
   type InsertPasswordResetToken,
   type User,
@@ -142,6 +143,7 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(profiles).where(eq(profiles.userId, userId));
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
       await tx.delete(userDocs).where(eq(userDocs.userId, userId));
+      await tx.delete(userBlobs).where(eq(userBlobs.userId, userId));
       await tx.delete(users).where(eq(users.id, userId));
     });
   }
@@ -161,6 +163,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDoc(userId: string, key: string): Promise<void> {
     await this.db.delete(userDocs).where(and(eq(userDocs.userId, userId), eq(userDocs.key, key)));
+  }
+
+  async putBlob(userId: string, hash: string, mime: string, data: Buffer): Promise<void> {
+    await this.db.insert(userBlobs).values({ userId, hash, mime, size: data.length, data }).onConflictDoNothing();
+  }
+
+  async getBlob(userId: string, hash: string) {
+    const [row] = await this.db.select({ mime: userBlobs.mime, data: userBlobs.data }).from(userBlobs)
+      .where(and(eq(userBlobs.userId, userId), eq(userBlobs.hash, hash)));
+    return row;
+  }
+
+  async listBlobs(userId: string) {
+    return this.db.select({ hash: userBlobs.hash, size: userBlobs.size }).from(userBlobs).where(eq(userBlobs.userId, userId));
+  }
+
+  async deleteBlobs(userId: string, hashes: string[]): Promise<void> {
+    if (!hashes.length) return;
+    await this.db.delete(userBlobs).where(and(eq(userBlobs.userId, userId), inArray(userBlobs.hash, hashes)));
+  }
+
+  async blobStats() {
+    const [row] = await this.db.select({ count: sql<number>`count(*)::int`, bytes: sql<number>`coalesce(sum(${userBlobs.size}),0)::bigint` }).from(userBlobs);
+    return { count: Number(row?.count ?? 0), bytes: Number(row?.bytes ?? 0) };
   }
 
   // ------------------------------------------------------- Wardrobe items

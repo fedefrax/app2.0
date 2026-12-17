@@ -18,6 +18,7 @@ import { storage } from "./storage";
 import { currentUserId, createRateLimiter } from "./auth";
 import { premiumOf, requirePremium, SYS_USER } from "./billing";
 import { isImageDataUrl } from "./services/ai";
+import { photoDataUrl } from "./images";
 import { dayOf } from "./rewards";
 
 const AVATAR_KEY = "sys_avatar"; // { photo, at, v }
@@ -136,7 +137,8 @@ export function registerTryon(app: Express) {
     if (!ids.length || ids.length > MAX_ITEMS) return res.status(400).json({ error: `Scegli da 1 a ${MAX_ITEMS} capi.` });
     const map = await docs(userId), av = map.get(AVATAR_KEY);
     if (!av) return res.status(409).json({ error: "Prima carica la tua foto nel camerino.", code: "no_avatar" });
-    const items = ids.map((id) => map.get("i_" + id)).filter((i) => i && typeof i.photo === "string" && isImageDataUrl(i.photo));
+    const items = (await Promise.all(ids.map(async (id) => { const i = map.get("i_" + id); const photo = i && (await photoDataUrl(userId, i.photo)); return photo ? { ...i, photo } : null; })))
+      .filter((i): i is any => !!i && isImageDataUrl(i.photo));
     if (items.length !== ids.length) return res.status(400).json({ error: "Per provarlo serve la foto del capo." });
     items.sort((a, b) => (SLOT_ORDER[a.sub] ?? 4) - (SLOT_ORDER[b.sub] ?? 4));
 

@@ -83,7 +83,11 @@ In locale, per provare il webhook: `stripe listen --forward-to localhost:5000/ap
 
 Ogni utente ha i suoi documenti nella tabella `user_docs` (un JSON per chiave): `profile`, i capi (`i_…`), gli outfit (`o_…`), l'agenda (`p_AAAA-MM-GG`), la wishlist (`w_…`), i viaggi (`t_…`), gli obiettivi (`g_…`) e i trucchi (`b_…`). I documenti `sys_…` (punti, premi, conteggio video) li scrive solo il server. API: `GET /api/docs`, `PUT /api/docs/:key`, `DELETE /api/docs/:key`, `DELETE /api/docs`.
 
-Le foto dei capi sono salvate ridotte (circa 400 px) dentro il documento del capo. Con molti utenti conviene spostarle su uno storage di file (vedi il piano).
+**Foto (dal 17 dicembre 2026):** le foto non stanno più dentro i documenti. Quando un documento arriva al server, `server/images.ts` toglie le foto in base64, le salva una volta sola nella tabella `user_blobs` (per contenuto, quindi senza doppioni) e al loro posto mette l'indirizzo `/api/img/<hash>.<estensione>`. Il telefono scarica ogni foto una volta e la tiene in cache per sempre, perché il contenuto di un indirizzo non cambia mai: aprire l'app scarica solo pochi KB di dati invece di tutto l'armadio. Le foto si vedono solo con il proprio account; quelle che nessun documento usa più vengono cancellate da sole. I documenti salvati prima del cambio vengono convertiti da soli alla prima apertura. L'esportazione dei dati rimette le foto dentro il file.
+
+Dopo l'aggiornamento serve creare la nuova tabella: `npm run db:push`.
+
+Più avanti, con molti utenti, le foto si possono spostare su uno spazio per file (S3, Cloudflare R2) cambiando solo `putBlob`/`getBlob` dello storage.
 
 ## Prodotti dei negozi (Shopify Catalog)
 

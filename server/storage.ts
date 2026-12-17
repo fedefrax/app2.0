@@ -123,6 +123,14 @@ export interface IStorage {
   putDoc(userId: string, key: string, value: unknown): Promise<void>;
   deleteDoc(userId: string, key: string): Promise<void>;
 
+  // Foto salvate a parte (vedi server/images.ts)
+  putBlob(userId: string, hash: string, mime: string, data: Buffer): Promise<void>;
+  getBlob(userId: string, hash: string): Promise<{ mime: string; data: Buffer } | undefined>;
+  listBlobs(userId: string): Promise<{ hash: string; size: number }[]>;
+  deleteBlobs(userId: string, hashes: string[]): Promise<void>;
+  /** Totale delle foto salvate, per il pannello Incassi. */
+  blobStats(): Promise<{ count: number; bytes: number }>;
+
   // Scheduled outfit methods
   getScheduledOutfitsByUser(userId: string): Promise<ScheduledOutfit[]>;
   getScheduledOutfitByDate(userId: string, date: string): Promise<ScheduledOutfit | undefined>;

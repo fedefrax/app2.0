@@ -2310,7 +2310,7 @@ const A = {
   pText: async e => { S.profile.textSize = e.dataset.v; applyA11y(); render(); await saveProfile(); },
   pCalm: async () => { S.profile.calm = !S.profile.calm; applyA11y(); render(); await saveProfile(); },
   armoInt: async e => { S.profile.armoInt = e.dataset.v; applyAccent(); render(); await saveProfile(); },
-  pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
+  pAccent: async e => { const v = e.dataset.v; if (v === 'armo' && !isPrem()) return goPrem('Il tema “La mia armocromia” è nel Premium'); if (v === 'oro' && !hasLv(5)) return toast('Il tema Oro si sblocca al livello 5'); if (v !== 'armo' && !themeOk(v)) return goPrem('I temi di colore sono nel Premium: Argilla e Ardesia restano gratis'); if (v === 'armo' && !armo()) { toast('Prima scopri la tua armocromia'); return go('armocromia'); } S.profile.accent = v; applyAccent(); render(); await saveProfile(); },
   starterHide: async () => { S.profile.starterHide = true; await saveProfile(); render(); },
   cardSt: async e => { S.profile.cardStyle = e.dataset.v; SHARE.url = await storyCard({...SHARE.o, st: e.dataset.v}); reSheet(); await saveProfile(); },
   lvTheme: () => openSheet(() => `${shTop('Il tuo tema per sempre', 'Premio del livello 3')}<div class="gap16"><p class="muted" style="margin:0">Scegline uno: resterà tuo anche senza Premium. La scelta è definitiva.</p><div class="accents">${THEMES.filter(([k]) => k !== 'argilla' && k !== 'ardesia' && k !== 'oro').map(([k, l, a, g]) => `<button class="acc" data-act="lvThemePick" data-v="${k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b></button>`).join('')}</div></div>`),
@@ -2989,9 +2989,11 @@ function applyA11y() {
 }
 applyA11y();
 /* temi dell'app: colori d'accento e sfondi */
-const THEMES = [['argilla', 'Argilla', '#C8643E', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'],];
+const THEMES = [['argilla', 'Argilla', '#C8643E', '#F6F2EC'], ['ardesia', 'Ardesia', '#2F5D8A', '#EEF1F4'], ['oro', 'Oro', '#C9A13B', '#F8F3E6'], ['salvia', 'Salvia', '#7FA67F', '#F1F3EC'], ['cipria', 'Cipria', '#E08FA6', '#F8EFEC'], ['notte', 'Notte', '#3E5FA8', '#EEF1F6'], ['oliva', 'Oliva', '#9A9A3C', '#F2F0E6'], ['lavanda', 'Lavanda', '#9B82D6', '#F3F0F8'], ['bordeaux', 'Bordeaux', '#8E2F3C', '#F7F1EF'], ['ottanio', 'Ottanio', '#1F6F6B', '#EFF3F2']];
+/* temi senza Premium: i due di base, Oro dal livello 5 e quello scelto come premio del livello 3 */
+const themeOk = v => v === 'argilla' || v === 'ardesia' || (v === 'oro' && hasLv(5)) || !!(S.profile && S.profile.freeTheme === v) || !PREM || isPrem();
 const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || THEMES.some(t => t[0] === v) ? v : 'argilla'; };
+const accentNow = () => { let v = ''; try { v = localStorage.getItem('armadio_accent') || ''; } catch {} v = (S.profile && S.profile.accent) || v || 'argilla'; return v === 'armo' || (THEMES.some(t => t[0] === v) && themeOk(v)) ? v : 'argilla'; };
 const satOf = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => v / 255), mx = Math.max(...c), mn = Math.min(...c), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
 function armoTint(a, acc) { const t = a.pal[Math.min(a.pal.length - 1, 1)][1]; if (satOf(t) >= .35 && lum(t) > .08) return t;
   return a.pal.map(([, h]) => h).filter(h => h !== acc && lum(h) > .08 && lum(h) < .85).sort((p, q) => satOf(q) - satOf(p))[0] || t; }

@@ -92,14 +92,6 @@ export default function PrivacyPolicyEN() {
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">OpenAI's privacy policy</a>.
           </li>
           <li>
-            <strong>FASHN</strong> (United Kingdom): only if you use the Premium virtual fitting room and
-            give your consent. It receives your full-body photo and the photo of the item to try on, and
-            returns the try-on image. Your photo and try-ons stay in your account and you can delete them
-            at any time from the fitting room. FASHN keeps request records: to ask for their deletion,
-            write to us or to legal@fashn.ai. See{" "}
-            <a href="https://fashn.ai/privacy" target="_blank" rel="noopener noreferrer">FASHN's privacy policy</a>.
-          </li>
-          <li>
             <strong>Shopify</strong> (Canada): when you open a suggested item, the item name is sent to the
             Shopify catalog to show you products from shops. We don't send your name, email or wardrobe.
             Product photos are loaded from Shopify's servers when you view them. See{" "}

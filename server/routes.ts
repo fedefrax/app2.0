@@ -3,7 +3,6 @@ import { createServer, type Server } from "http";
 import { z } from "zod";
 import { storage } from "./storage";
 import { recordDoc, verify, dayOf } from "./rewards";
-import { registerTryon, tryonOn } from "./tryon";
 import { registerBilling, registerStripeWebhook, premiumOf, requirePremium, countAiCall, stripeOn } from "./billing";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
@@ -151,13 +150,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: stripeOn(), tryon: tryonOn() });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: stripeOn() });
   });
 
   // Premium: stato, pagamento con Stripe, gestione dell'abbonamento, pannello degli incassi
   registerBilling(app);
-  // Camerino virtuale (Premium)
-  registerTryon(app);
 
   // ------------------------------------------------------------ dati dell'app
   app.get("/api/docs", async (req, res) => {

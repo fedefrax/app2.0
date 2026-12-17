@@ -15,10 +15,10 @@ Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 - Pannello **Incassi** (Tu > Incassi, solo per `ADMIN_EMAILS`): abbonati, incassato, IVA, commissioni Stripe, costo IA, costi fissi, utile e quota per socio, ultimi 6 mesi, ultimi pagamenti.
 - Anteprima: nessun pagamento, il Premium si prova con un interruttore.
 
-**Camerino virtuale (Premium, fatto il 17 dicembre 2026):** l'utente carica una foto a figura intera (con consenso esplicito) e prova i suoi capi o un outfit intero (fino a 4 capi, uno dopo l'altro). Servizio FASHN, modello `tryon-max` (capi, scarpe, cappelli, gioielli e borse), circa 0,075 $ a prova. Limite 15 prove al mese (`TRYON_MONTHLY`), prove già fatte salvate e non rigenerate, foto e prove in documenti protetti cancellabili dal camerino. Pagina Privacy aggiornata.
-- [ ] Mettere `FASHN_API_KEY` nel `.env` e fare una prova di qualità con foto vere (confrontare anche Google/Gemini)
-- [ ] FASHN conserva i registri delle richieste senza un modo automatico per cancellarli: valutare con il consulente, o un fornitore con server in Europa
-- [ ] Se piace molto: pacchetti di prove extra a pagamento
+**Camerino virtuale (manichino con la foto dell'utente): costruito e poi tolto il 17 dicembre 2026, da riprendere più avanti.** Il codice del server è pronto ma spento (`server/tryon.ts`, servizio FASHN `tryon-max`, circa 0,075 $ a prova, 15 prove al mese con il Premium, foto e prove in documenti protetti con consenso). Quando si riprende:
+- [ ] Rimettere l'interfaccia (fascia in Armadio, "Provalo su di me" su capi e outfit) e registrare le rotte nel server
+- [ ] Prova di qualità con foto vere (confrontare FASHN e Google/Gemini) e scelta del fornitore, meglio con server in Europa: FASHN conserva i registri delle richieste senza un modo automatico per cancellarli
+- [ ] Aggiornare di nuovo la pagina Privacy e il piano dei conti (con 8 prove al mese il margine per abbonato scende di circa 0,5 €)
 
 **Decisione del 17 dicembre 2026:** l'app sarà **solo su App Store e Google Play**, non sul web. Quindi Stripe non si userà per il Premium: gli abbonamenti dentro l'app devono passare da Apple e Google (commissione 15%; IVA e imposte le gestiscono gli store). Il codice Stripe resta pronto ma spento (senza chiavi non si attiva). In attesa di decidere quando procedere.
 

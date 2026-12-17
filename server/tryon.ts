@@ -1,3 +1,6 @@
+// NON ATTIVO (tolto dall'app il 17 dicembre 2026, vedi DA-FARE). Per riattivarlo: registerTryon(app) in routes.ts
+// e rimettere l'interfaccia del camerino nell'app.
+//
 // Camerino virtuale (Premium): l'utente prova i suoi capi su una propria foto a figura intera.
 // Le immagini le genera FASHN (modello "tryon-max"): https://docs.fashn.ai
 //

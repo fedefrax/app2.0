@@ -613,6 +613,9 @@ JSON: {"sections":[{"title":"...","items":[{"name":"...","sub":"...","color":"..
     }
   });
 
+  // Indirizzi /api che non esistono: 404 in JSON (altrimenti risponderebbe la pagina dell'app)
+  app.use("/api", (_req, res) => res.status(404).json({ error: "Non trovato" }));
+
   const httpServer = createServer(app);
   return httpServer;
 }

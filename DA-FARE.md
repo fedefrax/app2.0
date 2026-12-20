@@ -2,6 +2,16 @@
 
 Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 
+## 00. Intestazione dell'app (deciso il 20 dicembre 2026: per ora a una sola persona)
+- [ ] Scegliere chi dei due intesta l'app (account Apple e Google, titolare in Privacy e Termini)
+- [ ] Accordo scritto tra i due soci (meglio con un avvocato): divisione degli utili e come si versano, codice e marchio "Armadio" di tutti e due, chi decide cosa, cosa succede se uno esce, passaggio a una società più avanti
+- [ ] Commercialista: partita IVA (probabilmente regime forfettario) e come versare legalmente la quota all'altro socio
+- [ ] Contatti "di lavoro" da usare ovunque, perché negli store dell'UE saranno pubblici (Digital Services Act): telefono dedicato, email sul dominio dell'app, indirizzo (per Apple va bene una casella postale; per Google serve un indirizzo vero: valutare una domiciliazione)
+- [ ] Inserire nome, indirizzo ed email in `client/src/lib/legal.ts` (Privacy e Termini)
+- [ ] Apple Developer Program come persona (99 $ l'anno, senza D-U-N-S); Google Play Console personale (25 $ una volta)
+- [ ] Google Play, account personale: prima della pubblicazione prova chiusa con almeno 12 tester per 14 giorni di fila (meglio 15–20 tester). Farla coincidere con la settimana di prova del punto 0, allungata a 14 giorni
+- [ ] Più avanti, quando le entrate lo giustificano: SRL semplificata, D-U-N-S, account da organizzazione e trasferimento delle app (si tengono utenti e recensioni)
+
 ## 0. Prima del lancio: una settimana di prova dell'app completa
 
 Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android), usarla per **7 giorni** come la userebbe un cliente, prima di pubblicarla. Meglio in 3–5 persone, con telefoni diversi (iPhone e Android, vecchi e nuovi). Ogni problema si segna con: giorno, telefono, cosa si stava facendo, cosa è successo, schermata.

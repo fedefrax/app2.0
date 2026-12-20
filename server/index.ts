@@ -1,6 +1,8 @@
 import "./env";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { recordError } from "./insights";
+process.on("unhandledRejection", (r: any) => { console.error("[Errore non gestito]", r); recordError({ src: "server", msg: String(r?.message || r), stack: String(r?.stack || ""), where: "unhandledRejection" }); });
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
@@ -46,9 +48,11 @@ app.use((req, res, next) => {
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+    if (status >= 500) {
+      console.error(err);
+      recordError({ src: "server", msg: String(message), stack: String(err.stack || ""), where: `${_req.method} ${_req.path}` });
+    }
+    if (!res.headersSent) res.status(status).json({ message: status >= 500 ? "Errore del server" : message });
   });
 
   // importantly only setup vite in development and after

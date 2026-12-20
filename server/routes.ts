@@ -6,6 +6,8 @@ import { recordDoc, verify, dayOf } from "./rewards";
 import { registerImages, extractImages, inlineImages, gcLater } from "./images";
 import { registerBilling, premiumOf, requirePremium, countAiCall, paymentsOn } from "./billing";
 import { registerAds, registerAdsCallback } from "./ads";
+import { socialConfig } from "./social";
+import { registerInsights, registerInsightsPublic } from "./insights";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
@@ -152,9 +154,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Google chiama questo indirizzo a video con ricompensa finito: va prima del controllo di accesso
   registerAdsCallback(app);
+  // Segnalazione degli errori dell'app: anche senza accesso (vedi server/insights.ts)
+  registerInsightsPublic(app);
 
   // Tutto il resto delle API richiede l'accesso
   app.use("/api", (req, res, next) => (req.path.startsWith("/auth/") ? next() : requireAuth(req, res, next)));
+  // Statistiche d'uso pseudonime, Scrivici e pannello dei soci (vedi server/insights.ts)
+  registerInsights(app, currentUserId);
 
   // Esportazione dei propri dati (GDPR, diritto alla portabilità)
   app.get("/api/auth/export", requireAuth, async (req, res) => {
@@ -171,7 +177,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), weather: true, account: true, payments: paymentsOn() });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), weather: true, account: true, payments: paymentsOn(), social: socialConfig(),
+      store: { ios: process.env.APP_STORE_ID || null, android: process.env.PLAY_PACKAGE || null } });
   });
 
   // Premium: stato e pannello degli incassi

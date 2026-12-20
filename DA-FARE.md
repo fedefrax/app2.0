@@ -283,6 +283,26 @@ Deciso il 16 dicembre 2026, da costruire insieme ai pagamenti:
 - [ ] Controllo legale di termini, privacy e uso del nome eBay
 - [ ] Con almeno 10.000 utenti attivi servono circa 2 abbonati ogni 100 per andare in pari (stime, imposte e INPS esclusi)
 
-## 11. Altre cose in sospeso
+## 11. Accesso con Apple e Google, statistiche, errori, Scrivici, recensioni (fatto il 20 dicembre 2026)
+Il codice è pronto (server/social.ts, server/insights.ts, pagina di accesso, Tu › Aiuto, pannello "Uso dell'app" per i soci). Resta da:
+- [ ] **Google**: in Google Cloud Console creare la schermata di consenso OAuth e tre id cliente (Web, iOS, Android con l'impronta SHA-1 della firma di Play). Metterli in GOOGLE_CLIENT_IDS e quello web in GOOGLE_WEB_CLIENT_ID
+- [ ] **Apple**: nell'account sviluppatore attivare "Sign in with Apple" sul bundle id (es. it.armadio.app) e metterlo in APPLE_CLIENT_IDS. Per il sito web serve anche un Services ID con il dominio verificato (APPLE_WEB_CLIENT_ID). Su iPhone, se c'è "Accedi con Google", Apple **obbliga** ad avere anche "Accedi con Apple": c'è già
+- [ ] **Plugin dell'app** (Capacitor): `npm i @capgo/capacitor-social-login @capacitor-community/in-app-review` e `npx cap sync`; configurare il plugin con gli id di Google e Apple
+- [ ] **Eliminazione account con Apple**: Apple chiede di revocare il collegamento quando l'utente elimina l'account. Da aggiungere quando arriva l'app: il server chiama `https://appleid.apple.com/auth/revoke` con una chiave "Sign in with Apple" (file .p8, solo nel .env)
+- [ ] **Recensioni**: dopo la pubblicazione mettere APP_STORE_ID e PLAY_PACKAGE nel .env. La finestra si apre da sola solo nei momenti buoni (3° outfit salvato, obiettivo raggiunto, una settimana di uso), mai nei primi 3 giorni, al massimo ogni 120 giorni e 3 volte in tutto. Apple e Google decidono comunque se mostrarla
+- [ ] **Scrivici**: impostare FEEDBACK_EMAIL (e RESEND_API_KEY) per ricevere i messaggi anche per email; si leggono sempre in Tu › Uso dell'app › Messaggi
+- [ ] Rispondere ai messaggi entro qualche giorno: per le recensioni conta molto
+
+## 12. "Invita un'amica" (da fare)
+Idea: ogni utente ha un link o un codice personale da condividere. Quando l'amica si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **entrambe** ricevono 1 settimana di Premium.
+- [ ] Codice personale in Tu (es. ANNA-7K2P) e pulsante Condividi (messaggio già scritto + link all'app negli store)
+- [ ] Campo "Hai un codice di invito?" alla registrazione, e link che apre l'app con il codice già inserito
+- [ ] Premio solo dopo l'uso vero dell'amica, per evitare account falsi; massimo 10 inviti premiati all'anno per utente; mai premi in soldi
+- [ ] Il Premium regalato si somma e non si rinnova da solo; nessun premio se l'amica aveva già un account
+- [ ] Contatore "Amiche invitate" e una medaglia nella pagina Obiettivi
+- [ ] Nei conti: ogni settimana regalata costa solo l'IA usata in più (stima nel foglio); misurare quante amiche arrivano dagli inviti nel pannello "Uso dell'app"
+- [ ] Aggiornare Termini (regole del premio) e Privacy (chi ha invitato chi)
+
+## 13. Altre cose in sospeso
 - **Scontorno con modello AI sul server** (es. rembg con un modello a licenza libera come BiRefNet) per le foto con sfondi difficili; verificare licenze e aggiornare la privacy
 - **Foto dei prodotti** nei consigli: solo tramite fonti con licenza (affiliazioni o accordi diretti)

@@ -154,6 +154,11 @@ export class DatabaseStorage implements IStorage {
     return rows.map((r) => ({ key: r.key, value: r.value, updatedAt: r.updatedAt }));
   }
 
+  async getDoc(userId: string, key: string) {
+    const [row] = await this.db.select({ value: userDocs.value }).from(userDocs).where(and(eq(userDocs.userId, userId), eq(userDocs.key, key)));
+    return row?.value;
+  }
+
   async putDoc(userId: string, key: string, value: unknown): Promise<void> {
     await this.db
       .insert(userDocs)

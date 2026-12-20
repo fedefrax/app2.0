@@ -120,6 +120,8 @@ export interface IStorage {
 
   // Documenti dell'app (un JSON per chiave e per utente)
   getDocs(userId: string): Promise<{ key: string; value: unknown; updatedAt: Date | null }[]>;
+  /** Un solo documento (undefined se non c'è) */
+  getDoc(userId: string, key: string): Promise<unknown | undefined>;
   putDoc(userId: string, key: string, value: unknown): Promise<void>;
   deleteDoc(userId: string, key: string): Promise<void>;
 

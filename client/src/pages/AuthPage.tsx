@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { login, register, forgotPassword, setDemoResetToken } from "@/lib/auth";
+import SocialButtons from "@/components/SocialButtons";
 
 type Mode = "login" | "register" | "forgot";
 
@@ -161,6 +162,7 @@ export default function AuthPage() {
               </TabsList>
             </Tabs>
 
+            <SocialButtons onError={setError} />
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {isRegister && (
                 <div className="space-y-2">

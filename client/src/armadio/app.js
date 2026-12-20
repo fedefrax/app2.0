@@ -19,7 +19,7 @@ export function startArmadio(root, user) {
   started = true;
   root.innerHTML = '<div id="app"><p class="muted" style="padding-top:40vh;text-align:center">Apro il tuo armadio…</p></div>'
     + '<button class="asfab" id="asfab" data-act="assist" hidden></button><nav class="nav" id="nav" hidden></nav><div id="layer"></div><div class="toast" id="toast" role="status"></div>';
-  const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "" };
+  const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "", social: !!(user && user.social) };
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s);
@@ -38,7 +38,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 
 /* ---------- icone ---------- */
 const P = {
- play:'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5z', send:'M5 12h14M13 6l6 6-6 6',
+ play:'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5z', send:'M5 12h14M13 6l6 6-6 6', chat:'M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5',
  home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z', moon:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', lock:'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', hanger:'M12 7a2 2 0 1 1 2-2M12 7v2L3 16.5A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1-2.5L12 9',
  layers:'M12 3 2 8l10 5 10-5zM2 12.5l10 5 10-5M2 17l10 5 10-5', cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', plus:'M12 5v14M5 12h14',
@@ -146,6 +146,7 @@ async function load() {
   await giftSync();
   await premSync();
   await rewardsSync();
+  setTimeout(() => { try { reviewMaybe('open'); } catch {} }, 4000);
 }
 
 /* ---------- AI (sul server) e dettatura (nel browser) ---------- */
@@ -349,7 +350,7 @@ function sampleData() {
 
 /* ---------- navigazione ---------- */
 const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {premium: 'profilo', incassi: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
+const SUBV = {premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -610,6 +611,7 @@ function vProfilo() {
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
   <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
+  <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
   <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="adPrivacy">${ic('eye')}Preferenze pubblicità</button><button class="btn" data-act="logout">Esci</button></div>
@@ -1028,7 +1030,7 @@ async function checkGoals() {
     const st = gProg(g).state;
     if (g.type === 'plan' && st === 'week') { const w = monday(today()); g.weeks = g.weeks || []; if (!g.weeks.includes(w)) { g.weeks.push(w); await saveRec('goals', g); if (!SHEET) shCelebrate(g.id); else toast('Settimana pianificata: +30 punti'); } continue; }
     if (g.doneAt) continue;
-    if (st === 'done') { g.doneAt = today(); await saveRec('goals', g); if (!SHEET) shCelebrate(g.id); else toast('Obiettivo raggiunto: ' + GT[g.type].t); }
+    if (st === 'done') { g.doneAt = today(); await saveRec('goals', g); if (!SHEET) shCelebrate(g.id); else toast('Obiettivo raggiunto: ' + GT[g.type].t);  setTimeout(() => reviewMaybe('goal'), 2500); }
   }
 }
 
@@ -1103,7 +1105,7 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
   <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
   <button class="btn ghost" data-act="recHide" data-k="${esc(k)}">Non fa per me</button></div>`; }); }
 
-const VIEWS = {premium: vPremium, incassi: vIncassi, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
+const VIEWS = {premium: vPremium, incassi: vIncassi, uso: vUso, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
 function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
@@ -2232,6 +2234,16 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  usoRetry: () => { USO.err = ''; usoFetch(); render(); }, usoTab: e => { USO.tab = e.dataset.v; render(); },
+  usoDone: async e => { const f = USO.data && USO.data.feedback.find(x => x.id === e.dataset.id); if (!f) return; f.done = !f.done; render(); if (LIVE()) { try { await api('POST', '/api/admin/feedback/' + encodeURIComponent(f.id) + '/done'); } catch { f.done = !f.done; render(); toast('Non riesco a salvare'); } } },
+  fbOpen: () => { FB.type = 'problema'; FB.msg = ''; FB.mail = undefined; FB.tech = true; shFeedback(); },
+  fbType: e => { FB.msg = val('#fbMsg'); FB.mail = val('#fbMail'); FB.tech = !!($('#fbTech') || {}).checked; FB.type = e.dataset.v; reSheet(); },
+  fbSend: async e => { const msg = val('#fbMsg').trim(), mail = val('#fbMail').trim(); if (msg.length < 3) return toast('Scrivi il tuo messaggio');
+    if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast('Controlla l’email');
+    const body = {type: FB.type, msg, reply: mail, tech: ($('#fbTech') || {}).checked ? techInfo() : ''};
+    if (!LIVE()) { closeSheet(); return toast('Grazie! Il messaggio è arrivato (prova)'); }
+    e.disabled = true; try { await api('POST', '/api/feedback', body); closeSheet(); toast('Grazie! Ti rispondiamo il prima possibile'); } catch (err) { e.disabled = false; toast(err.message || 'Invio non riuscito: riprova'); } },
+  rateApp: () => { const u = storeLink(); if (u) { window.open(u, '_blank', 'noopener'); return; } toast(LIVE() ? 'La recensione si lascia dall’app su App Store o Google Play' : 'Qui si aprirà la pagina dell’app su App Store o Google Play (prova)'); },
   scrim: (e, ev) => { if (ev.target !== e) return; if (BV && ['busy', 'list'].includes(BV.step)) return toast('Usa la X per uscire senza aggiungere'); closeSheet(); },
   obT: e => { const k = e.dataset.k, v = e.dataset.v; if (OB[k].includes(v)) OB[k] = OB[k].filter(x => x !== v); else if (OBMAX[k] && OB[k].length >= OBMAX[k]) return toast(`Al massimo ${OBMAX[k]}: prima togline uno`); else OB[k] = [...OB[k], v]; render(); },
   obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; render(); },
@@ -2492,8 +2504,8 @@ const A = {
   pT: async e => { const p = S.profile, k = e.dataset.k, v = e.dataset.v; p[k] = (p[k] || []).includes(v) ? p[k].filter(x => x !== v) : [...(p[k] || []), v]; render(); await saveProfile(); },
   pF: async e => { S.profile.fit = e.dataset.v; render(); await saveProfile(); },
   logout: async () => { try { await api('POST', '/api/auth/logout'); } catch {} location.href = '/'; },
-  delAcc: () => openSheet(() => `${shTop('Eliminare l\'account?')}<p>Account, capi, outfit e tutti i dati verranno cancellati per sempre.</p><label class="f" style="margin-top:12px"><span>Conferma con la password</span><input type="password" id="delPw" autocomplete="current-password"></label><div class="row" style="margin-top:16px"><button class="btn danger" data-act="delAccGo">${ic('trash')}Elimina definitivamente</button><button class="btn" data-act="close">Annulla</button></div>`),
-  delAccGo: async () => { try { await api('DELETE', '/api/auth/account', {password: val('#delPw')}); location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
+  delAcc: () => openSheet(() => `${shTop('Eliminare l\'account?')}<p>Account, capi, outfit e tutti i dati verranno cancellati per sempre.</p>${USER.social ? `<label class="fbck" style="margin-top:12px"><input type="checkbox" id="delOk"><span>Ho capito: elimina il mio account e tutti i dati</span></label><p class="muted xs" style="margin:6px 0 0">Sei entrato con Apple o Google: non serve la password.</p>` : '<label class="f" style="margin-top:12px"><span>Conferma con la password</span><input type="password" id="delPw" autocomplete="current-password"></label>'}<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delAccGo">${ic('trash')}Elimina definitivamente</button><button class="btn" data-act="close">Annulla</button></div>`),
+  delAccGo: async () => { try { if (USER.social && !($('#delOk') || {}).checked) return toast('Spunta la conferma per eliminare l’account'); await api('DELETE', '/api/auth/account', USER.social ? {confirm: true} : {password: val('#delPw')}); location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
   wipe: () => openSheet(() => `${shTop('Svuotare l\'armadio?')}<p>Capi, trucchi, outfit, agenda, wishlist, viaggi e obiettivi verranno cancellati. L'account resta. Non si può annullare.</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="wipeGo">${ic('trash')}Sì, elimina tutto</button><button class="btn" data-act="close">Annulla</button></div>`),
   wipeGo: async () => { try { await api('DELETE', '/api/docs'); } catch { return toast('Non riesco a svuotare: riprova'); }
     Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], makeup: [], recs: null, profile: null}); Object.assign(OB, {step: 0, edit: false}); closeSheet(); render(); window.scrollTo(0, 0); },
@@ -2582,7 +2594,7 @@ const A = {
   gDel: async e => { const id = e.dataset.id; if (DELC !== id) { DELC = id; return render(); } DELC = null; await delRec('goals', id); render(); }
 };
 
-document.addEventListener('click', ev => { const e = ev.target.closest('[data-act]'); if (!e || !A[e.dataset.act]) return; if (e.dataset.act === 'scrim') return A.scrim(e, ev); ev.preventDefault(); A[e.dataset.act](e, ev); });
+document.addEventListener('click', ev => { const e = ev.target.closest('[data-act]'); if (!e || !A[e.dataset.act]) return; if (e.dataset.act === 'scrim') return A.scrim(e, ev); ev.preventDefault(); A[e.dataset.act](e, ev); try { trackAct(e); } catch {} });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SHEET) closeSheet(); if (ev.key === 'Enter' && ev.target.id === 'essIn') A.essAdd(); if (ev.key === 'Enter' && ev.target.id === 'asq' && !ev.isComposing) A.asSend(); if (ev.key === 'Enter' && ev.target.id === 'botIn' && !ev.isComposing) A.asRenSave(); });
 let qT;
 document.addEventListener('input', ev => {
@@ -2949,7 +2961,7 @@ const armoLock = () => { const sv = armoSaved(), cols = sv ? sv.pal.map(x => x[1
   <p class="muted sm" style="margin:0">${sv ? 'L’hai già scoperta: torna visibile, con palette e consigli, appena attivi il Premium.' : 'Un selfie, e l’app ti dice la tua stagione e come usarla ogni giorno.'}</p></div>
   <div class="alist">${[['drop', 'La tua stagione e la palette di 12 colori'], ['x', 'I colori da tenere lontano dal viso'], ['star', 'Consigli pratici e capi del tuo armadio nei tuoi colori'], ['spark', 'Il tema dell’app con i tuoi colori']].map(([i, t]) => `<div><span>${ic(i)}</span>${t}</div>`).join('')}</div>
   <button class="btn pri full prgo" data-act="go" data-to="premium">${ic('spark')}Scopri il Premium</button></div>`; };
-const premItems = () => [['premium', 'ai', isPrem() ? 'Il tuo Premium' : 'Passa a Premium', isPrem() ? 'Piano, rinnovo e disdetta' : 'Armocromia, Stylist AI senza attese e altro', '#8B5CF6'], ...(PREM && PREM.admin ? [['incassi', 'coin', 'Incassi', 'Abbonati, entrate e costi · solo per i soci', '#3FB37A']] : [])];
+const premItems = () => [['premium', 'ai', isPrem() ? 'Il tuo Premium' : 'Passa a Premium', isPrem() ? 'Piano, rinnovo e disdetta' : 'Armocromia, Stylist AI senza attese e altro', '#8B5CF6'], ...(PREM && PREM.admin ? [['incassi', 'coin', 'Incassi', 'Abbonati, entrate e costi · solo per i soci', '#3FB37A'], ['uso', 'stats', 'Uso dell’app', 'Attivi, ritorni, errori e messaggi · solo per i soci', '#4F7DF0']] : [])];
 
 /* pannello degli incassi: solo per le email dei soci (ADMIN_EMAILS sul server) */
 const INC = {month: '', data: null, busy: false, err: ''};
@@ -2981,6 +2993,104 @@ function vIncassi() {
     ${line('Utile', eurF(M.profit), 'tot')}</div>
   <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
   <p class="muted xs" style="margin:0">Le vendite arriveranno da App Store e Google Play quando l’app sarà negli store. IVA, commissioni degli store, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
+}
+/* ---------- statistiche d'uso, segnalazione errori, Scrivici, recensione negli store ---------- */
+const LIVE = () => !!CONFIG.account;
+/* azioni dell'app che contiamo (solo il nome della funzione, mai il contenuto) */
+const EVMAP = {saveItem: 'capoSalvato', saveOutfit: 'outfitSalvato', sgSave: 'outfitSalvato', wearOutfit: 'indossatoOggi', dressMe: 'dressMe', stylist: 'stylist', tripSave: 'valigia', gSave: 'obiettivo', wishSave: 'wishlist', mkSave: 'trucco', armoAI: 'armocromia', adWatch: 'videoGuardato'};
+const EVIEW = ['agenda', 'valigia', 'taglie', 'armocromia', 'stats', 'wishlist', 'obiettivi', 'premium', 'personalizza', 'anno', 'trucchi'];
+const EVSEEN = new Set();
+function track(e) {
+  if (!LIVE() || !e) return;
+  try { fetch('/api/ev', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({e})}).catch(() => {}); } catch {}
+}
+function trackAct(el) {
+  const a = el.dataset.act;
+  if (EVMAP[a]) track(EVMAP[a]);
+  if (a === 'saveOutfit' || a === 'sgSave') setTimeout(() => reviewMaybe('outfit'), 1200);
+  else if (a === 'go' && EVIEW.includes(el.dataset.to) && !EVSEEN.has(el.dataset.to)) { EVSEEN.add(el.dataset.to); track('vista:' + el.dataset.to); }
+}
+/* errori: al massimo 5 per sessione, senza dati personali */
+let ERRN = 0;
+function errReport(msg, stack) {
+  if (!LIVE() || ERRN >= 5 || !msg || /ResizeObserver|Script error\.?$/.test(msg)) return;
+  ERRN++;
+  try { fetch('/api/errors', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({msg: String(msg).slice(0, 500), stack: String(stack || '').slice(0, 2000), where: (typeof route === 'function' ? route() : '') || 'oggi', ver: APP_VER})}).catch(() => {}); } catch {}
+}
+const APP_VER = '2.0.0';
+if (!window.__armErr) {
+  window.__armErr = 1;
+  window.addEventListener('error', e => errReport(e.message, e.error && e.error.stack));
+  window.addEventListener('unhandledrejection', e => { const r = e.reason || {}; errReport(r.message || String(r), r.stack); });
+}
+/* Scrivici */
+const FB = {type: 'problema'};
+const FBT = [['problema', 'Un problema', 'flag'], ['idea', 'Un’idea', 'spark'], ['altro', 'Altro', 'chat']];
+const techInfo = () => `Versione ${APP_VER} · ${(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform()) || 'web'} · ${navigator.userAgent.slice(0, 120)} · schermo ${innerWidth}×${innerHeight} · pagina ${route() || 'oggi'} · capi ${S.items.length}`;
+function shFeedback() {
+  openSheet(() => `${shTop('Scrivici', 'Ti leggiamo davvero')}<div class="gap16 fbx">
+    <p class="muted sm" style="margin:0">Hai trovato un problema o hai un’idea per Armadio? Raccontacelo: ti rispondiamo per email.</p>
+    <div class="fbtypes">${FBT.map(([k, l, i]) => `<button class="fbt ${FB.type === k ? 'on' : ''}" data-act="fbType" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
+    <label class="f"><span>${FB.type === 'problema' ? 'Cosa è successo? Cosa stavi facendo?' : FB.type === 'idea' ? 'Cosa ti piacerebbe trovare nell’app?' : 'Il tuo messaggio'}</span><textarea id="fbMsg" maxlength="3000" rows="5" placeholder="${FB.type === 'problema' ? 'Es. tocco Salva outfit e non succede niente' : 'Scrivi qui'}">${esc(FB.msg || '')}</textarea></label>
+    <label class="f"><span>Email per risponderti</span><input type="email" id="fbMail" value="${esc(FB.mail ?? USER.email ?? '')}" autocomplete="email" placeholder="nome@email.it"></label>
+    <label class="fbck"><input type="checkbox" id="fbTech" ${FB.tech === false ? '' : 'checked'}><span>Aggiungi informazioni tecniche (versione, telefono, pagina): ci aiutano a capire il problema</span></label>
+    <button class="btn pri full" data-act="fbSend">${ic('send')}Invia</button>
+    <p class="muted xs" style="margin:0">Il messaggio arriva solo a noi di Armadio. <a href="/privacy">Privacy</a></p></div>`);
+}
+/* recensione negli store: solo nei momenti buoni, mai nei primi 3 giorni, al massimo ogni 120 giorni e 3 volte in tutto */
+function reviewMaybe(why) {
+  const p = S.profile; if (!p) return;
+  if (!p.rev || !p.rev.first) { p.rev = {first: today(), n: 0, last: '', ...(p.rev || {}), ...(p.rev && p.rev.first ? {} : {first: today()})}; saveProfile(); return; }
+  const r = p.rev;
+  if (between(r.first, today()) < 3 || r.n >= 3 || (r.last && between(r.last, today()) < 120)) return;
+  const ok = why === 'outfit' ? S.outfits.length >= 3 : why === 'goal' ? true : why === 'open' ? between(r.first, today()) >= 7 && wornDays().size >= 5 : false;
+  if (!ok) return;
+  const R = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppReview;
+  if (!R && LIVE()) return; // nel sito web non c'è la finestra degli store
+  r.n++; r.last = today(); saveProfile();
+  setTimeout(() => { if (R) R.requestReview().catch(() => {}); else toast('Qui l’app chiederà di lasciare una recensione su App Store o Google Play (prova)'); }, 1800);
+}
+function storeLink() {
+  const st = CONFIG.store || {}, pl = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform();
+  const ios = /iPhone|iPad|Mac/.test(navigator.userAgent) && pl !== 'android';
+  if ((pl === 'ios' || (ios && !pl)) && st.ios) return `https://apps.apple.com/app/id${st.ios}?action=write-review`;
+  if (st.android) return `https://play.google.com/store/apps/details?id=${st.android}&showAllReviews=true`;
+  return '';
+}
+const usoLoad = () => api('GET', '/api/admin/uso');
+/* pannello "Uso dell'app": utenti attivi, ritorni, funzioni più usate, errori e messaggi (solo soci) */
+const USO = {data: null, busy: false, err: '', tab: 'uso'};
+async function usoFetch() { USO.busy = true; USO.err = ''; try { USO.data = await usoLoad(); } catch (e) { USO.err = e.message || 'Non riesco a leggere i dati'; } USO.busy = false; if (route() === 'uso') render(); }
+const FEATN = {capoSalvato: 'Capi salvati', outfitSalvato: 'Outfit salvati', indossatoOggi: 'Indossato oggi', dressMe: 'Dress me', stylist: 'Stylist AI', valigia: 'Valigie create', obiettivo: 'Obiettivi iniziati', wishlist: 'Wishlist', trucco: 'Trucchi', armocromia: 'Armocromia', videoGuardato: 'Video con ricompensa', scrivici: 'Messaggi Scrivici'};
+const featName = k => FEATN[k] || (k.startsWith('vista:') ? 'Pagina ' + k.slice(6) : k.startsWith('ia:') ? 'IA · ' + k.slice(3) : k);
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} min fa` : m < 1440 ? `${Math.round(m / 60)} h fa` : new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}); };
+function vUso() {
+  if (!PREM || !PREM.admin) return `<div class="stack">${backBtn('profilo')}<div class="empty"><h3>Pagina riservata ai soci</h3></div></div>`;
+  if (!USO.data && !USO.busy && !USO.err) setTimeout(usoFetch, 0);
+  const D = USO.data, head = `<div><p class="over">Solo per i soci</p><h1>Uso dell’app</h1><p class="muted">Utenti attivi, ritorni, funzioni più usate, errori e messaggi.</p></div>`;
+  if (!D) return `<div class="stack">${backBtn('profilo')}${head}${USO.err ? `<div class="card gap8"><p style="margin:0">${esc(USO.err)}</p><button class="btn" data-act="usoRetry">Riprova</button></div>` : '<p class="muted"><i class="spin"></i> Leggo i dati…</p>'}</div>`;
+  const pc = v => v == null ? '—' : v + '%', max = Math.max(1, ...D.days.map(x => x.active)), fmax = Math.max(1, ...D.features.map(f => f.n));
+  const nOpen = D.feedback.filter(f => !f.done).length;
+  const tabs = `<div class="chips">${[['uso', 'Uso'], ['err', `Errori${D.errors.length ? ' · ' + D.errors.length : ''}`], ['fb', `Messaggi${nOpen ? ' · ' + nOpen : ''}`]].map(([k, l]) => `<button class="chip ${USO.tab === k ? 'on' : ''}" data-act="usoTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (USO.tab === 'uso') body = `${D.demo ? '<p class="note">Anteprima: numeri di esempio. Nell’app vera qui vedi i dati reali.</p>' : ''}
+  <div class="kpis inkpis">
+    <div class="kpi"><span class="xs muted">Attivi oggi</span><b>${D.today}</b><span class="xs muted">utenti diversi</span></div>
+    <div class="kpi"><span class="xs muted">Ultimi 7 giorni</span><b>${D.week}</b><span class="xs muted">${D.newWeek} nuovi iscritti</span></div>
+    <div class="kpi"><span class="xs muted">Ultimi 30 giorni</span><b>${D.month}</b><span class="xs muted">attivi nel mese</span></div>
+    <div class="kpi"><span class="xs muted">Abitudine</span><b>${D.month ? Math.round(D.today / D.month * 100) : 0}%</b><span class="xs muted">attivi oggi su quelli del mese</span></div></div>
+  <div class="card gap8"><p class="over">Attivi al giorno · ultimi 30 giorni</p>
+    <div class="usobars" role="img" aria-label="Utenti attivi negli ultimi 30 giorni">${D.days.map(x => `<i title="${x.day}: ${x.active} attivi, ${x.new} nuovi" style="height:${Math.max(3, Math.round(x.active / max * 100))}%"><b style="height:${x.active ? Math.round(x.new / x.active * 100) : 0}%"></b></i>`).join('')}</div>
+    <p class="muted xs" style="margin:0">Barra intera: utenti attivi · parte scura: nuovi iscritti</p></div>
+  <div class="card gap8"><p class="over">Chi torna</p><div class="usoret">${[['dopo 1 giorno', D.retention.d1], ['dopo 7 giorni', D.retention.d7], ['dopo 30 giorni', D.retention.d30]].map(([l, v]) => `<div><b>${pc(v)}</b><span class="xs muted">${l}</span></div>`).join('')}</div>
+    <p class="muted xs" style="margin:0">Su 100 nuovi iscritti, quanti riaprono l’app quel giorno. Per un’app come Armadio: buono sopra 35%, 15% e 8%.</p></div>
+  <div class="card gap8"><p class="over">Funzioni più usate · 30 giorni</p>${D.features.length ? D.features.map(f => `<div class="usof"><span>${esc(featName(f.name))}</span><i><em style="width:${Math.round(f.n / fmax * 100)}%"></em></i><b>${f.n}</b></div>`).join('') : '<p class="muted sm" style="margin:0">Ancora nessun dato.</p>'}</div>
+  <p class="muted xs" style="margin:0">Statistiche pseudonime: si contano utenti con un codice segreto del server, senza email né nomi. Si cancellano dopo 13 mesi.</p>`;
+  else if (USO.tab === 'err') body = D.errors.length ? `<div class="card" style="padding:4px 16px">${D.errors.map(e => `<div class="li usoerr"><span class="gr"><b class="sm">${esc(e.msg)}</b><span class="muted xs" style="display:block">${e.src === 'server' ? 'Server' : 'App'} · ${esc(e.where || '—')} · ${agoTxt(e.last || e.at)}${e.n > 1 ? ` · ${e.n} volte` : ''}${e.ver ? ' · v' + esc(e.ver) : ''}</span>${e.stack ? `<details><summary class="xs">Dettagli</summary><pre>${esc(e.stack)}</pre></details>` : ''}</span></div>`).join('')}</div>` : '<div class="empty"><h3>Nessun errore negli ultimi 7 giorni</h3><p class="muted">Ottimo segno.</p></div>';
+  else body = D.feedback.length ? `<div class="stack" style="gap:10px">${D.feedback.map(f => `<div class="card gap8 usofb ${f.done ? 'done' : ''}"><div class="row between"><span class="usotag t-${esc(f.type)}">${{problema: 'Problema', idea: 'Idea', altro: 'Messaggio'}[f.type] || 'Messaggio'}</span><span class="muted xs">${agoTxt(f.at)}</span></div>
+    <p style="margin:0;white-space:pre-wrap">${esc(f.msg)}</p><p class="muted xs" style="margin:0">${f.reply ? `Rispondi a <a href="mailto:${esc(f.reply)}?subject=${encodeURIComponent('Il tuo messaggio ad Armadio')}">${esc(f.reply)}</a>` : 'Nessuna email per la risposta'}${f.tech ? ' · ' + esc(f.tech) : ''}</p>
+    <div class="row"><button class="btn sm" data-act="usoDone" data-id="${esc(f.id)}">${ic('check')}${f.done ? 'Segna da leggere' : 'Fatto'}</button></div></div>`).join('')}</div>` : '<div class="empty"><h3>Ancora nessun messaggio</h3><p class="muted">I messaggi di “Scrivici” arrivano qui.</p></div>';
+  return `<div class="stack">${backBtn('profilo')}${head}${tabs}${body}</div>`;
 }
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };

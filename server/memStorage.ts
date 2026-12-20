@@ -309,6 +309,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.docs.get(userId)?.entries() ?? []).map(([key, d]) => ({ key, value: d.value, updatedAt: d.updatedAt }));
   }
 
+  async getDoc(userId: string, key: string) {
+    return this.docs.get(userId)?.get(key)?.value;
+  }
+
   async putDoc(userId: string, key: string, value: unknown): Promise<void> {
     if (!this.docs.has(userId)) this.docs.set(userId, new Map());
     this.docs.get(userId)!.set(key, { value, updatedAt: new Date() });

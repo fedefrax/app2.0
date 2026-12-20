@@ -33,6 +33,12 @@ export default function PrivacyPolicyEN() {
             in encrypted (hashed) form and cannot be read by anyone, including us.
           </li>
           <li>
+            <strong>Sign in with Apple or Google:</strong> if you use these buttons, Apple or Google confirm
+            your identity and share your email (with Apple this may be a private relay address), your name if
+            you choose to share it, and a code that identifies your account with them. We never receive your
+            Apple or Google password.
+          </li>
+          <li>
             <strong>Wardrobe content:</strong> photos of your items, name, category, colour, brand, season
             and notes; the outfits you create and the days you plan them for.
           </li>
@@ -54,6 +60,22 @@ export default function PrivacyPolicyEN() {
             <strong>Rewarded ads:</strong> without Premium you can choose to watch a short video to get one
             extra Stylist AI creation. Only in that case does Google AdMob process the device data described in
             section 4. We keep how many videos you watched today and the code of the confirmation sent by Google.
+          </li>
+          <li>
+            <strong>Usage statistics:</strong> to understand how many people use the app and which features
+            matter, we count the days the app is opened and how often features are used (for example "outfit
+            saved" or "Dress me"). Instead of your account we use a pseudonymous code computed with a secret
+            key on our server; we do not record what your items or outfits contain and we use no external
+            analytics services.
+          </li>
+          <li>
+            <strong>Error reports:</strong> if the app crashes or hits an error, it sends us the error message,
+            the page where it happened, the app version and the device and browser type, without your name,
+            your email or your wardrobe content.
+          </li>
+          <li>
+            <strong>Messages you send us:</strong> if you use "Write to us", the message text, the email to
+            reply to, your account email and, if you choose, technical details (version, device, page).
           </li>
           <li>
             <strong>Technical data:</strong> a session cookie to keep you signed in, IP address and server
@@ -87,6 +109,19 @@ export default function PrivacyPolicyEN() {
             form at first launch and which you can change at any time in Profile, "Preferenze pubblicità". If you
             don't consent, you only see non-personalised or limited ads. On iPhone we also ask for Apple's
             tracking permission.
+          </li>
+          <li>
+            <strong>Sign in with Apple or Google:</strong> performance of the contract, Art. 6(1)(b) GDPR (it is
+            the sign-in method you choose).
+          </li>
+          <li>
+            <strong>Pseudonymous usage statistics and error reports</strong> to improve the app and fix
+            problems: legitimate interest, Art. 6(1)(f) GDPR. You can object at any time by writing to us
+            (section 7).
+          </li>
+          <li>
+            <strong>Replying to your messages</strong> sent with "Write to us": performance of the contract
+            and legitimate interest, Art. 6(1)(b) and 6(1)(f) GDPR.
           </li>
           <li>
             <strong>Security and abuse prevention</strong> (limits on sign-in attempts and AI requests,
@@ -134,7 +169,13 @@ export default function PrivacyPolicyEN() {
             <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses data from partner apps</a>.
           </li>
           <li>
-            <strong>Resend</strong> (USA): sending password reset emails (receives your email address and name).
+            <strong>Resend</strong> (USA): sending password reset emails (receives your email address and name)
+            and forwarding "Write to us" messages to us.
+          </li>
+          <li>
+            <strong>Apple</strong> (Sign in with Apple) and <strong>Google</strong> (Sign in with Google): if you
+            choose to sign in this way, they confirm your identity under their own privacy policies. They do not
+            receive the app's content.
           </li>
           <li>
             <strong>MET Norway</strong> (Norway, public meteorological institute): weather forecasts. It
@@ -179,6 +220,8 @@ export default function PrivacyPolicyEN() {
             your account does not cancel the subscription: cancel it in your Apple or Google account settings.
             Payment data is kept by Apple and Google under their terms and legal obligations.
           </li>
+          <li><strong>Usage statistics and error reports:</strong> 13 months, then deleted automatically. Statistics are pseudonymous and not linked to your name or email.</li>
+          <li><strong>"Write to us" messages:</strong> 24 months, to follow up on the conversation and reported problems; you can ask us to delete them sooner.</li>
           <li><strong>Deleted items:</strong> the photo is deleted together with the item.</li>
           <li><strong>Password reset links:</strong> valid for 1 hour and usable only once.</li>
           <li><strong>Session cookie:</strong> up to 30 days, or until you sign out.</li>

@@ -54,6 +54,11 @@ Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti au
 | `ADS_DEV_REWARDS` | Solo prove in locale: `1` fa dare la ricompensa a un finto video (ignorato in produzione) |
 | `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `STORE_FEE_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 0,15, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
+| `GOOGLE_CLIENT_IDS`, `GOOGLE_WEB_CLIENT_ID` | Accedi con Google: id cliente OAuth (web, iOS, Android) separati da virgola; quello web per il sito. Senza, il pulsante non compare |
+| `APPLE_CLIENT_IDS`, `APPLE_WEB_CLIENT_ID` | Accedi con Apple: bundle id dell'app ed eventuale Services ID per il sito. Senza, il pulsante non compare |
+| `STATS_SECRET` | Chiave per i codici pseudonimi delle statistiche d'uso (se vuota si usa `SESSION_SECRET`) |
+| `FEEDBACK_EMAIL` | Indirizzo che riceve i messaggi di "Scrivici" (serve anche Resend) |
+| `APP_STORE_ID`, `PLAY_PACKAGE` | Pagine dell'app negli store per il pulsante "Lascia una recensione" |
 | `PORT` | Porta del server (predefinita 5000) |
 
 Il meteo usa le previsioni del MET Norway (istituto meteorologico norvegese: gratuite anche per uso commerciale, licenza CC BY 4.0, fonte citata nella scheda Meteo dell'app). La ricerca della città usa un elenco locale di circa 139.000 città con i nomi in italiano (dati GeoNames, CC BY 4.0) in `server/data/cities-it.tsv.gz`, senza servizi esterni; si rigenera con `node scripts/build-cities.mjs`. Facoltativo: `WEATHER_CONTACT` (email o sito da mettere nello User-Agent, come chiede il MET; altrimenti si usa `APP_URL`).
@@ -90,6 +95,8 @@ Più avanti, con molti utenti, le foto si possono spostare su uno spazio per fil
 ## Account e sicurezza
 
 - Registrazione e accesso con email e password (`server/auth.ts`), password cifrate con scrypt, sessioni nel database.
+- Accedi con Apple / con Google (`server/social.ts`): il server controlla la firma del token con le chiavi pubbliche di Apple e Google, il destinatario, l'emittente e la scadenza. Un account creato con email e password non si collega da solo a un accesso Apple/Google con la stessa email (si entra con la password). Gli account senza password si eliminano con una conferma.
+- Statistiche d'uso pseudonime, segnalazione degli errori e messaggi "Scrivici" (`server/insights.ts`), letti dai soci in Tu › Uso dell'app. Niente servizi esterni; statistiche ed errori si cancellano dopo 13 mesi.
 - Tutte le API tranne `/api/auth/*` e `/api/health` richiedono l'accesso; ogni utente vede solo i propri dati.
 - Limiti: 10 tentativi di accesso ogni 15 minuti per IP; AI per utente (al giorno e al minuto); video con ricompensa al massimo 3 al giorno.
 - GDPR: dal profilo si scaricano i propri dati e si elimina l'account con tutti i dati.

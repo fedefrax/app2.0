@@ -12,6 +12,8 @@ export interface AuthUser {
   email: string;
   displayName: string;
   completedOnboarding: boolean;
+  /** Account aperto con Apple o Google, senza password */
+  social?: boolean;
 }
 
 export const AUTH_QUERY_KEY = ["/api/auth/me"];
@@ -37,7 +39,9 @@ async function postJson(url: string, body?: unknown, method = "POST") {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || "Qualcosa è andato storto. Riprova.");
+    const err: Error & { needTerms?: boolean } = new Error(data.error || "Qualcosa è andato storto. Riprova.");
+    if (data.needTerms) err.needTerms = true;
+    throw err;
   }
   return res.status === 204 ? null : res.json();
 }
@@ -48,6 +52,13 @@ function resetSession(user: AuthUser | null) {
   // così la schermata si aggiorna subito.
   queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== AUTH_QUERY_KEY[0] });
   queryClient.setQueryData(AUTH_QUERY_KEY, user);
+}
+
+/** Accesso con Apple o Google: il server controlla il token del fornitore. */
+export async function socialLogin(body: { provider: "google" | "apple"; idToken: string; name?: string; acceptTerms?: boolean }) {
+  const { user } = await postJson("/api/auth/social", body);
+  resetSession(user);
+  return user as AuthUser;
 }
 
 export async function login(email: string, password: string) {

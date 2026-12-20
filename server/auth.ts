@@ -1,4 +1,5 @@
 import type { Express, Request, Response, NextFunction } from "express";
+import { registerSocial, isSocialOnly } from "./social";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import createMemoryStore from "memorystore";
@@ -65,6 +66,7 @@ export function createRateLimiter(max: number, windowMs: number) {
 }
 
 const loginLimiter = createRateLimiter(10, 15 * 60 * 1000); // 10 tentativi ogni 15 minuti per IP
+const socialLimiter = createRateLimiter(30, 15 * 60 * 1000); // Apple/Google: 30 ogni 15 minuti per IP (la firma del token fa già da barriera)
 
 /** Utente collegato. Da usare solo nelle rotte protette da requireAuth. */
 export function currentUserId(req: Request): string {
@@ -176,6 +178,7 @@ async function publicUser(userId: string) {
     email: user.username,
     displayName: profile?.displayName ?? user.username,
     completedOnboarding: profile?.completedOnboarding ?? false,
+    social: isSocialOnly(user.password), // account aperto con Apple o Google, senza password
   };
 }
 
@@ -264,6 +267,9 @@ export function setupAuth(app: Express) {
       res.status(500).json({ error: "Registrazione non riuscita. Riprova." });
     }
   });
+
+  // --- Accesso con Apple o Google (server/social.ts)
+  registerSocial(app, { startSession, publicUser, limiter: socialLimiter });
 
   // --- Accesso
   app.post("/api/auth/login", async (req, res) => {
@@ -399,6 +405,9 @@ export function setupAuth(app: Express) {
 
     try {
       const user = await storage.getUser(userId);
+      if (user && isSocialOnly(user.password)) {
+        return res.status(400).json({ error: "Sei entrato con Apple o Google: l'account non ha una password. Per impostarne una usa \"Password dimenticata?\"." });
+      }
       if (!user || !(await verifyPassword(parsed.data.currentPassword, user.password))) {
         return res.status(401).json({ error: "La password attuale non è corretta." });
       }
@@ -425,6 +434,9 @@ export function setupAuth(app: Express) {
 
     try {
       const user = await storage.getUser(userId);
+      if (user && isSocialOnly(user.password)) {
+        return res.status(400).json({ error: "Sei entrato con Apple o Google: l'account non ha una password. Per impostarne una usa \"Password dimenticata?\"." });
+      }
       if (!user || !(await verifyPassword(parsed.data.password, user.password))) {
         return res.status(401).json({ error: "Password non corretta." });
       }
@@ -450,7 +462,9 @@ export function setupAuth(app: Express) {
     const { password } = req.body ?? {};
     try {
       const user = await storage.getUser(userId);
-      if (!user || typeof password !== "string" || !(await verifyPassword(password, user.password))) {
+      // Chi è entrato con Apple o Google non ha una password: basta la conferma esplicita
+      const socialOk = !!user && isSocialOnly(user.password) && req.body?.confirm === true;
+      if (!user || (!socialOk && (typeof password !== "string" || !(await verifyPassword(password, user.password))))) {
         return res.status(401).json({ error: "Password non corretta." });
       }
       // Gli abbonamenti degli store si disdicono dalle impostazioni di Apple o Google: il server non può chiuderli

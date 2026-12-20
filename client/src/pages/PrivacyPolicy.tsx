@@ -32,6 +32,12 @@ export default function PrivacyPolicy() {
             solo in forma cifrata (non è leggibile da nessuno, nemmeno da noi).
           </li>
           <li>
+            <strong>Accesso con Apple o con Google:</strong> se scegli questi pulsanti, Apple o Google ci
+            confermano la tua identità e ci comunicano la tua email (con Apple può essere un indirizzo
+            anonimo che inoltra i messaggi), il nome se lo condividi e un codice che identifica il tuo
+            account presso di loro. Non riceviamo la tua password di Apple o di Google.
+          </li>
+          <li>
             <strong>Contenuti del guardaroba:</strong> foto dei capi, nome, categoria, colore, marca,
             stagione e note; outfit creati e giorni in cui li hai pianificati.
           </li>
@@ -54,6 +60,23 @@ export default function PrivacyPolicy() {
             breve video per ottenere una creazione in più dello Stylist AI. Solo in quel caso Google AdMob
             tratta i dati del dispositivo descritti al punto 4. Noi conserviamo quanti video hai guardato
             oggi e il codice della conferma inviata da Google.
+          </li>
+          <li>
+            <strong>Statistiche d'uso:</strong> per capire quante persone usano l'app e quali funzioni
+            servono davvero, contiamo i giorni in cui l'app viene aperta e quante volte vengono usate le
+            funzioni (ad esempio "outfit salvato" o "Dress me"). Al posto del tuo account usiamo un codice
+            pseudonimo calcolato con una chiave segreta del nostro server; non registriamo cosa contengono
+            i tuoi capi o i tuoi outfit e non usiamo servizi di analisi esterni.
+          </li>
+          <li>
+            <strong>Segnalazioni di errore:</strong> se l'app si blocca o va in errore, ci invia il
+            messaggio dell'errore, la pagina in cui è avvenuto, la versione dell'app e il tipo di
+            dispositivo e browser, senza il tuo nome, la tua email o i contenuti del tuo armadio.
+          </li>
+          <li>
+            <strong>Messaggi che ci scrivi:</strong> se usi "Scrivici", il testo del messaggio, l'email a
+            cui risponderti, l'email del tuo account e, se lo scegli, le informazioni tecniche (versione,
+            dispositivo, pagina).
           </li>
           <li>
             <strong>Dati tecnici:</strong> cookie di sessione per mantenerti collegato, indirizzo IP e
@@ -89,6 +112,19 @@ export default function PrivacyPolicy() {
             ti chiediamo con il modulo di Google al primo avvio e che puoi cambiare quando vuoi da Profilo,
             "Preferenze pubblicità". Se non acconsenti, vedi solo annunci non personalizzati o limitati.
             Su iPhone ti chiediamo anche il permesso di tracciamento di Apple.
+          </li>
+          <li>
+            <strong>Accesso con Apple o con Google:</strong> esecuzione del contratto, art. 6.1.b GDPR (è
+            il modo di accedere che scegli tu).
+          </li>
+          <li>
+            <strong>Statistiche d'uso pseudonime e segnalazioni di errore</strong> per migliorare l'app e
+            correggere i problemi: legittimo interesse, art. 6.1.f GDPR. Puoi opporti in qualsiasi momento
+            scrivendoci (punto 7).
+          </li>
+          <li>
+            <strong>Rispondere ai tuoi messaggi</strong> inviati con "Scrivici": esecuzione del contratto e
+            legittimo interesse, art. 6.1.b e 6.1.f GDPR.
           </li>
           <li>
             <strong>Sicurezza e prevenzione degli abusi</strong> (limiti ai tentativi di accesso e alle
@@ -139,8 +175,13 @@ export default function PrivacyPolicy() {
             <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">come Google usa i dati delle app dei partner</a>.
           </li>
           <li>
+            <strong>Apple</strong> (Accedi con Apple) e <strong>Google</strong> (Accedi con Google): se scegli
+            di entrare così, confermano la tua identità secondo le loro informative. Non ricevono i contenuti
+            dell'app.
+          </li>
+          <li>
             <strong>Resend</strong> (USA): invio delle email per reimpostare la password (riceve il tuo
-            indirizzo email e il tuo nome).
+            indirizzo email e il tuo nome) e inoltro a noi dei messaggi di "Scrivici".
           </li>
           <li>
             <strong>MET Norway</strong> (Norvegia, istituto meteorologico pubblico): previsioni del meteo.
@@ -186,6 +227,14 @@ export default function PrivacyPolicy() {
             <strong>Abbonamento:</strong> lo stato dell'abbonamento finché hai un account. Eliminare l'account
             non disdice l'abbonamento: va disdetto dalle impostazioni del tuo account Apple o Google. I dati
             dei pagamenti sono conservati da Apple e Google secondo i loro termini e gli obblighi di legge.
+          </li>
+          <li>
+            <strong>Statistiche d'uso e segnalazioni di errore:</strong> 13 mesi, poi vengono cancellate
+            automaticamente. Le statistiche sono pseudonime e non sono collegate al tuo nome o alla tua email.
+          </li>
+          <li>
+            <strong>Messaggi di "Scrivici":</strong> 24 mesi, per seguire la conversazione e i problemi
+            segnalati; puoi chiederne prima la cancellazione.
           </li>
           <li>
             <strong>Capi eliminati:</strong> la foto viene cancellata insieme al capo.

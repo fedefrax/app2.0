@@ -612,7 +612,7 @@ function vProfilo() {
   <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
-  <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="logout">Esci</button></div>
+  <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="adPrivacy">${ic('eye')}Preferenze pubblicità</button><button class="btn" data-act="logout">Esci</button></div>
   <div class="row"><button class="btn danger" data-act="wipe">${ic('trash')}Svuota l'armadio</button><button class="btn ghost danger" data-act="delAcc">Elimina account</button></div>
   <p class="muted xs"><a href="/privacy">Privacy</a> · <a href="/terms">Termini di servizio</a></p></div></div>`;
 }
@@ -2480,6 +2480,10 @@ const A = {
   sgOcc: e => { SG.occ = e.dataset.v; if (!SG.ai || !aiOn()) SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); reSheet(); },
   sgSea: e => { SG.sea = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
   sgStyle: e => { SG.style = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
+  adPrivacy: async () => { const Ad = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+    /* modulo di consenso di Google (UMP): si riapre da qui per cambiare la scelta sugli annunci personalizzati */
+    if (Ad && Ad.showPrivacyOptionsForm) { try { await Ad.showPrivacyOptionsForm(); } catch { toast('Non riesco ad aprire le preferenze ora: riprova più tardi'); } }
+    else toast('Le preferenze sulla pubblicità si gestiscono nell’app per iPhone e Android'); },
   adPrem: () => { closeSheet(); goPrem(''); },
   adWatch: async () => { const a = SG && SG.ads; if (!a || !a.eligible) return;
     const Ad = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;

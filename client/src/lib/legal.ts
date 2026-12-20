@@ -13,6 +13,6 @@ export const LEGAL = {
   /** Fornitore di hosting e database, es. "Render (USA) e Neon (UE)" */
   hostingProvider: null as string | null,
   /** Data dell'ultimo aggiornamento dei testi */
-  lastUpdated: "7 dicembre 2026",
-  lastUpdatedEn: "7 December 2026",
+  lastUpdated: "20 dicembre 2026",
+  lastUpdatedEn: "20 December 2026",
 };

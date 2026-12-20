@@ -46,6 +46,16 @@ export default function PrivacyPolicyEN() {
             outfits. It is not stored in your account.
           </li>
           <li>
+            <strong>Premium subscription:</strong> if you subscribe, payment is made through Apple's App Store
+            or Google Play. We never receive or store your card details: we only receive the subscription
+            status (plan, expiry, free trial, renewal or cancellation).
+          </li>
+          <li>
+            <strong>Rewarded ads:</strong> without Premium you can choose to watch a short video to get one
+            extra Stylist AI creation. Only in that case does Google AdMob process the device data described in
+            section 4. We keep how many videos you watched today and the code of the confirmation sent by Google.
+          </li>
+          <li>
             <strong>Technical data:</strong> a session cookie to keep you signed in, IP address and server
             logs, used for security (for example to block repeated sign-in attempts) and troubleshooting.
           </li>
@@ -68,6 +78,17 @@ export default function PrivacyPolicyEN() {
             given at sign-up and revocable at any time by deleting your account or not using these features.
           </li>
           <li>
+            <strong>Premium subscription</strong> (activation, renewal, cancellation): performance of a
+            contract, Art. 6(1)(b) GDPR.
+          </li>
+          <li>
+            <strong>Rewarded ads:</strong> a video only starts if you choose it. Personalised ads require your
+            consent (Art. 6(1)(a) GDPR and Art. 122 of Legislative Decree 196/2003), which we ask with Google's
+            form at first launch and which you can change at any time in Profile, "Preferenze pubblicità". If you
+            don't consent, you only see non-personalised or limited ads. On iPhone we also ask for Apple's
+            tracking permission.
+          </li>
+          <li>
             <strong>Security and abuse prevention</strong> (limits on sign-in attempts and AI requests,
             technical logs): legitimate interest, Art. 6(1)(f) GDPR.
           </li>
@@ -75,7 +96,10 @@ export default function PrivacyPolicyEN() {
             <strong>Legal obligations</strong>, where applicable: Art. 6(1)(c) GDPR.
           </li>
         </ul>
-        <p>We do not use your data for advertising, commercial profiling or sale to third parties.</p>
+        <p>
+          We do not sell your data or share it with advertisers. Your wardrobe, photos, style preferences and
+          colour analysis are never used for advertising. With Premium you see no ads.
+        </p>
       </Section>
 
       <Section title="4. Who we share data with">
@@ -92,10 +116,28 @@ export default function PrivacyPolicyEN() {
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">OpenAI's privacy policy</a>.
           </li>
           <li>
-            <strong>Shopify</strong> (Canada): when you open a suggested item, the item name is sent to the
+            <strong>Shopify</strong> (Canada), when the "Nei negozi" (in shops) feature is on: when you open a suggested item, the item name is sent to the
             Shopify catalog to show you products from shops. We don't send your name, email or wardrobe.
             Product photos are loaded from Shopify's servers when you view them. See{" "}
             <a href="https://www.shopify.com/legal/privacy" target="_blank" rel="noopener noreferrer">Shopify's privacy policy</a>.
+          </li>
+          <li>
+            <strong>Apple</strong> (App Store) and <strong>Google</strong> (Google Play): they handle the Premium
+            subscription payment as sellers, under their own privacy policies. They receive your Apple or Google
+            account data, not the app's content.
+          </li>
+          <li>
+            <strong>RevenueCat</strong> (USA): tells us the status of subscriptions bought through the stores.
+            It receives an anonymous user code and purchase data, not your name, email or wardrobe. See{" "}
+            <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener noreferrer">RevenueCat's privacy policy</a>.
+          </li>
+          <li>
+            <strong>Google AdMob</strong> (Google Ireland Ltd., with transfers to Google LLC, USA): shows rewarded
+            videos and confirms to us when a video has been watched. As an independent controller for its own
+            advertising purposes, it processes the device's advertising identifier (if you allow it), IP address,
+            device model and operating system, and ad interactions. To receive the confirmation we pass it a code
+            for your account, never your name or email. See{" "}
+            <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses data from partner apps</a>.
           </li>
           <li>
             <strong>Resend</strong> (USA): sending password reset emails (receives your email address and name).
@@ -112,6 +154,14 @@ export default function PrivacyPolicyEN() {
         </ul>
       </Section>
 
+      <Section title="4a. Links to external sites">
+        <p>
+          Some buttons, such as "Cercalo su eBay", open third-party sites. When you use them you leave the app
+          and that site's privacy policy applies. We only send the search text (item name and colour), not your
+          personal data.
+        </p>
+      </Section>
+
       <Section title="5. Transfers outside the European Union">
         <p>
           Some providers are located outside the European Economic Area. Switzerland and
@@ -126,6 +176,15 @@ export default function PrivacyPolicyEN() {
           <li>
             <strong>Account and content:</strong> for as long as you have an account. If you delete it, we
             immediately delete your account, items, photos, outfits, calendar and preferences from our database.
+          </li>
+          <li>
+            <strong>Ad and AI usage counters</strong> (videos watched today, latest Google confirmation codes,
+            creations used this month): for as long as you have an account; they reset daily or monthly.
+          </li>
+          <li>
+            <strong>Subscription:</strong> the subscription status for as long as you have an account. Deleting
+            your account does not cancel the subscription: cancel it in your Apple or Google account settings.
+            Payment data is kept by Apple and Google under their terms and legal obligations.
           </li>
           <li><strong>Deleted items:</strong> the photo is deleted together with the item.</li>
           <li><strong>Password reset links:</strong> valid for 1 hour and usable only once.</li>
@@ -144,6 +203,7 @@ export default function PrivacyPolicyEN() {
         <p>You can exercise many of these rights directly in the app, on the Profile page:</p>
         <ul>
           <li>"Modifica nome" and "Cambia email" to correct your data;</li>
+          <li>"Preferenze pubblicità" to give or withdraw consent to personalised ads;</li>
           <li>"Scarica i miei dati" to download a copy of all your data in JSON format;</li>
           <li>"Elimina account" to delete your account and all content.</li>
         </ul>
@@ -171,11 +231,17 @@ export default function PrivacyPolicyEN() {
         </p>
       </Section>
 
-      <Section title="10. Cookies">
+      <Section title="10. Cookies and device identifiers">
         <p>
-          We only use a technical session cookie ("armadio.sid"), needed to keep you signed in, and browser
-          storage to remember the city chosen for the weather. We do not use profiling, analytics or
-          third-party cookies, so no cookie consent is required.
+          We use a technical session cookie ("armadio.sid"), needed to keep you signed in, and device storage to
+          remember preferences such as the weather city. These do not require consent.
+        </p>
+        <p>
+          In the iPhone and Android app, Google AdMob may use the device's advertising identifier and similar
+          technologies to show and measure rewarded videos. It uses them for personalisation only with your
+          consent, collected with a certified form (IAB TCF) at first launch and changeable in Profile,
+          "Preferenze pubblicità". You can also reset or limit the advertising identifier in your phone settings.
+          We do not use our own analytics or profiling cookies.
         </p>
       </Section>
 

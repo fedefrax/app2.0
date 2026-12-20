@@ -30,7 +30,7 @@ const sysDoc = async <T>(key: string) => (await storage.getDoc(SYS_USER, key)) a
 /** Funzioni che l'app può segnalare (tutto il resto viene ignorato). */
 export const EVENTS = [
   "capoSalvato", "outfitSalvato", "indossatoOggi", "dressMe", "stylist", "valigia", "agenda", "obiettivo", "wishlist",
-  "trucco", "taglie", "armocromia", "tema", "premiumVisto", "videoGuardato", "condividi", "esporta", "scrivici",
+  "trucco", "taglie", "armocromia", "tema", "premiumVisto", "videoGuardato", "condividi", "esporta", "scrivici", "parere",
 ] as const;
 type Buf = { act: Map<string, Set<string>>; nw: Map<string, Set<string>>; feat: Map<string, Map<string, number>> };
 const buf: Buf = { act: new Map(), nw: new Map(), feat: new Map() };

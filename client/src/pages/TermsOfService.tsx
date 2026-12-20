@@ -85,6 +85,11 @@ export default function TermsOfService() {
           <li>ottenere punti, livelli o ricompense con trucchi, più account o strumenti automatici;</li>
           <li>interferire con il funzionamento dell'App o diffondere software dannoso.</li>
         </ul>
+        <p>
+          Con "Chiedi un parere" crei un link pubblico: chiunque lo riceva può vedere l'immagine e la domanda e
+          rispondere. Condividilo solo con persone di cui ti fidi e non usarlo per spam o per raccogliere dati di
+          altri. Puoi chiudere o cancellare il link in qualsiasi momento; scade comunque dopo 7 giorni.
+        </p>
       </Section>
 
       <Section title="6. Intelligenza artificiale e limiti di utilizzo">

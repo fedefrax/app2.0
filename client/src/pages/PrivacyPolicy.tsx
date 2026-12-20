@@ -69,6 +69,13 @@ export default function PrivacyPolicy() {
             i tuoi capi o i tuoi outfit e non usiamo servizi di analisi esterni.
           </li>
           <li>
+            <strong>Pareri delle amiche:</strong> se usi "Chiedi un parere", salviamo l'immagine del collage
+            scelto, la domanda e, se vuoi, il tuo nome, e creiamo un link casuale. Chi apre il link vede solo
+            queste cose. Delle persone che rispondono salviamo la risposta, il commento e il nome se li
+            scrivono, e un codice casuale del loro browser per permettere di cambiare idea; non chiediamo
+            email né account.
+          </li>
+          <li>
             <strong>Segnalazioni di errore:</strong> se l'app si blocca o va in errore, ci invia il
             messaggio dell'errore, la pagina in cui è avvenuto, la versione dell'app e il tipo di
             dispositivo e browser, senza il tuo nome, la tua email o i contenuti del tuo armadio.
@@ -121,6 +128,10 @@ export default function PrivacyPolicy() {
             <strong>Statistiche d'uso pseudonime e segnalazioni di errore</strong> per migliorare l'app e
             correggere i problemi: legittimo interesse, art. 6.1.f GDPR. Puoi opporti in qualsiasi momento
             scrivendoci (punto 7).
+          </li>
+          <li>
+            <strong>Pareri delle amiche:</strong> esecuzione del contratto per chi crea la domanda (art. 6.1.b
+            GDPR); per chi risponde, il suo consenso dato inviando la risposta (art. 6.1.a GDPR).
           </li>
           <li>
             <strong>Rispondere ai tuoi messaggi</strong> inviati con "Scrivici": esecuzione del contratto e
@@ -231,6 +242,10 @@ export default function PrivacyPolicy() {
           <li>
             <strong>Statistiche d'uso e segnalazioni di errore:</strong> 13 mesi, poi vengono cancellate
             automaticamente. Le statistiche sono pseudonime e non sono collegate al tuo nome o alla tua email.
+          </li>
+          <li>
+            <strong>Pareri delle amiche:</strong> il link scade dopo 7 giorni (o prima, se lo chiudi); domanda,
+            immagini e risposte vengono cancellate dopo 30 giorni, quando elimini la domanda o il tuo account.
           </li>
           <li>
             <strong>Messaggi di "Scrivici":</strong> 24 mesi, per seguire la conversazione e i problemi

@@ -69,6 +69,12 @@ export default function PrivacyPolicyEN() {
             analytics services.
           </li>
           <li>
+            <strong>Friends' opinions:</strong> if you use "Ask for an opinion", we store the collage image you
+            chose, the question and, if you want, your name, and create a random link. Anyone who opens the link
+            sees only these. For the people who answer we store their answer, their comment and name if they write
+            them, and a random code from their browser so they can change their mind; we ask for no email or account.
+          </li>
+          <li>
             <strong>Error reports:</strong> if the app crashes or hits an error, it sends us the error message,
             the page where it happened, the app version and the device and browser type, without your name,
             your email or your wardrobe content.
@@ -118,6 +124,10 @@ export default function PrivacyPolicyEN() {
             <strong>Pseudonymous usage statistics and error reports</strong> to improve the app and fix
             problems: legitimate interest, Art. 6(1)(f) GDPR. You can object at any time by writing to us
             (section 7).
+          </li>
+          <li>
+            <strong>Friends' opinions:</strong> performance of the contract for the person asking (Art. 6(1)(b)
+            GDPR); for the person answering, their consent given by sending the answer (Art. 6(1)(a) GDPR).
           </li>
           <li>
             <strong>Replying to your messages</strong> sent with "Write to us": performance of the contract
@@ -221,6 +231,7 @@ export default function PrivacyPolicyEN() {
             Payment data is kept by Apple and Google under their terms and legal obligations.
           </li>
           <li><strong>Usage statistics and error reports:</strong> 13 months, then deleted automatically. Statistics are pseudonymous and not linked to your name or email.</li>
+          <li><strong>Friends' opinions:</strong> the link expires after 7 days (or sooner if you close it); the question, images and answers are deleted after 30 days, when you delete the question or when you delete your account.</li>
           <li><strong>"Write to us" messages:</strong> 24 months, to follow up on the conversation and reported problems; you can ask us to delete them sooner.</li>
           <li><strong>Deleted items:</strong> the photo is deleted together with the item.</li>
           <li><strong>Password reset links:</strong> valid for 1 hour and usable only once.</li>

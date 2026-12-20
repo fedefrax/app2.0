@@ -96,6 +96,7 @@ Più avanti, con molti utenti, le foto si possono spostare su uno spazio per fil
 
 - Registrazione e accesso con email e password (`server/auth.ts`), password cifrate con scrypt, sessioni nel database.
 - Accedi con Apple / con Google (`server/social.ts`): il server controlla la firma del token con le chiavi pubbliche di Apple e Google, il destinatario, l'emittente e la scadenza. Un account creato con email e password non si collega da solo a un accesso Apple/Google con la stessa email (si entra con la password). Gli account senza password si eliminano con una conferma.
+- "Chiedi un parere a un'amica" (`server/ask.ts`): link casuale con pagina pubblica `/a/<codice>` (con CSP rigida, senza indicizzazione), risposte anonime con limiti per IP, scadenza 7 giorni, cancellazione dopo 30 giorni e con l'account.
 - Statistiche d'uso pseudonime, segnalazione degli errori e messaggi "Scrivici" (`server/insights.ts`), letti dai soci in Tu › Uso dell'app. Niente servizi esterni; statistiche ed errori si cancellano dopo 13 mesi.
 - Tutte le API tranne `/api/auth/*` e `/api/health` richiedono l'accesso; ogni utente vede solo i propri dati.
 - Limiti: 10 tentativi di accesso ogni 15 minuti per IP; AI per utente (al giorno e al minuto); video con ricompensa al massimo 3 al giorno.

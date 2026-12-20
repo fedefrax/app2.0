@@ -327,6 +327,10 @@ export class MemStorage implements IStorage {
     this.blobs.get(userId)!.set(hash, { mime, data });
   }
 
+  async deleteBlob(userId: string, hash: string): Promise<void> {
+    this.blobs.get(userId)?.delete(hash);
+  }
+
   async getBlob(userId: string, hash: string) {
     return this.blobs.get(userId)?.get(hash);
   }

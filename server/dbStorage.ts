@@ -174,6 +174,10 @@ export class DatabaseStorage implements IStorage {
     await this.db.insert(userBlobs).values({ userId, hash, mime, size: data.length, data }).onConflictDoNothing();
   }
 
+  async deleteBlob(userId: string, hash: string): Promise<void> {
+    await this.db.delete(userBlobs).where(and(eq(userBlobs.userId, userId), eq(userBlobs.hash, hash)));
+  }
+
   async getBlob(userId: string, hash: string) {
     const [row] = await this.db.select({ mime: userBlobs.mime, data: userBlobs.data }).from(userBlobs)
       .where(and(eq(userBlobs.userId, userId), eq(userBlobs.hash, hash)));

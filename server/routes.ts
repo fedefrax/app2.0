@@ -8,6 +8,7 @@ import { registerBilling, premiumOf, requirePremium, countAiCall, paymentsOn } f
 import { registerAds, registerAdsCallback } from "./ads";
 import { socialConfig } from "./social";
 import { registerInsights, registerInsightsPublic } from "./insights";
+import { registerAsk, registerAskPublic } from "./ask";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
@@ -156,11 +157,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdsCallback(app);
   // Segnalazione degli errori dell'app: anche senza accesso (vedi server/insights.ts)
   registerInsightsPublic(app);
+  // "Chiedi un parere a un'amica": pagina pubblica e risposte senza accesso (vedi server/ask.ts)
+  registerAskPublic(app);
 
   // Tutto il resto delle API richiede l'accesso
   app.use("/api", (req, res, next) => (req.path.startsWith("/auth/") ? next() : requireAuth(req, res, next)));
   // Statistiche d'uso pseudonime, Scrivici e pannello dei soci (vedi server/insights.ts)
   registerInsights(app, currentUserId);
+  registerAsk(app, currentUserId);
 
   // Esportazione dei propri dati (GDPR, diritto alla portabilità)
   app.get("/api/auth/export", requireAuth, async (req, res) => {

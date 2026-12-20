@@ -1,5 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { registerSocial, isSocialOnly } from "./social";
+import { deleteAsksOf } from "./ask";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import createMemoryStore from "memorystore";
@@ -471,6 +472,7 @@ export function setupAuth(app: Express) {
       // Prima le foto sul disco, poi i dati nel database
       const items = await storage.getItemsByUser(userId);
       await Promise.all(items.map((item) => deleteUploadedFile(item.imagePath)));
+      await deleteAsksOf(userId);
       await storage.deleteUserData(userId);
       await destroyUserSessions(userId);
       req.session.destroy(() => {

@@ -128,6 +128,7 @@ export interface IStorage {
   // Foto salvate a parte (vedi server/images.ts)
   putBlob(userId: string, hash: string, mime: string, data: Buffer): Promise<void>;
   getBlob(userId: string, hash: string): Promise<{ mime: string; data: Buffer } | undefined>;
+  deleteBlob(userId: string, hash: string): Promise<void>;
   listBlobs(userId: string): Promise<{ hash: string; size: number }[]>;
   deleteBlobs(userId: string, hashes: string[]): Promise<void>;
   /** Totale delle foto salvate, per il pannello Incassi. */

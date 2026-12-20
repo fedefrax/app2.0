@@ -84,6 +84,11 @@ export default function TermsOfServiceEN() {
           <li>obtain points, levels or rewards through tricks, multiple accounts or automated tools;</li>
           <li>interfere with the App's operation or distribute malicious software.</li>
         </ul>
+        <p>
+          "Ask for an opinion" creates a public link: anyone who receives it can see the image and the question and
+          answer. Share it only with people you trust and do not use it for spam or to collect other people's data.
+          You can close or delete the link at any time; it expires after 7 days anyway.
+        </p>
       </Section>
 
       <Section title="6. Artificial intelligence and usage limits">

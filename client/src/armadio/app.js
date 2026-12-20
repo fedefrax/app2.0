@@ -147,6 +147,7 @@ async function load() {
   await premSync();
   await rewardsSync();
   setTimeout(() => { try { reviewMaybe('open'); } catch {} }, 4000);
+  setTimeout(() => askLoad(), 1500);
 }
 
 /* ---------- AI (sul server) e dettatura (nel browser) ---------- */
@@ -350,7 +351,7 @@ function sampleData() {
 
 /* ---------- navigazione ---------- */
 const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
+const SUBV = {pareri: 'outfit', premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -531,6 +532,7 @@ function vOutfit() {
     .sort((a, b) => oq ? ((b.name || '').toLowerCase().includes(oq) - (a.name || '').toLowerCase().includes(oq)) : 0);
   return `<div class="stack"><div class="top"><div><p class="over">${S.outfits.length} outfit salvati</p><h1>Outfit</h1></div><button class="btn pri" data-act="maker">${ic('plus')}Crea</button></div>
   <div class="oacts"><button class="oact dm" data-act="dressMe"><span class="oai">${ic('shuffle')}</span><b>Dress me</b><span>Un look a caso con i tuoi capi</span></button><button class="oact sa" data-act="stylist"><span class="oai">${ic('spark')}</span><b>Stylist AI</b><span>L’AI ti propone un look</span></button></div>
+  <button class="card akentry" data-act="go" data-to="pareri"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Pareri delle amiche</b>${askBadge()}<span class="muted xs" style="display:block">${ASK.list.length ? `${ASK.list.length} domand${ASK.list.length === 1 ? 'a' : 'e'} · le risposte arrivano qui` : 'Chiedi a un’amica come ti sta un outfit'}</span></span>${ic('right')}</button>
   ${S.outfits.length ? `<div class="srch">${ic('search')}<input type="search" id="oq" data-in="oq" value="${esc(UI.oq)}" placeholder="Cerca un outfit per nome" aria-label="Cerca outfit"></div>` : ''}
   ${lbs.length > 1 ? `<div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('folder')}Lookbook</p><div class="chips catchips">${chipsHtml(lbs.map(l => [l, l === 'tutti' ? 'Tutti' : l]), UI.lb, 'lb')}</div></div>` : ''}
   <div class="row between"><span class="muted sm">${list.length} outfit${oq ? ` per “${esc(UI.oq.trim())}”` : ''}</span>${list.length ? gridSeg() : ''}</div>
@@ -1105,7 +1107,7 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
   <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
   <button class="btn ghost" data-act="recHide" data-k="${esc(k)}">Non fa per me</button></div>`; }); }
 
-const VIEWS = {premium: vPremium, incassi: vIncassi, uso: vUso, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
+const VIEWS = {pareri: vPareri, premium: vPremium, incassi: vIncassi, uso: vUso, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
 function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
@@ -1657,7 +1659,7 @@ function shOutfit(id) { DELC = null; openSheet(() => { const o = S.outfits.find(
   return `${shTop(esc(o.name), esc([(OCC.find(x => x[0] === o.occ) || [, ''])[1], o.lookbook].filter(Boolean).join(' · ')))}${collage(o.items)}${mkPanel(o.items, o.occ, o.mk, 'outfit:' + o.id)}
   <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${o.items.map(itemById).filter(Boolean).map(i => tileItem(i)).join('')}</div>
   <div class="row" style="margin-top:16px;flex-wrap:nowrap"><input type="date" id="odate" value="${today()}" aria-label="Data"><button class="btn pri" data-act="planOutfit" data-id="${o.id}">Pianifica</button></div>
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="wearOutfit" data-id="${o.id}">${ic('check')}Indossato oggi</button><button class="btn" data-act="editOutfit" data-id="${o.id}">${ic('edit')}Modifica</button><button class="btn danger" data-act="delOutfit" data-id="${o.id}">${ic('trash')}${DELC === o.id ? 'Conferma' : 'Elimina'}</button></div>`; }); }
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="wearOutfit" data-id="${o.id}">${ic('check')}Indossato oggi</button><button class="btn" data-act="askOpen" data-id="${o.id}">${ic('chat')}Chiedi un parere</button><button class="btn" data-act="editOutfit" data-id="${o.id}">${ic('edit')}Modifica</button><button class="btn danger" data-act="delOutfit" data-id="${o.id}">${ic('trash')}${DELC === o.id ? 'Conferma' : 'Elimina'}</button></div>`; }); }
 
 /* creatore outfit */
 let MK = null;
@@ -1816,7 +1818,7 @@ function shSuggest(o = {}) {
       ${collage(SG.ids)}<div class="sgnames">${its.map(i => `<span><i style="background:${HEX[i.color] || '#999'}"></i>${esc(i.name)}</span>`).join('')}</div></div>
       ${SG.why ? `<div class="sgwhy"><span class="sgav">${ic('spark')}</span><div><p class="over">Perché funziona</p><p>${esc(SG.why)}</p></div></div>` : ''}
       ${accPanel(SG.ids, 'accS', SG)}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
-      <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div>`
+      <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div><button class="btn ghost full" data-act="askSG">${ic('chat')}Chiedi un parere a un’amica</button>`
     : live ? `<div class="sgempty"><div class="sgorb" aria-hidden="true">${ic('spark')}</div><b>Pronto quando vuoi</b><p class="muted sm">Scegli occasione e stile, aggiungi un dettaglio se ti va, poi tocca “Proponi un outfit”.</p></div>` : ''}</div>`; });
   if (SG.ai && !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), null, SG.style, SG.sea); reSheet(); }
   if (SG.ai && aiOn()) adRefresh();
@@ -2190,6 +2192,7 @@ function shWish(w = null) { WF = {id: null, name: '', sub: 'maglioni', color: 'n
   <div class="gap8"><p class="over">Colore · ${esc(WF.color)}</p><div class="row">${COLORS.map(([n, h]) => `<button class="sw ${WF.color === n ? 'on' : ''}" style="background:${h}" data-act="wCol" data-v="${n}" aria-label="${n}"></button>`).join('')}</div></div>`}
   <div class="two"><label class="f"><span>Prezzo (€)</span><input type="number" data-w="price" value="${esc(WF.price)}"></label><label class="f"><span>Link al negozio</span><input type="text" inputmode="url" autocapitalize="off" data-w="link" value="${esc(WF.link)}" placeholder="Incolla il link"></label></div>
   ${pr.length ? `<div class="gap8"><p class="over">Lo abbini con</p><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${pr.map(i => tileItem(i)).join('')}</div></div>` : ''}
+  ${WF.id && !b ? `<button class="btn full" data-act="askWish">${ic('chat')}Lo compro? Chiedi a un’amica</button>` : ''}
   <button class="btn pri full" data-act="wishSave">${WF.id ? 'Salva' : 'Aggiungi alla wishlist'}</button></div>`; }); }
 
 function shTrip() { const t = today(); SHEET_T = {dest: '', from: addDays(t, 7), to: addDays(t, 10), climate: 'mite'}; openSheet(() => `${shTop('Nuovo viaggio')}<div class="gap16">
@@ -2234,6 +2237,34 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  askOpen: e => shAsk({outfit: e.dataset.id}),
+  askSG: () => { if (!SG || !SG.ids || !SG.ids.length) return; shAsk({ids: SG.ids, label: SG.name || 'Look di oggi'}); },
+  askWish: () => { if (!WF) return; const w = {...WF, name: (WF.name || '').trim() || 'Questo capo'}; shAsk({wish: w, label: w.name}); },
+  askKind: e => { const A = ASK.cur; akKeep(); A.kind = e.dataset.v; A.q = ''; reSheet(); },
+  askOther: e => { akKeep(); ASK.cur.other = e.dataset.v; reSheet(); },
+  askQ: e => { akKeep(); ASK.cur.q = e.dataset.v; reSheet(); },
+  askGo: async () => { const A = ASK.cur; if (!A || A.busy) return; const q = (val('#akQ') || '').trim() || AKQ[A.kind][0]; A.q = q; A.name = !!($('#akName') || {}).checked;
+    if (q.length < 2) return toast('Scrivi la domanda'); if (A.kind === 'ab' && !A.other) return toast('Scegli il secondo outfit');
+    A.busy = true; reSheet();
+    try {
+      const o2 = A.other && S.outfits.find(o => o.id === A.other);
+      const pics = A.kind === 'buy' ? [await askPic([], A.wish)] : A.kind === 'ab' ? [await askPic(A.ids), await askPic(o2.items)] : [await askPic(A.ids)];
+      const labels = A.kind === 'ab' ? [A.label || 'Outfit 1', o2.name || 'Outfit 2'] : [A.label || ''];
+      let a;
+      if (LIVE()) a = (await api('POST', '/api/ask', {kind: A.kind, q, labels, pics, name: A.name ? uName() : ''})).ask;
+      else { const t = uid().replace(/[^A-Za-z0-9]/g, '').padEnd(16, 'x').slice(0, 16); a = {token: t, url: 'https://armadio.app/a/' + t, kind: A.kind, q, who: A.name ? uName() : '', labels, pics, created: Date.now(), exp: Date.now() + 7 * 864e5, open: true, closed: false, tally: {}, answers: [], unseen: 0}; }
+      ASK.list.unshift(a); ASK.loaded = true; A.busy = false; A.done = a; reSheet();
+    } catch (err) { A.busy = false; reSheet(); toast(err.message || 'Non riesco a creare il link'); } },
+  askShare: e => { const a = askFind(e.dataset.t); if (a) askShareLink(a); },
+  askCopy: async e => { const a = askFind(e.dataset.t); if (!a) return; try { await navigator.clipboard.writeText(akMsg(a)); toast('Link copiato: incollalo in chat'); } catch { toast(a.url); } },
+  askClose: async e => { const a = askFind(e.dataset.t); if (!a) return; a.open = false; a.closed = true; render(); if (LIVE()) { try { await api('POST', `/api/ask/${a.token}/close`); } catch { toast('Non riesco a chiuderla'); } } },
+  askDel: async e => { const t = e.dataset.t; ASK.list = ASK.list.filter(a => a.token !== t); render(); if (LIVE()) { try { await api('DELETE', '/api/ask/' + t); } catch {} } toast('Domanda eliminata'); },
+  askFakeGo: e => { const a = askFind(e.dataset.t); if (!a) return; askFake(a); ASK.unseen = ASK.list.reduce((n, x) => n + x.unseen, 0); render(); },
+  askPreview: e => { const a = askFind(e.dataset.t); if (!a) return; openSheet(() => `${shTop(a.who ? esc(a.who) + ' ti chiede un parere' : 'Ti chiedono un parere', 'Così la vede la tua amica')}<div class="gap16 akfriend"><h2 style="margin:0">${esc(a.q)}</h2>
+    <div class="akpics ${a.kind === 'ab' ? 'two' : ''}">${a.pics.map((p, i) => `<div><img src="${esc(p)}" alt="" style="width:100%;border-radius:16px;display:block">${a.kind === 'ab' ? `<b>${i + 1}</b>` : ''}</div>`).join('')}</div>
+    <div class="akvotes ${AKV[a.kind].length === 2 ? 'two' : ''}">${AKV[a.kind].map(([k, l]) => `<button class="btn" data-act="askPrevVote" data-t="${a.token}" data-v="${k}">${l}</button>`).join('')}</div>
+    <p class="muted xs" style="margin:0">Nella pagina vera può anche scrivere un consiglio e il suo nome. Non serve l’app né un account.</p></div>`); },
+  askPrevVote: e => { const a = askFind(e.dataset.t); if (!a) return; a.answers.unshift({v: e.dataset.v, c: '', n: '', at: Date.now()}); a.tally[e.dataset.v] = (a.tally[e.dataset.v] || 0) + 1; a.unseen++; ASK.unseen++; closeSheet(); toast('Risposta inviata: la trovi in Pareri delle amiche'); },
   usoRetry: () => { USO.err = ''; usoFetch(); render(); }, usoTab: e => { USO.tab = e.dataset.v; render(); },
   usoDone: async e => { const f = USO.data && USO.data.feedback.find(x => x.id === e.dataset.id); if (!f) return; f.done = !f.done; render(); if (LIVE()) { try { await api('POST', '/api/admin/feedback/' + encodeURIComponent(f.id) + '/done'); } catch { f.done = !f.done; render(); toast('Non riesco a salvare'); } } },
   fbOpen: () => { FB.type = 'problema'; FB.msg = ''; FB.mail = undefined; FB.tech = true; shFeedback(); },
@@ -2997,8 +3028,8 @@ function vIncassi() {
 /* ---------- statistiche d'uso, segnalazione errori, Scrivici, recensione negli store ---------- */
 const LIVE = () => !!CONFIG.account;
 /* azioni dell'app che contiamo (solo il nome della funzione, mai il contenuto) */
-const EVMAP = {saveItem: 'capoSalvato', saveOutfit: 'outfitSalvato', sgSave: 'outfitSalvato', wearOutfit: 'indossatoOggi', dressMe: 'dressMe', stylist: 'stylist', tripSave: 'valigia', gSave: 'obiettivo', wishSave: 'wishlist', mkSave: 'trucco', armoAI: 'armocromia', adWatch: 'videoGuardato'};
-const EVIEW = ['agenda', 'valigia', 'taglie', 'armocromia', 'stats', 'wishlist', 'obiettivi', 'premium', 'personalizza', 'anno', 'trucchi'];
+const EVMAP = {saveItem: 'capoSalvato', saveOutfit: 'outfitSalvato', sgSave: 'outfitSalvato', wearOutfit: 'indossatoOggi', dressMe: 'dressMe', stylist: 'stylist', tripSave: 'valigia', gSave: 'obiettivo', wishSave: 'wishlist', mkSave: 'trucco', armoAI: 'armocromia', adWatch: 'videoGuardato', askGo: 'parere'};
+const EVIEW = ['pareri', 'agenda', 'valigia', 'taglie', 'armocromia', 'stats', 'wishlist', 'obiettivi', 'premium', 'personalizza', 'anno', 'trucchi'];
 const EVSEEN = new Set();
 function track(e) {
   if (!LIVE() || !e) return;
@@ -3092,6 +3123,85 @@ function vUso() {
     <div class="row"><button class="btn sm" data-act="usoDone" data-id="${esc(f.id)}">${ic('check')}${f.done ? 'Segna da leggere' : 'Fatto'}</button></div></div>`).join('')}</div>` : '<div class="empty"><h3>Ancora nessun messaggio</h3><p class="muted">I messaggi di “Scrivici” arrivano qui.</p></div>';
   return `<div class="stack">${backBtn('profilo')}${head}${tabs}${body}</div>`;
 }
+/* ---------- chiedi un parere a un'amica: link da condividere, risposte che tornano qui ---------- */
+const ASK = {list: [], unseen: 0, loaded: false, told: false, cur: null};
+const AKV = {ok: [['si', '😍 Sì'], ['forse', '🤔 Così così'], ['no', '🙅 Cambierei']], ab: [['a', 'Il primo'], ['b', 'Il secondo']], buy: [['si', '🛍️ Prendilo'], ['forse', '🤔 Aspetta'], ['no', '🙅 Lascia stare']]};
+const AKQ = {ok: ['Va bene per il lavoro?', 'Va bene per una cena?', 'Va bene per un matrimonio?', 'Come mi sta per il weekend?'], ab: ['Quale dei due per stasera?', 'Quale dei due per il lavoro?', 'Quale dei due per la festa?'], buy: ['Lo compro?', 'Mi servirebbe davvero?']};
+/* collage quadrato in JPEG: foto dei capi o le loro sagome */
+async function askPic(ids, wish) {
+  const its = wish ? [wish] : ids.map(itemById).filter(Boolean).slice(0, 6), W = 900, c = document.createElement('canvas'); c.width = W; c.height = W;
+  const x = c.getContext('2d'); x.fillStyle = '#F5F0EA'; x.fillRect(0, 0, W, W);
+  const n = Math.max(1, its.length), cols = n === 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), g = 18, cw = (W - g * (cols + 1)) / cols, ch = (W - g * (rows + 1)) / rows;
+  for (let k = 0; k < its.length; k++) {
+    const it = its[k], cx = g + (k % cols) * (cw + g), cy = g + Math.floor(k / cols) * (ch + g);
+    x.save(); x.beginPath(); x.roundRect ? x.roundRect(cx, cy, cw, ch, 22) : x.rect(cx, cy, cw, ch); x.fillStyle = '#FFFDFA'; x.fill(); x.clip();
+    try {
+      if (it.photo) { const im = await loadImg(it.photo), s = Math.max(cw / im.width, ch / im.height); x.drawImage(im, cx + (cw - im.width * s) / 2, cy + (ch - im.height * s) / 2, im.width * s, im.height * s); }
+      else { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${SH[it.sub] || SH.borse}" fill="${HEX[it.color] || '#9a9692'}" stroke="rgba(0,0,0,.22)" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+        const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), s = Math.min(cw, ch) * .78; x.drawImage(im, cx + (cw - s) / 2, cy + (ch - s) / 2, s, s); }
+    } catch {}
+    x.restore();
+  }
+  return c.toDataURL('image/jpeg', .82);
+}
+async function askLoad(quiet) {
+  if (!LIVE()) { ASK.loaded = true; return; }
+  try { const r = await api('GET', '/api/ask'); ASK.list = r.asks; ASK.unseen = r.unseen; ASK.loaded = true; } catch { return; }
+  if (!quiet && ASK.unseen && !ASK.told) { ASK.told = true; toast(ASK.unseen === 1 ? 'Un’amica ti ha dato il suo parere' : `Le tue amiche ti hanno dato ${ASK.unseen} pareri`); }
+  if (['pareri', 'outfit'].includes(route())) render();
+}
+/* scheda: scegli la domanda */
+function shAsk(src) {
+  const ao = src.outfit ? S.outfits.find(o => o.id === src.outfit) : null;
+  ASK.cur = {kind: src.wish ? 'buy' : 'ok', ids: src.ids || (ao ? ao.items : []), label: src.label || (ao ? ao.name : ''), wish: src.wish || null, other: null, q: '', name: !!uName(), busy: false, done: null};
+  openSheet(() => { const A = ASK.cur;
+    if (A.done) return askDoneHtml(A.done);
+    const others = S.outfits.filter(o => !ao || o.id !== ao.id).slice(0, 24);
+    const q = A.q || AKQ[A.kind][0];
+    return `${shTop('Chiedi un parere', 'A un’amica o a chi vuoi')}<div class="gap16">
+    <p class="muted sm" style="margin:0">Le mandi un link: risponde con un tocco dal telefono, senza scaricare niente. La risposta arriva qui.</p>
+    ${A.wish ? '' : `<div class="chips">${chipsHtml([['ok', 'Come mi sta?'], ['ab', 'Quale dei due?']], A.kind, 'askKind')}</div>`}
+    <div class="akpics ${A.kind === 'ab' ? 'two' : ''}"><div>${A.wish ? `<div class="collage c1">${A.wish.photo ? `<img src="${esc(A.wish.photo)}" alt="">` : shape(A.wish.sub, A.wish.color)}</div>` : collage(A.ids)}${A.kind === 'ab' ? '<b>1</b>' : ''}</div>
+      ${A.kind === 'ab' ? `<div>${A.other ? collage(S.outfits.find(o => o.id === A.other).items) : `<div class="collage c1"><div class="muted sm">Scegli qui sotto</div></div>`}<b>2</b></div>` : ''}</div>
+    ${A.kind === 'ab' ? (others.length ? `<div class="gap8"><p class="over">Con quale outfit lo confronti?</p><div class="akpick">${others.map(o => `<button class="${A.other === o.id ? 'on' : ''}" data-act="askOther" data-v="${o.id}" aria-label="${esc(o.name)}">${collage(o.items)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>` : '<p class="note">Salva almeno un altro outfit per fare il confronto.</p>') : ''}
+    <div class="gap8"><p class="over">La domanda</p><div class="chips wrap">${AKQ[A.kind].map(t => `<button class="chip ${q === t ? 'on' : ''}" data-act="askQ" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <input type="text" id="akQ" maxlength="100" value="${esc(q)}" aria-label="Scrivi la tua domanda"></div>
+    ${uName() ? `<label class="fbck"><input type="checkbox" id="akName" ${A.name ? 'checked' : ''}><span>Mostra il mio nome (${esc(uName())}) nella pagina</span></label>` : ''}
+    <button class="btn pri full" data-act="askGo" ${A.busy || (A.kind === 'ab' && !A.other) ? 'disabled' : ''}>${A.busy ? '<i class="spin"></i>Preparo il link…' : ic('share') + 'Crea il link'}</button>
+    <p class="muted xs" style="margin:0">Chi apre il link vede solo ${A.kind === 'ab' ? 'questi due outfit' : 'questa immagine'} e la domanda. Il link scade dopo 7 giorni.</p></div>`; });
+}
+function askDoneHtml(a) {
+  return `${shTop('Link pronto', 'Mandalo a chi vuoi')}<div class="gap16"><div class="aklink"><span>${esc(a.url)}</span></div>
+  <div class="row">${navigator.share || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) ? `<button class="btn pri" data-act="askShare" data-t="${a.token}">${ic('share')}Condividi</button>` : ''}<button class="btn" data-act="askCopy" data-t="${a.token}">${ic('copy')}Copia il link</button></div>
+  ${LIVE() ? '' : `<button class="btn ghost" data-act="askPreview" data-t="${a.token}">${ic('eye')}Guarda cosa vede la tua amica (prova)</button>`}
+  <p class="muted sm" style="margin:0">Le risposte arrivano in Outfit › Pareri delle amiche.</p><button class="btn full" data-act="go" data-to="pareri">Vai ai pareri</button></div>`;
+}
+const akMsg = a => `${a.q} Rispondi con un tocco 👉 ${a.url}`;
+async function askShareLink(a) {
+  const Sh = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  try { if (Sh) await Sh.share({title: 'Mi dai un parere?', text: akMsg(a), url: a.url}); else if (navigator.share) await navigator.share({title: 'Mi dai un parere?', text: `${a.q} Rispondi con un tocco 👉`, url: a.url}); else { await navigator.clipboard.writeText(akMsg(a)); toast('Link copiato'); } }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Condivisione non riuscita: copia il link'); }
+}
+/* nell'anteprima: risposte finte per vedere come funziona */
+const AKFAKE = [['Giulia', 'Stupendo, ma con le scarpe nere!'], ['Marta', ''], ['Sara', 'Io prenderei il primo'], ['Elena', 'Ti sta benissimo'], ['', 'Forse troppo elegante?']];
+function askFake(a) { const [n, c] = AKFAKE[a.answers.length % AKFAKE.length], vs = AKV[a.kind], v = vs[[0, 1, 0, 2, 1][a.answers.length % 5] % vs.length][0]; a.answers.unshift({v, c, n, at: Date.now()}); a.tally[v] = (a.tally[v] || 0) + 1; a.unseen++; }
+const askBadge = () => ASK.unseen ? `<span class="akbadge">${ASK.unseen}</span>` : '';
+const askLeft = a => { const d = Math.ceil((a.exp - Date.now()) / 864e5); return !a.open ? (a.closed ? 'Chiusa' : 'Scaduta') : d <= 1 ? 'Scade oggi' : `Aperta ancora ${d} giorni`; };
+function vPareri() {
+  if (!ASK.loaded) { setTimeout(() => askLoad(true), 0); return `<div class="stack">${backBtn('outfit')}<p class="muted"><i class="spin"></i> Leggo i pareri…</p></div>`; }
+  const seen = ASK.list.filter(a => a.unseen);
+  if (seen.length) setTimeout(() => { seen.forEach(a => { a.unseen = 0; if (LIVE()) api('POST', `/api/ask/${a.token}/seen`).catch(() => {}); }); ASK.unseen = 0; }, 1500);
+  const head = `<div class="top"><div><p class="over">Le tue domande</p><h1>Pareri delle amiche</h1></div></div>`;
+  if (!ASK.list.length) return `<div class="stack">${backBtn('outfit')}${head}<div class="empty"><h3>Ancora nessuna domanda</h3><p class="muted">Apri un outfit, un look di Dress me o un desiderio della wishlist e tocca “Chiedi un parere”.</p><button class="btn pri" data-act="go" data-to="outfit">Vai agli outfit</button></div></div>`;
+  return `<div class="stack">${backBtn('outfit')}${head}${ASK.list.map(a => { const tot = a.answers.length, vs = AKV[a.kind], max = Math.max(...vs.map(([k]) => a.tally[k] || 0));
+    return `<div class="card gap8 akcard ${a.open ? '' : 'off'}"><div class="akhead"><div class="akthumbs">${a.pics.map(p => `<img src="${esc(p)}" alt="">`).join('')}</div><div class="gr"><b>${esc(a.q)}</b><span class="muted xs" style="display:block">${askLeft(a)} · ${tot === 1 ? '1 risposta' : tot + ' risposte'}</span>${a.unseen ? `<span class="aknew">${a.unseen} nuov${a.unseen === 1 ? 'a' : 'e'}</span>` : ''}</div></div>
+    ${tot ? `<div class="akres">${vs.map(([k, l]) => { const n = a.tally[k] || 0; return `<div class="${n && n === max ? 'top' : ''}"><span>${a.kind === 'ab' ? l + ' · ' + esc(a.labels[k === 'a' ? 0 : 1] || '') : l}</span><b>${n}</b><i><em style="width:${Math.round(n / tot * 100)}%"></em></i></div>`; }).join('')}</div>
+      ${a.answers.filter(x => x.c || x.n).slice(0, 8).map(x => `<p class="akcom"><b>${esc(x.n || 'Un’amica')}</b> · ${esc((vs.find(v => v[0] === x.v) || [, ''])[1])}${x.c ? `<br>“${esc(x.c)}”` : ''}</p>`).join('')}` : `<p class="muted sm" style="margin:0">Ancora nessuna risposta. Hai già mandato il link?</p>`}
+    <div class="row" style="gap:8px">${a.open ? `<button class="btn sm" data-act="askShare" data-t="${a.token}">${ic('share')}Manda di nuovo</button><button class="btn sm ghost" data-act="askClose" data-t="${a.token}">Chiudi</button>` : ''}${LIVE() ? '' : (a.open ? `<button class="btn sm ghost" data-act="askFakeGo" data-t="${a.token}">+ Risposta di prova</button>` : '')}<button class="btn sm ghost danger" data-act="askDel" data-t="${a.token}">${ic('trash')}</button></div></div>`; }).join('')}
+  <p class="muted xs" style="margin:0">Le domande si cancellano da sole dopo 30 giorni. I commenti li vedi solo tu.</p></div>`;
+}
+const askFind = t => ASK.list.find(a => a.token === t);
+const akKeep = () => { const A = ASK.cur; if (!A) return; const q = $('#akQ'); if (q) A.q = q.value; const n = $('#akName'); if (n) A.name = n.checked; };
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {

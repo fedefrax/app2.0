@@ -350,8 +350,8 @@ function sampleData() {
 }
 
 /* ---------- navigazione ---------- */
-const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['obiettivi', 'Obiettivi', 'target'], ['profilo', 'Tu', 'user']];
-const SUBV = {pareri: 'outfit', premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
+const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['profilo', 'Tu', 'user']];
+const SUBV = {obiettivi: 'profilo', pareri: 'outfit', premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
 const ucat = id => ucats().find(c => c.id === id);
@@ -612,7 +612,7 @@ function vProfilo() {
   <div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('spark')}Il tuo stile</p><div class="chips wrap">${tg('styles', STYLES)}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
-  <div class="card tumenu" style="padding:4px 16px">${[...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
+  <div class="card tumenu" style="padding:4px 16px">${[['obiettivi', 'flag', 'Obiettivi e medaglie', 'Sfide, punti e livelli', '#E0A22A'], ...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
@@ -879,7 +879,7 @@ function vObiettivi() {
     ${g.type === 'revive' && r.state === 'on' ? `<button class="btn" data-act="go" data-to="stats">Vedi i dimenticati</button>` : ''}
     <button class="btn ghost danger" data-act="gDel" data-id="${g.id}">${DELC === g.id ? 'Conferma eliminazione' : 'Elimina'}</button></div></div>`; };
   const sug = ['revive', 'nobuy', 'wear', 'plan'].filter(k => !live.some(g => g.type === k));
-  return `<div class="stack"><div class="top"><div><p class="over">Usa di più, compra meno</p><h1>Obiettivi</h1></div><button class="btn pri" data-act="gForm">${ic('plus')}Nuovo</button></div>
+  return `<div class="stack">${backBtn('profilo')}<div class="top"><div><p class="over">Usa di più, compra meno</p><h1>Obiettivi</h1></div><button class="btn pri" data-act="gForm">${ic('plus')}Nuovo</button></div>
   ${starterCard()}
   ${rewardsCard()}
   ${live.length ? live.map(card).join('') : `<div class="empty"><h3>Nessun obiettivo ancora</h3><p>Scegline uno: il progresso si aggiorna da solo quando segni cosa indossi, cosa compri e cosa pianifichi.</p></div>`}

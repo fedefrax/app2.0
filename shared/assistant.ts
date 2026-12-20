@@ -22,7 +22,7 @@ export const ASSIST_ACTS: Record<string, string> = {
 
 export const GUIDE: GuideTopic[] = [
   { id: "inizio", q: "Da dove comincio?", on: ["oggi", "profilo"], kw: "iniziare cominciare inizio primi passi funziona nuovo",
-    a: "Parti da 5 capi che usi spesso: in Armadio tocca Aggiungi. Poi crea un outfit, mettilo in agenda e segna quando lo indossi. In Obiettivi trovi i Primi passi, che ti guidano uno alla volta e danno 10 punti ciascuno.", acts: ["nuovoCapo", "obiettivi"] },
+    a: "Parti da 5 capi che usi spesso: in Armadio tocca Aggiungi. Poi crea un outfit, mettilo in agenda e segna quando lo indossi. In Tu › Obiettivi trovi i Primi passi, che ti guidano uno alla volta e danno 10 punti ciascuno.", acts: ["nuovoCapo", "obiettivi"] },
   { id: "capo", q: "Come aggiungo un capo?", on: ["armadio", "oggi"], kw: "aggiungere capo foto caricare vestito inserire nuovo",
     a: "In Armadio tocca Aggiungi e scegli una foto: se l'AI è attiva compila nome, tipo, colore e stagione, e tu controlli. La foto è facoltativa. Aggiungi anche il prezzo: serve per calcolare il costo per uso.", acts: ["nuovoCapo"] },
   { id: "video", q: "Posso caricare più capi insieme?", on: ["armadio", "trucchi"], kw: "video insieme tanti molti multipli contemporaneamente caricare veloce foto",

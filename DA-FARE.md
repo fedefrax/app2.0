@@ -310,6 +310,13 @@ Da un outfit, da un look di Dress me o da un capo della wishlist si crea un link
 - **Età minima 14 anni**: casella obbligatoria alla registrazione (anche con Apple/Google); la conferma si salva con la data
 - [ ] Controllare che le email di Resend non finiscano nello spam (dominio con SPF e DKIM)
 
+## 12-quater. Uso senza connessione, test automatici, avvisi (fatto il 20 dicembre 2026)
+- **Senza connessione**: l'app tiene nel telefono una copia dei dati dell'account; senza rete si apre lo stesso e le modifiche restano in coda finché torna la connessione. Nel sito web funziona se la pagina è già aperta; nell'app degli store sempre (i file dell'app sono nel telefono)
+- **Test automatici**: `npm test` (cartella tests/). Su GitHub partono da soli a ogni modifica (scheda "Actions" del repository): se qualcosa diventa rosso, non pubblicate quella versione
+- **Avvisi**: email ai soci se in un'ora ci sono più di 20 errori del server o 50 dell'app (ALERT_EMAILS)
+- [ ] Creare un controllo gratuito su UptimeRobot (o simili) che apre `https://<dominio>/api/health` ogni 5 minuti e vi scrive se il server è spento
+- [ ] Attivare i backup automatici del database sul servizio che lo ospita
+
 ## 12. "Invita un amico o un'amica" (da fare)
 Testi sempre per tutti: "amico o amica", mai solo al femminile.
 Idea: ogni utente ha un link o un codice personale da condividere. Quando la persona invitata si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **tutti e due** ricevono 1 settimana di Premium.

@@ -51,6 +51,8 @@ export function createRateLimiter(max: number, windowMs: number) {
   return {
     /** Registra un tentativo; restituisce i secondi di attesa se il limite è superato, altrimenti 0. */
     hit(key: string): number {
+      // Solo per i test automatici (mai in produzione): niente limiti, così i test possono creare molti account
+      if (process.env.TEST_NO_LIMITS === "1" && process.env.NODE_ENV !== "production") return 0;
       const now = Date.now();
       const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
       if (recent.length >= max) {

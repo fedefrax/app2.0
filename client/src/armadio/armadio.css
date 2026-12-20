@@ -813,3 +813,6 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 @keyframes rwpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .calm .rwbar,.calm .rwic{animation:none}
 .rwon #app{padding-top:78px}
+
+/* ---------- senza connessione ---------- */
+.offbar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:34;padding:7px 14px;border-radius:99px;background:#1A1714;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap}

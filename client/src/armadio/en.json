@@ -2832,5 +2832,13 @@
 "Settimana pianificata!": "Week planned!",
 "e altre {0}": "and {0} more",
 "{0} · e altre {1}": "{0} · and {1} more",
-"Riscatta": "Claim"
+"Riscatta": "Claim",
+"Sei senza connessione: salvo le modifiche appena torna la rete": "You're offline: I'll save your changes as soon as the connection is back",
+"Connessione tornata: modifiche salvate": "Back online: changes saved",
+"Offline · {0} in attesa": "Offline · {0} waiting",
+"1 modifica": "1 change",
+"{0} modifiche": "{0} changes",
+"Offline · 1 modifica in attesa": "Offline · 1 change waiting",
+"Offline · {0} modifiche in attesa": "Offline · {0} changes waiting",
+"Offline · stai vedendo la copia salvata": "Offline · you're seeing the saved copy"
 }

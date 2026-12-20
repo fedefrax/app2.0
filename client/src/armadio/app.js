@@ -19,7 +19,7 @@ export function startArmadio(root, user) {
   started = true;
   root.innerHTML = '<div id="app"><p class="muted" style="padding-top:40vh;text-align:center">Apro il tuo armadio…</p></div>'
     + '<button class="asfab" id="asfab" data-act="assist" hidden></button><nav class="nav" id="nav" hidden></nav><div id="layer"></div><div class="toast" id="toast" role="status"></div>';
-  const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "", social: !!(user && user.social), verified: !user || user.emailVerified !== false };
+  const USER = { id: (user && user.id) || "", name: (user && user.displayName) || "", email: (user && user.email) || "", social: !!(user && user.social), verified: !user || user.emailVerified !== false };
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s);
@@ -123,8 +123,41 @@ async function api(method, url, body) {
   if (!r.ok) { let e = {}; try { e = await r.json(); } catch {} const err = new Error(e.error || 'Errore di rete'); err.status = r.status; err.code = e.error; err.premium = !!e.premium; throw err; }
   return r.status === 204 ? null : r.json();
 }
-async function put(key, data) { if (/^(profile|p_|t_|i_)/.test(key) && typeof ntSync === 'function') ntSync(); try { await api('PUT', '/api/docs/' + encodeURIComponent(key), {value: data}); if (/^(profile|[iogp]_)/.test(key) && typeof rewardsLater === 'function') rewardsLater(); } catch (e) { toast(e.status === 413 ? 'Foto troppo grande: prova con un\'altra' : 'Non riesco a salvare: riprova'); } }
-async function drop(key) { try { await api('DELETE', '/api/docs/' + encodeURIComponent(key)); if (typeof rewardsLater === 'function') rewardsLater(); } catch {} }
+/* ---------- uso senza connessione ----------
+   Una copia dei dati resta nel telefono (solo per questo account): senza rete l'app si apre lo stesso e le modifiche
+   aspettano in coda, poi partono da sole quando torna la connessione. Le foto già viste restano nella cache. */
+const OFF = {on: false, told: false};
+const CKEY = () => 'armadio_cache_' + USER.id, QKEY = () => 'armadio_queue_' + USER.id;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const isNetErr = e => !e || !e.status;
+function cacheDoc(key, value) { if (!USER.id) return; const c = lsGet(CKEY()) || {docs: {}, at: 0}; if (value === null) delete c.docs[key]; else c.docs[key] = value; c.at = Date.now(); lsSet(CKEY(), c); }
+function queueDoc(key, value) { const q = lsGet(QKEY()) || {}; q[key] = value; lsSet(QKEY(), q); offBar(true);
+  if (!OFF.told) { OFF.told = true; toast('Sei senza connessione: salvo le modifiche appena torna la rete'); } }
+async function flushQueue() {
+  const q = lsGet(QKEY()); if (!q || !Object.keys(q).length) return;
+  for (const [k, v] of Object.entries(q)) {
+    try { if (v === null) await api('DELETE', '/api/docs/' + encodeURIComponent(k)); else await api('PUT', '/api/docs/' + encodeURIComponent(k), {value: v}); delete q[k]; }
+    catch (e) { if (isNetErr(e)) break; delete q[k]; }
+  }
+  lsSet(QKEY(), q);
+  if (!Object.keys(q).length) { OFF.on = false; OFF.told = false; offBar(false); toast('Connessione tornata: modifiche salvate'); }
+}
+function offBar(show) {
+  let el = document.getElementById('offbar');
+  if (!el) { el = document.createElement('div'); el.id = 'offbar'; el.className = 'offbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const n = Object.keys(lsGet(QKEY()) || {}).length;
+  el.hidden = !show;
+  if (show) el.textContent = n ? `Offline · ${n === 1 ? '1 modifica' : n + ' modifiche'} in attesa` : 'Offline · stai vedendo la copia salvata';
+}
+if (!window.__armOff) { window.__armOff = 1;
+  window.addEventListener('online', () => { flushQueue().then(() => { if (OFF.on && !Object.keys(lsGet(QKEY()) || {}).length) { OFF.on = false; offBar(false); premSync(); } }); });
+  window.addEventListener('offline', () => offBar(true)); }
+
+async function put(key, data) { if (/^(profile|p_|t_|i_)/.test(key) && typeof ntSync === 'function') ntSync(); cacheDoc(key, data);
+  try { await api('PUT', '/api/docs/' + encodeURIComponent(key), {value: data}); if (/^(profile|[iogp]_)/.test(key) && typeof rewardsLater === 'function') rewardsLater(); }
+  catch (e) { if (isNetErr(e)) queueDoc(key, data); else toast(e.status === 413 ? 'Foto troppo grande: prova con un\'altra' : 'Non riesco a salvare: riprova'); } }
+async function drop(key) { cacheDoc(key, null); try { await api('DELETE', '/api/docs/' + encodeURIComponent(key)); if (typeof rewardsLater === 'function') rewardsLater(); } catch (e) { if (isNetErr(e)) queueDoc(key, null); } }
 const saveRec = (list, rec) => { const a = S[list], i = a.findIndex(x => x.id === rec.id); i < 0 ? a.unshift(rec) : a[i] = rec; return put(KIND[list] + '_' + rec.id, rec); };
 const delRec = (list, id) => { S[list] = S[list].filter(x => x.id !== id); return drop(KIND[list] + '_' + id); };
 const savePlan = d => S.plans[d] ? put('p_' + d, S.plans[d]) : drop('p_' + d);
@@ -137,7 +170,19 @@ function ingest(key, rec) {
   else { const list = Object.keys(KIND).find(k => key.startsWith(KIND[k] + '_')); if (list) S[list].push(rec); }
 }
 async function load() {
-  const [{docs}, cfg] = await Promise.all([api('GET', '/api/docs'), api('GET', '/api/config').catch(() => null)]);
+  let docs, cfg;
+  try {
+    await flushQueue().catch(() => {});
+    [{docs}, cfg] = await Promise.all([api('GET', '/api/docs'), api('GET', '/api/config').catch(() => null)]);
+    if (USER.id) lsSet(CKEY(), {docs: Object.fromEntries(docs.map(d => [d.key, d.value])), at: Date.now(), cfg});
+  } catch (e) {
+    // senza rete: si apre la copia salvata nel telefono (con le modifiche ancora in coda)
+    const c = USER.id && lsGet(CKEY());
+    if (!isNetErr(e) || !c) throw e;
+    const q = lsGet(QKEY()) || {};
+    for (const [k, v] of Object.entries(q)) { if (v === null) delete c.docs[k]; else c.docs[k] = v; }
+    docs = Object.entries(c.docs).map(([key, value]) => ({key, value})); cfg = c.cfg; OFF.on = true; offBar(true);
+  }
   if (cfg) CONFIG = cfg;
   for (const d of docs) { try { ingest(d.key, d.value); } catch {} }
   S.items.sort((a, b) => (b.created || '').localeCompare(a.created || ''));
@@ -2549,9 +2594,9 @@ const A = {
   todayLook: e => { TODAY.li = Number(e.dataset.v); render(); },
   pT: async e => { const p = S.profile, k = e.dataset.k, v = e.dataset.v; p[k] = (p[k] || []).includes(v) ? p[k].filter(x => x !== v) : [...(p[k] || []), v]; render(); await saveProfile(); },
   pF: async e => { S.profile.fit = e.dataset.v; render(); await saveProfile(); },
-  logout: async () => { try { await api('POST', '/api/auth/logout'); } catch {} location.href = '/'; },
+  logout: async () => { try { await api('POST', '/api/auth/logout'); } catch {} try { localStorage.removeItem(CKEY()); localStorage.removeItem(QKEY()); localStorage.removeItem('armadio_user'); } catch {} location.href = '/'; },
   delAcc: () => openSheet(() => `${shTop('Eliminare l\'account?')}<p>Account, capi, outfit e tutti i dati verranno cancellati per sempre.</p>${USER.social ? `<label class="fbck" style="margin-top:12px"><input type="checkbox" id="delOk"><span>Ho capito: elimina il mio account e tutti i dati</span></label><p class="muted xs" style="margin:6px 0 0">Sei entrato con Apple o Google: non serve la password.</p>` : '<label class="f" style="margin-top:12px"><span>Conferma con la password</span><input type="password" id="delPw" autocomplete="current-password"></label>'}<div class="row" style="margin-top:16px"><button class="btn danger" data-act="delAccGo">${ic('trash')}Elimina definitivamente</button><button class="btn" data-act="close">Annulla</button></div>`),
-  delAccGo: async () => { try { if (USER.social && !($('#delOk') || {}).checked) return toast('Spunta la conferma per eliminare l’account'); await api('DELETE', '/api/auth/account', USER.social ? {confirm: true} : {password: val('#delPw')}); location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
+  delAccGo: async () => { try { if (USER.social && !($('#delOk') || {}).checked) return toast('Spunta la conferma per eliminare l’account'); await api('DELETE', '/api/auth/account', USER.social ? {confirm: true} : {password: val('#delPw')}); try { localStorage.removeItem(CKEY()); localStorage.removeItem(QKEY()); localStorage.removeItem('armadio_user'); } catch {} location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
   wipe: () => openSheet(() => `${shTop('Svuotare l\'armadio?')}<p>Capi, trucchi, outfit, agenda, wishlist, viaggi e obiettivi verranno cancellati. L'account resta. Non si può annullare.</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="wipeGo">${ic('trash')}Sì, elimina tutto</button><button class="btn" data-act="close">Annulla</button></div>`),
   wipeGo: async () => { try { await api('DELETE', '/api/docs'); } catch { return toast('Non riesco a svuotare: riprova'); }
     Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], makeup: [], recs: null, profile: null}); Object.assign(OB, {step: 0, edit: false}); closeSheet(); render(); window.scrollTo(0, 0); },

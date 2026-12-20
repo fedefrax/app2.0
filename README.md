@@ -74,6 +74,8 @@ L'app sarà solo su App Store e Google Play: il Premium (6,99 € al mese o 49,9
 
 ## Comandi
 
+- `npm test` – test automatici delle API (account, documenti, pareri, verifica email, accesso Apple/Google, avvisi, traduzioni). Partono anche su GitHub a ogni modifica (.github/workflows/controlli.yml)
+
 | Comando | Cosa fa |
 |---|---|
 | `npm run dev` | Avvia l'app in sviluppo |

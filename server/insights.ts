@@ -20,6 +20,7 @@ import { storage } from "./storage";
 import { SYS_USER, isAdmin } from "./billing";
 import { createRateLimiter } from "./auth";
 import { sendEmail } from "./services/email";
+import { noteError } from "./alerts";
 
 const day = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 const pseudo = (userId: string) =>
@@ -103,6 +104,7 @@ const errBuf: Record<string, unknown>[] = [];
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
 /** Salva un errore (dell'app o del server). Nessun dato personale: solo messaggio, pagina e traccia. */
 export function recordError(e: { src: "app" | "server"; msg: string; stack?: string; where?: string; ver?: string; ua?: string }) {
+  if (e.src === "app") noteError("app", e.msg.slice(0, 120));
   if (errBuf.length >= 50) return;
   errBuf.push({ at: Date.now(), src: e.src, msg: clip(e.msg, 300), stack: clip(e.stack, 1200), where: clip(e.where, 120), ver: clip(e.ver, 20), ua: clip(e.ua, 120) });
   if (errBuf.length === 1) setTimeout(() => { errFlush().catch(() => {}); }, 5e3).unref();

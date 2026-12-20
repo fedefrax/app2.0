@@ -20,11 +20,18 @@ export interface AuthUser {
 
 export const AUTH_QUERY_KEY = ["/api/auth/me"];
 
+// L'ultimo utente collegato resta nel telefono: senza rete l'app si apre lo stesso con i dati salvati
+const USER_KEY = "armadio_user";
+const cachedUser = (): AuthUser | null => { try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; } };
 async function fetchMe(): Promise<AuthUser | null> {
-  const res = await fetch("/api/auth/me", { credentials: "include" });
-  if (res.status === 401) return null;
-  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
-  return (await res.json()).user;
+  let res: Response;
+  try { res = await fetch("/api/auth/me", { credentials: "include" }); }
+  catch (e) { const u = cachedUser(); if (u) return u; throw e; } // senza connessione
+  if (res.status === 401) { try { localStorage.removeItem(USER_KEY); } catch {} return null; }
+  if (!res.ok) { const u = cachedUser(); if (u && res.status >= 500) return u; throw new Error(`${res.status}: ${await res.text()}`); }
+  const user = (await res.json()).user;
+  try { localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch {}
+  return user;
 }
 
 export function useAuth() {

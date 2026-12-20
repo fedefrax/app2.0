@@ -14,6 +14,8 @@ export interface AuthUser {
   completedOnboarding: boolean;
   /** Account aperto con Apple o Google, senza password */
   social?: boolean;
+  /** Email confermata con il link */
+  emailVerified?: boolean;
 }
 
 export const AUTH_QUERY_KEY = ["/api/auth/me"];
@@ -55,7 +57,7 @@ function resetSession(user: AuthUser | null) {
 }
 
 /** Accesso con Apple o Google: il server controlla il token del fornitore. */
-export async function socialLogin(body: { provider: "google" | "apple"; idToken: string; name?: string; acceptTerms?: boolean }) {
+export async function socialLogin(body: { provider: "google" | "apple"; idToken: string; name?: string; acceptTerms?: boolean; ageOk?: boolean }) {
   const { user } = await postJson("/api/auth/social", body);
   resetSession(user);
   return user as AuthUser;
@@ -72,6 +74,7 @@ export async function register(data: {
   password: string;
   displayName: string;
   acceptTerms: boolean;
+  ageOk: boolean;
 }) {
   const { user } = await postJson("/api/auth/register", data);
   resetSession(user);

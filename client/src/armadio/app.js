@@ -19,10 +19,11 @@ export function startArmadio(root, user) {
   started = true;
   root.innerHTML = '<div id="app"><p class="muted" style="padding-top:40vh;text-align:center">Apro il tuo armadio…</p></div>'
     + '<button class="asfab" id="asfab" data-act="assist" hidden></button><nav class="nav" id="nav" hidden></nav><div id="layer"></div><div class="toast" id="toast" role="status"></div>';
-  const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "", social: !!(user && user.social) };
+  const USER = { name: (user && user.displayName) || "", email: (user && user.email) || "", social: !!(user && user.social), verified: !user || user.emailVerified !== false };
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s);
+const LANG = window.__armLang === 'en' ? 'en' : 'it', LOC = LANG === 'en' ? 'en-GB' : 'it-IT'; /* lingua dell'interfaccia: vedi i18n-core.js */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pad = n => String(n).padStart(2, '0');
@@ -31,14 +32,14 @@ const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y
 const today = () => ymd(new Date());
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return ymd(d); };
 const daysAgo = s => Math.round((parse(today()) - parse(s)) / 864e5);
-const eur = n => typeof valHidden === 'function' && valHidden() ? '••••' : (Math.round(n * 100) / 100).toLocaleString('it-IT', {style: 'currency', currency: 'EUR'});
-const fmtDay = (s, o={weekday:'long', day:'numeric', month:'long'}) => parse(s).toLocaleDateString('it-IT', o);
+const eur = n => typeof valHidden === 'function' && valHidden() ? '••••' : (Math.round(n * 100) / 100).toLocaleString(LOC, {style: 'currency', currency: 'EUR'});
+const fmtDay = (s, o={weekday:'long', day:'numeric', month:'long'}) => parse(s).toLocaleDateString(LOC, o);
 let toastT;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), m.length > 40 ? 3800 : 2200); };
 
 /* ---------- icone ---------- */
 const P = {
- play:'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5z', send:'M5 12h14M13 6l6 6-6 6', chat:'M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5',
+ play:'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5z', send:'M5 12h14M13 6l6 6-6 6', bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', chat:'M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5',
  home:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z', moon:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', lock:'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', hanger:'M12 7a2 2 0 1 1 2-2M12 7v2L3 16.5A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1-2.5L12 9',
  layers:'M12 3 2 8l10 5 10-5zM2 12.5l10 5 10-5M2 17l10 5 10-5', cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', plus:'M12 5v14M5 12h14',
@@ -117,12 +118,12 @@ const KIND = {items:'i', outfits:'o', wish:'w', trips:'t', goals:'g', makeup:'b'
 let mode = 'db';
 let CONFIG = {ai: false, weather: true, account: true};
 async function api(method, url, body) {
-  const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json'} : {}, body: body !== undefined ? JSON.stringify(body) : undefined});
+  const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json', 'X-Lang': LANG} : {'X-Lang': LANG}, body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401) { location.reload(); throw new Error('Sessione scaduta'); }
   if (!r.ok) { let e = {}; try { e = await r.json(); } catch {} const err = new Error(e.error || 'Errore di rete'); err.status = r.status; err.code = e.error; err.premium = !!e.premium; throw err; }
   return r.status === 204 ? null : r.json();
 }
-async function put(key, data) { try { await api('PUT', '/api/docs/' + encodeURIComponent(key), {value: data}); if (/^(profile|[iogp]_)/.test(key) && typeof rewardsLater === 'function') rewardsLater(); } catch (e) { toast(e.status === 413 ? 'Foto troppo grande: prova con un\'altra' : 'Non riesco a salvare: riprova'); } }
+async function put(key, data) { if (/^(profile|p_|t_|i_)/.test(key) && typeof ntSync === 'function') ntSync(); try { await api('PUT', '/api/docs/' + encodeURIComponent(key), {value: data}); if (/^(profile|[iogp]_)/.test(key) && typeof rewardsLater === 'function') rewardsLater(); } catch (e) { toast(e.status === 413 ? 'Foto troppo grande: prova con un\'altra' : 'Non riesco a salvare: riprova'); } }
 async function drop(key) { try { await api('DELETE', '/api/docs/' + encodeURIComponent(key)); if (typeof rewardsLater === 'function') rewardsLater(); } catch {} }
 const saveRec = (list, rec) => { const a = S[list], i = a.findIndex(x => x.id === rec.id); i < 0 ? a.unshift(rec) : a[i] = rec; return put(KIND[list] + '_' + rec.id, rec); };
 const delRec = (list, id) => { S[list] = S[list].filter(x => x.id !== id); return drop(KIND[list] + '_' + id); };
@@ -148,6 +149,7 @@ async function load() {
   await rewardsSync();
   setTimeout(() => { try { reviewMaybe('open'); } catch {} }, 4000);
   setTimeout(() => askLoad(), 1500);
+  ntSync();
 }
 
 /* ---------- AI (sul server) e dettatura (nel browser) ---------- */
@@ -350,7 +352,7 @@ function sampleData() {
 }
 
 /* ---------- navigazione ---------- */
-const TABS = [['oggi', 'Oggi', 'home'], ['armadio', 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['profilo', 'Tu', 'user']];
+const TABS = [['oggi', 'Oggi', 'home'], ['armadio', LANG === 'en' ? 'Wardrobe' : 'Armadio', 'hanger'], ['outfit', 'Outfit', 'layers'], ['pezzo', 'Idee', 'shopbag', 'Il pezzo giusto'], ['profilo', 'Tu', 'user']];
 const SUBV = {obiettivi: 'profilo', pareri: 'outfit', premium: 'profilo', incassi: 'profilo', uso: 'profilo', personalizza: 'profilo', anno: 'oggi', armocromia: 'oggi', agenda: 'oggi', stats: 'oggi', wishlist: 'oggi', valigia: 'oggi', consulente: 'oggi', taglie: 'oggi', trucchi: 'armadio'};
 /* categorie personalizzate: salvate nel profilo, un capo può stare in più categorie */
 const ucats = () => (S.profile && Array.isArray(S.profile.cats)) ? S.profile.cats : [];
@@ -359,7 +361,7 @@ const inUcat = (i, id) => (i.groups || []).includes(id);
 const catChoices = () => [['tutto', 'Tutto'], ...Object.entries(CATS), ...ucats().map(c => ['u:' + c.id, c.n])];
 async function saveCats(list) { if (!S.profile) S.profile = {}; S.profile.cats = list; await saveProfile(); }
 const UI = {cat: 'tutto', sub: '', q: '', sort: 'recenti', lb: 'tutti', month: today().slice(0, 7), trip: null, cols: 3, fs: '', tags: [], fn: false, fw: '', fopen: false, oq: ''};
-const allTags = () => [...new Set(S.items.flatMap(i => i.tags || []))].sort((a, b) => a.localeCompare(b, 'it'));
+const allTags = () => [...new Set(S.items.flatMap(i => i.tags || []))].sort((a, b) => a.localeCompare(b, LANG));
 try { const c = Number(localStorage.getItem('armadio_cols')); if ([2, 3, 4].includes(c)) UI.cols = c; } catch {}
 const gridGlyph = n => { const g = 2, w = (16 - g * (n - 1)) / n; let r = ''; for (let y = 0; y < 2; y++) for (let x = 0; x < n; x++) r += `<rect x="${x * (w + g)}" y="${y * 9}" width="${w}" height="7" rx="1.5"/>`; return `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">${r}</svg>`; };
 const gridSeg = () => `<div class="gseg" role="group" aria-label="Dimensione griglia">${[[2, 'Grande'], [3, 'Media'], [4, 'Piccola']].map(([n, l]) => `<button class="${UI.cols === n ? 'on' : ''}" data-act="gridSize" data-v="${n}" aria-pressed="${UI.cols === n}" title="${l}" aria-label="Griglia ${l.toLowerCase()}">${gridGlyph(n)}</button>`).join('')}</div>`;
@@ -471,14 +473,14 @@ function vOggi() {
     <div class="gap8"><p class="over">Occasione</p><div class="chips">${chipsHtml(OCC, TODAY.occ, 'todayOcc')}</div><p class="over">Stile che vuoi ottenere</p><div class="chips">${styleChips(TODAY.style, 'todayStyle')}</div><p class="over">Stagione${TODAY.sea ? ` · <span style="text-transform:none;letter-spacing:0;font-weight:500">outfit pensato per ${seaArt(TODAY.sea)}, non per il meteo di oggi</span>` : ''}</p><div class="chips">${seaChips(TODAY.sea, 'todaySea')}</div></div>
     ${S.items.length ? collage(TODAY.ids) + accPanel(TODAY.ids, 'accT', TODAY) + styleAdvice(TODAY.ids, TODAY.style, true) + mkPanel(TODAY.ids, TODAY.occ, todayMk(), 'today') : `<div class="empty">Aggiungi qualche capo e ti propongo un outfit ogni mattina.</div>`}
     <div class="row"><button class="btn pri" data-act="planToday">Lo metto oggi</button><button class="btn" data-act="saveSug">Salva outfit</button><button class="btn ai" data-act="stylist">${ic('spark')}Stylist AI</button></div></div>`;
-  return `<div class="stack"><div class="top ohero" data-tod="${h < 5 || h >= 21 ? 'notte' : h < 12 ? 'mattina' : h < 18 ? 'giorno' : 'sera'}" style="position:relative"><button class="avtop" data-act="go" data-to="profilo" aria-label="Il tuo profilo">${avatarHtml(44)}</button><div style="padding-right:56px"><p class="odate">${ic(h < 5 || h >= 21 ? 'moon' : 'sun')}${esc(fmtDay(t))}</p><h1>${isBday() ? 'Buon compleanno' : hi}${uName() ? ', ' + esc(uName()) : ''}${isBday() ? '!' : '.'}</h1>${greetLine() ? `<p class="greet">${esc(greetLine())}</p>` : ''}${isBday() ? `<button class="chip" style="margin-top:8px" data-act="bdayCard">${ic('share')}La tua card di auguri</button>` : ''}${p.noQuote ? '' : `<p class="quote">${esc(quoteOfDay())}</p>`}${uName() ? '' : `<button class="btn ghost" style="min-height:0;padding:4px 0;font-size:14px;text-decoration:underline" data-act="askName">Come ti chiami?</button>`}</div></div>
+  return `<div class="stack">${verifyBanner()}<div class="top ohero" data-tod="${h < 5 || h >= 21 ? 'notte' : h < 12 ? 'mattina' : h < 18 ? 'giorno' : 'sera'}" style="position:relative"><button class="avtop" data-act="go" data-to="profilo" aria-label="Il tuo profilo">${avatarHtml(44)}</button><div style="padding-right:56px"><p class="odate">${ic(h < 5 || h >= 21 ? 'moon' : 'sun')}${esc(fmtDay(t))}</p><h1>${isBday() ? 'Buon compleanno' : hi}${uName() ? ', ' + esc(uName()) : ''}${isBday() ? '!' : '.'}</h1>${greetLine() ? `<p class="greet">${esc(greetLine())}</p>` : ''}${isBday() ? `<button class="chip" style="margin-top:8px" data-act="bdayCard">${ic('share')}La tua card di auguri</button>` : ''}${p.noQuote ? '' : `<p class="quote">${esc(quoteOfDay())}</p>`}${uName() ? '' : `<button class="btn ghost" style="min-height:0;padding:4px 0;font-size:14px;text-decoration:underline" data-act="askName">Come ti chiami?</button>`}</div></div>
   ${giftBand()}
   ${rdCard()}
   ${starterTile()}
   <div class="gap8"><div class="row between"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Questa settimana</p><button class="btn ghost sm" data-act="go" data-to="agenda">Agenda ${ic('right')}</button></div>
-  <div class="week">${weekDays().map(d => `<button class="day ${d === t ? 'today' : ''}" data-act="day" data-d="${d}"><span class="xs">${parse(d).toLocaleDateString('it-IT', {weekday: 'short'}).replace('.', '')}</span><b>${parse(d).getDate()}</b>${S.plans[d] ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></div>
-  <button class="wx" data-c="${esc(w.cond)}" data-act="weather"><span class="wxi">${ic(ci[2])}</span><span class="t">${esc(w.temp)}°</span><span><b>${esc(w.phrase && w.auto !== false ? w.phrase : ci[1])}${w.city ? ' a ' + esc(w.city) : ''}</b><br><span class="sm">${w.loc && w.auto !== false && w.at ? `${w.feel != null && !isNaN(w.feel) ? 'Percepiti ' + esc(w.feel) + '° · ' : ''}MET Norway, aggiornato alle ${new Date(w.at).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}${w.alert ? '<br>' + esc(w.alert) : ''}` : w.err ? 'Meteo automatico non raggiungibile: tocca per riprovare o inserirlo a mano.' : CONFIG.weather ? 'Tocca per scegliere la tua città: il meteo si aggiorna da solo.' : 'Tocca per scegliere la tua città: il meteo si aggiorna da solo.'}</span></span></button>
-  ${w.days && w.days.length > 1 && w.auto !== false ? `<div class="fc">${w.days.slice(1, 8).map(d => `<div><span class="r" style="text-transform:capitalize">${parse(d.date).toLocaleDateString('it-IT', {weekday: 'short'}).replace('.', '')}</span>${ic((COND.find(c => c[0] === d.cond) || COND[1])[2])}<b>${d.max}°</b> <span class="r">${d.min}°</span></div>`).join('')}</div>` : ''}
+  <div class="week">${weekDays().map(d => `<button class="day ${d === t ? 'today' : ''}" data-act="day" data-d="${d}"><span class="xs">${parse(d).toLocaleDateString(LOC, {weekday: 'short'}).replace('.', '')}</span><b>${parse(d).getDate()}</b>${S.plans[d] ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></div>
+  <button class="wx" data-c="${esc(w.cond)}" data-act="weather"><span class="wxi">${ic(ci[2])}</span><span class="t">${esc(w.temp)}°</span><span><b>${esc(w.phrase && w.auto !== false ? w.phrase : ci[1])}${w.city ? ' a ' + esc(w.city) : ''}</b><br><span class="sm">${w.loc && w.auto !== false && w.at ? `${w.feel != null && !isNaN(w.feel) ? 'Percepiti ' + esc(w.feel) + '° · ' : ''}MET Norway, aggiornato alle ${new Date(w.at).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'})}${w.alert ? '<br>' + esc(w.alert) : ''}` : w.err ? 'Meteo automatico non raggiungibile: tocca per riprovare o inserirlo a mano.' : CONFIG.weather ? 'Tocca per scegliere la tua città: il meteo si aggiorna da solo.' : 'Tocca per scegliere la tua città: il meteo si aggiorna da solo.'}</span></span></button>
+  ${w.days && w.days.length > 1 && w.auto !== false ? `<div class="fc">${w.days.slice(1, 8).map(d => `<div><span class="r" style="text-transform:capitalize">${parse(d.date).toLocaleDateString(LOC, {weekday: 'short'}).replace('.', '')}</span>${ic((COND.find(c => c[0] === d.cond) || COND[1])[2])}<b>${d.max}°</b> <span class="r">${d.min}°</span></div>`).join('')}</div>` : ''}
   ${todayCard}
   ${memoryCard()}${recapBanner()}${momentCard()}
   ${activeGoals().length ? `<div class="gap8"><div class="row between"><p class="over oh" style="--oc:#3FB37A">${ic('target')}I tuoi obiettivi</p><button class="btn ghost sm" data-act="go" data-to="obiettivi">Tutti ${ic('right')}</button></div><div class="card gap16">${activeGoals().slice(0, 2).map(g => goalMini(g)).join('')}</div></div>` : ''}
@@ -507,7 +509,7 @@ function vArmadio() {
     ultimo: (a, b) => (lastWorn(a) || '').localeCompare(lastWorn(b) || ''), cpw: (a, b) => (cpw(a) ?? 1e9) - (cpw(b) ?? 1e9)};
   list = list.sort(by[UI.sort]);
   const val = S.items.reduce((s, i) => s + (Number(i.price) || 0), 0);
-  return `<div class="stack"><div class="top"><div><p class="over valrow">Il tuo guardaroba<button class="valeye" data-act="valToggle" aria-label="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}" title="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}">${ic(valHidden() ? 'eye' : 'eyeoff')}</button></p><h1>Armadio</h1></div><button class="btn pri" data-act="addItem">${ic('plus')}Aggiungi</button></div>
+  return `<div class="stack"><div class="top"><div><p class="over valrow">Il tuo guardaroba<button class="valeye" data-act="valToggle" aria-label="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}" title="${valHidden() ? 'Mostra prezzi e valore' : 'Nascondi prezzi e valore'}">${ic(valHidden() ? 'eye' : 'eyeoff')}</button></p><h1>${LANG === 'en' ? 'Wardrobe' : 'Armadio'}</h1></div><button class="btn pri" data-act="addItem">${ic('plus')}Aggiungi</button></div>
   ${mkTabs('armadio')}
   ${S.items.length ? (() => { const top = [...S.items].sort((a, b) => (b.wears || []).length - (a.wears || []).length)[0], sec = S.items.filter(i => i.second).length;
     return `<div class="astats"><div style="--c:#4F7DF0">${ic('hanger')}<b>${S.items.length}</b><span>capi</span></div><div style="--c:#3FB37A">${ic('recycle')}<b>${sec}</b><span>di 2ª mano</span></div><div style="--c:#F0643A">${ic('flame')}<b>${esc(top.name)}</b><span>il più usato</span></div></div>`; })() : ''}
@@ -545,7 +547,7 @@ function vAgenda() {
   const [y, m] = UI.month.split('-').map(Number), first = new Date(y, m - 1, 1), k = (first.getDay() - WK0() + 7) % 7, t = today();
   const days = [...Array(42)].map((_, i) => ymd(new Date(y, m - 1, 1 - k + i)));
   const weeks = days.slice(35).every(d => d.slice(0, 7) !== UI.month) ? days.slice(0, 35) : days;
-  const title = first.toLocaleDateString('it-IT', {month: 'long'}), year = first.getFullYear();
+  const title = first.toLocaleDateString(LOC, {month: 'long'}), year = first.getFullYear();
   const up = Object.keys(S.plans).filter(d => d >= t && looksOf(d).length).sort().slice(0, 6);
   const nMonth = Object.keys(S.plans).filter(d => d.slice(0, 7) === UI.month && looksOf(d).length).length;
   const isNow = UI.month === t.slice(0, 7);
@@ -557,8 +559,8 @@ function vAgenda() {
     return `<button class="md ${d.slice(0, 7) !== UI.month ? 'out' : ''} ${d === t ? 'today' : ''} ${on ? 'planned' : ''} ${d < t ? 'past' : ''}" data-act="day" data-d="${d}" aria-label="${esc(fmtDay(d))}${on ? ', look in programma' : ''}"><span class="mdn">${parse(d).getDate()}</span>${its.length ? `<span class="cs">${its.map(i => `<i style="background:${HEX[i.color] || '#999'}"></i>`).join('')}</span>` : ''}</button>`; }).join('')}</div>
     <p class="aghint xs muted">${ic('plus')}Tocca un giorno per scegliere l’outfit o segnare un evento</p></div>
   <div class="gap8"><p class="over">In arrivo</p>${up.length ? `<div class="agtl">${up.map(d => { const p = S.plans[d], L = looksOf(d), o = S.outfits.find(x => x.id === p.outfit), its = planIds(p).map(itemById).filter(Boolean), r = ready(d), dt = parse(d);
-    return `<button class="agi ${d === t ? 'now' : ''}" data-act="day" data-d="${d}"><span class="agd"><b>${dt.getDate()}</b><span>${esc(dt.toLocaleDateString('it-IT', {month: 'short'}).replace('.', ''))}</span></span>
-      <span class="agc"><span class="row between" style="flex-wrap:nowrap;gap:8px"><span class="agrel">${esc(relDay(d))} · ${esc(dt.toLocaleDateString('it-IT', {weekday: 'long'}))}</span>${ic('right')}</span>
+    return `<button class="agi ${d === t ? 'now' : ''}" data-act="day" data-d="${d}"><span class="agd"><b>${dt.getDate()}</b><span>${esc(dt.toLocaleDateString(LOC, {month: 'short'}).replace('.', ''))}</span></span>
+      <span class="agc"><span class="row between" style="flex-wrap:nowrap;gap:8px"><span class="agrel">${esc(relDay(d))} · ${esc(dt.toLocaleDateString(LOC, {weekday: 'long'}))}</span>${ic('right')}</span>
         <b class="agn">${esc(o ? o.name : 'Outfit libero')}${L.length > 1 ? ` <span class="muted sm">+ altri ${L.length - 1}</span>` : ''}</b>
         ${p.note ? `<span class="agnote sm">${ic('note')}${esc(p.note)}</span>` : ''}
         ${its.length ? `<span class="agpics">${its.slice(0, 5).map(i => `<span>${pic(i)}</span>`).join('')}${its.length > 5 ? `<span class="more">+${its.length - 5}</span>` : ''}</span>` : ''}
@@ -587,11 +589,12 @@ function vPersonalizza() {
       <span class="armo-tx"><b>La mia armocromia</b><span class="xs">${A ? esc(A.l) : 'Scopri prima la tua stagione'}</span>
       ${A ? `<span class="armo-dots">${A.pal.slice(0, 8).map(c => `<i style="background:${c[1]}"></i>`).join('')}</span>` : ''}</span>
       ${thTag('armo')}</span></button>`; })()}</div>
-    <p class="muted xs" style="margin:0">${armo() ? `Il tema “La mia armocromia” usa la palette ${esc(armo().l)}.` : 'Per il tema “La mia armocromia” scopri prima la tua armocromia.'} Funzionano anche in modalità scura.</p></div>
+    <p class="muted xs" style="margin:0">${armo() ? `Il tema “La mia armocromia” usa la palette ${esc(armo().l)}.` : 'Per il tema “La mia armocromia” scopri prima la tua armocromia.'} <span>Funzionano anche in modalità scura.</span></p></div>
     ${armo() ? `<div class="row between" style="flex-wrap:nowrap;gap:10px;margin-top:4px"><span class="gr"><b class="sm">Intensità del tema “La mia armocromia”</b><span class="muted xs" style="display:block">${armoInt() === 'sobria' ? 'Toni profondi: blu, verdi, cammello. Rosa e fucsia solo nei dettagli.' : 'Tutti i colori della tua palette, pieni e luminosi.'}</span></span><div class="chips" style="flex:none;flex-wrap:nowrap">${[['vivace', 'Vivace'], ['sobria', 'Sobria']].map(([k, l]) => `<button class="chip ${armoInt() === k ? 'on' : ''}" data-act="armoInt" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="gap8"><p class="over">Stile delle icone</p><div class="themes">${[['soft', 'Morbide', 'Linee e colori pieni'], ['glass', 'Vetro', 'Trasparenze e sfumature'], ['pixel', 'Pixel', 'Stile 8 bit']].map(([k, l, d]) => `<button class="thm ${iconStyle() === k ? 'on' : ''}${icLocked(k) ? ' lk' : ''}" data-act="iconStyle" data-v="${k}" aria-pressed="${iconStyle() === k}"><span class="row" style="gap:6px;flex-wrap:nowrap">${['heart', 'stats', 'trip'].map(n => k === 'glass' ? glSvg(n, 30) : k === 'pixel' ? pxSvg(n, 32) : `<svg class="cic" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n]}</svg>`).join('')}</span><b>${l}</b><span class="xs muted">${d}</span>${icTag(k)}</button>`).join('')}</div></div>
   <div class="gap8"><p class="over">Aspetto</p><div class="row between ck" style="border:0;cursor:default;padding:0"><span class="gr"><b>Frase del giorno</b><span class="muted sm" style="display:block">Un pensiero di stile sotto il saluto, in Oggi</span></span><button class="chip ${p.noQuote ? '' : 'on'}" data-act="qToggle">${p.noQuote ? 'Spenta' : 'Attiva'}</button></div>
   ${p.noQuote ? '' : hasLv(3) ? `<div class="chips">${QSETS.map(([k, l]) => `<button class="chip ${qSet() === k ? 'on' : ''}" data-act="qSet" data-v="${k}">${l}</button>`).join('')}</div>` : `<p class="muted xs" style="margin:0">${ic('lock')} Al livello 3 si sbloccano i consigli pratici e le curiosità di moda.</p>`}<div class="themes" role="radiogroup" aria-label="Aspetto">${[['auto', 'Automatico', 'Come il telefono'], ['light', 'Chiaro', 'Sempre chiaro'], ['dark', 'Scuro', 'Sempre scuro']].map(([k, l, d]) => `<button class="thm ${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}" role="radio" aria-checked="${themeNow() === k}"><span class="thp ${k}"><i></i><i></i></span><b>${l}</b><span class="xs muted">${d}</span></button>`).join('')}</div></div>
+  <div class="gap8" data-notr><p class="over">Lingua · Language</p><div class="chips">${[['it', 'Italiano'], ['en', 'English']].map(([k, l]) => `<button class="chip ${LANG === k ? 'on' : ''}" data-act="setLang" data-v="${k}">${l}</button>`).join('')}</div></div>
   <div class="gap8"><p class="over">Lettura e movimento</p>
     <div class="card gap8 prefs">
       <div class="gap8"><b>Dimensione del testo</b><div class="chips">${chipsHtml([['n', 'Normale'], ['l', 'Grande'], ['xl', 'Molto grande']], p.textSize || 'n', 'pText')}</div></div>
@@ -613,7 +616,7 @@ function vProfilo() {
   <div class="gap8"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Occasioni</p><div class="chips wrap">${tg('occ', OCC.map(o => o[1]))}</div></div>
   <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
   <div class="card tumenu" style="padding:4px 16px">${[['obiettivi', 'flag', 'Obiettivi e medaglie', 'Sfide, punti e livelli', '#E0A22A'], ...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
-  <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
+  <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="ntOpen"><span class="tumi" style="--c:#4F7DF0">${ic('bell')}</span><span class="gr"><b>Notifiche</b><span class="muted xs" style="display:block">${ntPrefs().on ? 'Attive · outfit del mattino, eventi e viaggi' : 'Outfit del mattino, eventi e viaggi'}</span></span>${ic('right')}</button><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
   <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="adPrivacy">${ic('eye')}Preferenze pubblicità</button><button class="btn" data-act="logout">Esci</button></div>
@@ -718,7 +721,7 @@ function sizes() {
   return {idx, d, L: SZL[idx], it, eu, us, se, sus: Math.round((se - (d ? 31 : 33)) * 2) / 2};
 }
 const SZR = {h: ['Altezza', 'cm', 140, 210, 1], w: ['Peso', 'kg', 38, 150, 1], f: ['Lunghezza del piede', 'cm', 20, 32, 0.5]};
-const szN = v => Number(v).toLocaleString('it-IT', {maximumFractionDigits: 1});
+const szN = v => Number(v).toLocaleString(LOC, {maximumFractionDigits: 1});
 const szPct = k => { const [, , a, b] = SZR[k]; return Math.max(0, Math.min(100, (SZ[k] - a) / (b - a) * 100)); };
 const szRow = k => { const [l, u, a, b, st] = SZR[k];
   return `<div class="szr"><div class="row between" style="flex-wrap:nowrap"><span class="szl">${l}</span><span class="szv"><b id="szv${k}">${szN(SZ[k])}</b> ${u}</span></div>
@@ -973,7 +976,7 @@ function rewardsCard() {
       <p class="muted xs" style="margin:0">${lv.next ? `Ancora <b style="color:var(--ink)">${lv.next - lv.p} punti</b> per ${esc(lv.nextName)}` : 'Hai raggiunto il livello massimo'}</p></div>
     <div class="lvpath">${LEVELS.map((l, k) => { const n = k + 1, st2 = n < lv.n ? 'done' : n === lv.n ? 'cur' : ''; return `<div class="lvn ${st2}"><span style="${n <= lv.n ? `background:${lvGrad(n)}` : ''}">${n <= lv.n ? ic(LVICO[k]) : `<small>${n}</small>`}</span><em>${esc(l[1])}</em></div>`; }).join('')}</div>
     <div class="streak2"><span class="flm ${st.cur ? 'on' : ''}">${ic('flame')}</span><div class="gr"><b>${st.cur} ${st.cur === 1 ? 'giorno' : 'giorni'} di fila</b><span class="muted xs" style="display:block">${st.today ? 'Oggi è segnato.' : st.cur ? 'Segna cosa indossi oggi per continuare.' : 'Segna cosa indossi per iniziare una serie.'} Record: ${st.best}</span>
-      <div class="wk">${week.map(d => `<span class="${D.has(d) ? 'on' : ''} ${d === t ? 'td' : ''}"><i>${D.has(d) ? ic('check') : ''}</i><small>${parse(d).toLocaleDateString('it-IT', {weekday: 'narrow'})}</small></span>`).join('')}</div></div></div>
+      <div class="wk">${week.map(d => `<span class="${D.has(d) ? 'on' : ''} ${d === t ? 'td' : ''}"><i>${D.has(d) ? ic('check') : ''}</i><small>${parse(d).toLocaleDateString(LOC, {weekday: 'narrow'})}</small></span>`).join('')}</div></div></div>
     <div class="gap8"><div class="row between"><p class="over">Medaglie</p><span class="muted xs">${Object.keys(MEDALS).filter(k => wonCount(k)).length} di ${Object.keys(MEDALS).length}</span></div><div class="medals">${Object.keys(MEDALS).map(k => { const n = wonCount(k), tr = tierOf(n); return `<button class="mdl" data-act="rwMedal" data-v="${k}">${medalSvg(k, tr, 52)}<span>${esc(MEDALS[k][0])}</span></button>`; }).join('')}</div></div>
     ${lvRewardsHtml()}
     <div class="gap8"><p class="over">Come guadagni punti</p><div class="ptchips">
@@ -1083,7 +1086,7 @@ const feed = () => { const seen = new Set(); return ruleRecs().map(x => ({...x, 
 const ebayUrl = (r, used) => `https://www.ebay.it/sch/i.html?_nkw=${encodeURIComponent([r.name, has1(r.name, r.color) ? '' : r.color, {f: 'donna', m: 'uomo'}[(S.profile && S.profile.form) || ''] || ''].filter(Boolean).join(' '))}${used ? '&LH_ItemCondition=3000' : ''}`;
 const has1 = (a, b) => String(a || '').toLowerCase().includes(String(b || '').toLowerCase().slice(0, -1));
 const RX = {};
-const money = (n, c) => { try { return n.toLocaleString('it-IT', {style: 'currency', currency: c}); } catch { return n.toFixed(2) + ' ' + c; } };
+const money = (n, c) => { try { return n.toLocaleString(LOC, {style: 'currency', currency: c}); } catch { return n.toFixed(2) + ' ' + c; } };
 function recCard(r) { const k = recId(r); RX[k] = r; const w = wished(r), n = pairsOf(r).length;
   return `<div class="rc"><button class="tile" data-act="rec" data-k="${esc(k)}"><div class="ph">${shape(r.sub, r.color)}</div><div class="nm">${esc(r.name)}</div><div class="mt">Si abbina con ${n} tuoi capi</div>${r.why ? `<span class="why">${esc(r.why)}</span>` : ''}</button>
   <button class="hb ${w ? 'on' : ''}" data-act="recWish" data-k="${esc(k)}" aria-label="${w ? 'Già in wishlist' : 'Aggiungi alla wishlist'}">${ic('heart')}</button></div>`; }
@@ -1775,6 +1778,7 @@ function adCard() {
   if (!sgOut()) return '';
   const a = SG.ads, can = !!(a && a.enabled && a.eligible && a.left > 0);
   const msg = can ? `Guarda un breve video e ricevi una creazione in più. Oggi ne puoi guardare ancora <b>${a.left}</b> su ${a.limit}.`
+    : a && a.enabled && a.reason === 'email' ? 'Conferma la tua email per guardare i video con ricompensa: trovi il link nella posta, o chiedine un altro da Tu.'
     : a && a.enabled && a.reason === 'limite' ? `Hai guardato i ${a.limit} video di oggi: domani ne puoi guardare altri, oppure passa al Premium.`
     : 'Dal primo del mese ne hai di nuove, oppure passa al Premium per crearne fino a 20 al giorno.';
   return `<div class="adcard"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start"><span class="adico">${ic(can ? 'play' : 'spark')}</span><div class="gr"><b>Hai usato le creazioni gratuite di questo mese</b><p class="muted sm" style="margin:4px 0 0">${msg}</p></div></div>
@@ -2137,7 +2141,7 @@ async function asAsk(q) {
   q = q.trim(); if (!q || AS.busy) return;
   const history = AS.msgs.slice(-8).map(m => ({me: !!m.me, t: m.t}));
   AS.msgs.push({me: true, t: q}); AS.txt = '';
-  const local = note => { const t = searchGuide(q, asGuide()); AS.msgs.push(t ? {t: (note ? note + ' Intanto, dalla guida: ' : '') + t.a, acts: t.acts} : {t: note || 'Nella guida non trovo una risposta. Prova con altre parole o scegli una delle domande qui sotto.'}); };
+  const local = note => { const t = searchGuide(q, LANG === 'en' && window.__armTr ? asGuide().map(x => ({...x, kw: x.kw + ' ' + window.__armTr(x.kw) + ' ' + window.__armTr(x.q)})) : asGuide()); AS.msgs.push(t ? {t: (note ? note + ' Intanto, dalla guida: ' : '') + t.a, acts: t.acts} : {t: note || 'Nella guida non trovo una risposta. Prova con altre parole o scegli una delle domande qui sotto.'}); };
   if (!aiOn()) { local(''); return asDraw(true); }
   AS.busy = true; asDraw();
   try { const r = await api('POST', '/api/ai/assistant', {question: q, history, view: route(), weather: CONFIG.weather !== false, account: CONFIG.account !== false}); AS.msgs.push({t: r.text, acts: r.acts}); }
@@ -2237,6 +2241,13 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  ntOpen: () => shNotif(),
+  ntOn: async () => { const P = ntPrefs(), L = LNP();
+    if (!P.on && L) { try { const r = await L.requestPermissions(); if (r && r.display && r.display !== 'granted') return toast('Permesso negato: attiva le notifiche di Armadio nelle impostazioni del telefono'); } catch { return toast('Non riesco ad attivare le notifiche'); } }
+    S.profile.notif = {...P, on: !P.on}; await saveProfile(); ntSync(); reSheet(); toast(P.on ? 'Notifiche spente' : L ? 'Notifiche attive' : 'Notifiche attive: arriveranno con l’app per telefono'); },
+  ntTog: async e => { const P = ntPrefs(); S.profile.notif = {...P, [e.dataset.k]: !P[e.dataset.k]}; await saveProfile(); ntSync(); reSheet(); },
+  verifySend: async e => { e.disabled = true; try { const r = await api('POST', '/api/auth/verify/send'); if (r && r.verified) { USER.verified = true; render(); return toast('La tua email è già confermata'); } toast('Link inviato: controlla la posta (anche lo spam)'); } catch (err) { toast(err.message || 'Invio non riuscito'); } e.disabled = false; },
+  setLang: e => { const v = e.dataset.v; if (v === LANG) return; try { localStorage.setItem('armadio_lang', v); } catch {} location.reload(); },
   askOpen: e => shAsk({outfit: e.dataset.id}),
   askSG: () => { if (!SG || !SG.ids || !SG.ids.length) return; shAsk({ids: SG.ids, label: SG.name || 'Look di oggi'}); },
   askWish: () => { if (!WF) return; const w = {...WF, name: (WF.name || '').trim() || 'Questo capo'}; shAsk({wish: w, label: w.name}); },
@@ -2510,7 +2521,7 @@ const A = {
   sgSave: async () => { await saveRec('outfits', {id: uid(), name: SG.name || styledName(SG.ids, SG.style), items: SG.ids, occ: SG.occ, style: SG.style, season: SG.sea || null, lookbook: '', ...mkSaved(SG.ids, SG.occ, sgMk()), ai: !!(SG.ai && aiOn()), created: new Date().toISOString()}); toast('Outfit salvato'); },
   sgPlan: async () => { const d = SG.date || today(); await assignLook(d, {items: SG.ids, occ: SG.occ, ...mkSaved(SG.ids, SG.occ, sgMk())}); closeSheet(); render(); toast('Pianificato'); },
   mic: () => { if (!dict) return; if (dictOn && dictRec) { dictRec.stop(); return; }
-    dictRec = new SR(); dictRec.lang = 'it-IT'; dictRec.interimResults = false;
+    dictRec = new SR(); dictRec.lang = LOC; dictRec.interimResults = false;
     dictRec.onresult = ev => { const text = Array.from(ev.results).map(x => x[0].transcript).join(' '); if (SG) { SG.note = (SG.note ? SG.note + ' ' : '') + text; const n = $('#sgNote'); if (n) n.value = SG.note; } };
     dictRec.onstart = () => { dictOn = true; const b = document.querySelector('.mic'); if (b) b.classList.add('on'); };
     dictRec.onend = () => { dictOn = false; const b = document.querySelector('.mic'); if (b) b.classList.remove('on'); };
@@ -2764,7 +2775,7 @@ function memoryOfDay() {
   }
   return null;
 }
-const dayArt = d => { const n = parse(d).getDate(), mo = parse(d).toLocaleDateString('it-IT', {month: 'long'}); return n === 1 ? `Il 1° ${mo}` : n === 8 || n === 11 ? `L’${n} ${mo}` : `Il ${n} ${mo}`; };
+const dayArt = d => { const n = parse(d).getDate(), mo = parse(d).toLocaleDateString(LOC, {month: 'long'}); return n === 1 ? `Il 1° ${mo}` : n === 8 || n === 11 ? `L’${n} ${mo}` : `Il ${n} ${mo}`; };
 function memoryCard() { const m = memoryOfDay(); if (!m) return '';
   return `<div class="card gap8 memo"><div class="row between" style="flex-wrap:nowrap"><p class="over" style="margin:0">Ricordi · ${m.lab}</p><button class="btn ghost" style="min-height:0;padding:2px 4px;font-size:13px" data-act="memHide">Nascondi</button></div>
   <h3 style="margin:0">${dayArt(m.d)} indossavi…</h3>
@@ -2902,7 +2913,7 @@ function giftCheck() {
   <button class="btn pri full" data-act="go" data-to="premium">Scopri il Premium</button><button class="btn full" data-act="close">Più tardi</button></div>`);
 }
 setInterval(() => { const el = document.getElementById('pgLeft'); if (el) { if (giftState() === 'active') el.textContent = giftLeftTxt(); else render(); } }, 30000);
-const fmtWhen = t => new Date(t).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const fmtWhen = t => new Date(t).toLocaleString(LOC, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 function checkLevel() {
   if (!S.profile) return;
   const n = levelInfo().n, was = S.profile.lvMax || 1; if (n <= was) return;
@@ -2956,8 +2967,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- Premium: stato, pagina dell'abbonamento e pannello degli incassi ---------- */
 const isPrem = () => !!(PREM && PREM.premium) || giftState() === 'active';
 const goPrem = msg => { closeSheet(); if (msg) toast(msg); go('premium'); };
-const eurF = (n, d = 2) => Number(n || 0).toLocaleString('it-IT', {style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d});
-const fmtD = t => new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month: 'long', year: 'numeric'});
+const eurF = (n, d = 2) => Number(n || 0).toLocaleString(LOC, {style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtD = t => new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'long', year: 'numeric'});
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
@@ -2997,7 +3008,7 @@ const premItems = () => [['premium', 'ai', isPrem() ? 'Il tuo Premium' : 'Passa 
 /* pannello degli incassi: solo per le email dei soci (ADMIN_EMAILS sul server) */
 const INC = {month: '', data: null, busy: false, err: ''};
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const mLab = (k, long) => { const [y, m] = k.split('-').map(Number); return long ? new Date(y, m - 1, 1).toLocaleDateString('it-IT', {month: 'long', year: 'numeric'}) : MESI[m - 1]; };
+const mLab = (k, long) => { const [y, m] = k.split('-').map(Number); return long ? new Date(y, m - 1, 1).toLocaleDateString(LOC, {month: 'long', year: 'numeric'}) : MESI[m - 1]; };
 async function incFetch() { INC.busy = true; INC.err = ''; try { INC.data = await incLoad(INC.month); INC.month = INC.data.month; } catch (e) { INC.err = e.message || 'Non riesco a leggere gli incassi'; INC.demo = !!e.demo; } INC.busy = false; if (route() === 'incassi') render(); }
 function vIncassi() {
   if (!PREM || !PREM.admin) return `<div class="stack">${backBtn('profilo')}<div class="empty"><h3>Pagina riservata ai soci</h3></div></div>`;
@@ -3015,14 +3026,14 @@ function vIncassi() {
     <div class="kpi"><span class="xs muted">Incassato a ${mLab(D.month)}</span><b>${eurF(M.gross, 0)}</b><span class="xs muted">IVA inclusa · ${D.recent.length} pagamenti</span></div>
     <div class="kpi ${M.profit < 0 ? 'neg' : 'pos'}"><span class="xs muted">Utile del mese</span><b>${eurF(M.profit, 0)}</b><span class="xs muted">prima delle tasse sul reddito</span></div>
     <div class="kpi"><span class="xs muted">A testa (${M.partners} soci)</span><b>${eurF(M.perPartner, 0)}</b><span class="xs muted">questo mese</span></div></div>
-  <div class="card gap8"><p class="over">Andamento</p><div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Entrate ricorrenti al mese: <b>${eurF(D.mrr)}</b></span>${D.users != null ? `<span>Utenti registrati: <b>${D.users}</b>${conv != null ? ` · paganti ${conv.toLocaleString('it-IT')}%` : ''}</span>` : ''}</div>
-    <div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Nuovi a ${mLab(D.month)}: <b>${s.newThisMonth}</b></span><span>Usciti: <b>${s.endedThisMonth}</b></span><span>Disdetti, ancora attivi: <b>${s.canceling}</b></span>${D.photos ? `<span>Foto salvate: <b>${D.photos.mb.toLocaleString('it-IT')} MB</b></span>` : ''}</div>
+  <div class="card gap8"><p class="over">Andamento</p><div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Entrate ricorrenti al mese: <b>${eurF(D.mrr)}</b></span>${D.users != null ? `<span>Utenti registrati: <b>${D.users}</b>${conv != null ? ` · paganti ${conv.toLocaleString(LOC)}%` : ''}</span>` : ''}</div>
+    <div class="row between sm" style="flex-wrap:wrap;gap:6px"><span>Nuovi a ${mLab(D.month)}: <b>${s.newThisMonth}</b></span><span>Usciti: <b>${s.endedThisMonth}</b></span><span>Disdetti, ancora attivi: <b>${s.canceling}</b></span>${D.photos ? `<span>Foto salvate: <b>${D.photos.mb.toLocaleString(LOC)} MB</b></span>` : ''}</div>
     <div class="inbars" role="img" aria-label="Incassato negli ultimi 6 mesi">${D.series.map(x => `<div class="${x.month === D.month ? 'on' : ''}"><em>${x.gross ? eurF(x.gross, 0) : ''}</em><i style="height:${Math.max(2, Math.round(x.gross / max * 100))}%"></i><span>${mLab(x.month)}</span></div>`).join('')}</div></div>
   <div class="card inlist"><p class="over" style="margin:0 0 6px">Conto di ${mLab(D.month, true)}</p>
     ${line('Incassato (IVA inclusa)', eurF(M.gross))}${M.refunds ? line('Rimborsi', neg(M.refunds)) : ''}${line('IVA da versare', neg(M.vat))}
     ${line('Commissioni App Store e Google Play (stima)', M.fees == null ? 'n.d.' : neg(M.fees))}${line(`Costo IA · ${M.aiCalls} richieste`, neg(M.ai))}${line('Costi fissi (server, account, dominio)', neg(M.fixed))}
     ${line('Utile', eurF(M.profit), 'tot')}</div>
-  <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
+  <div class="gap8"><p class="over">Ultimi pagamenti</p>${D.recent.length ? `<div class="card" style="padding:4px 16px">${D.recent.map(p => `<div class="li"><span class="gr"><b class="sm">${eurF(p.amount)}</b><span class="muted xs" style="display:block">${esc(p.who)} · ${p.plan === 'year' ? 'annuale' : p.plan === 'month' ? 'mensile' : 'Premium'}${p.reason === 'subscription_create' ? ' · primo pagamento' : ''}</span></span><span class="muted xs">${new Date(p.at).toLocaleDateString(LOC, {day: 'numeric', month: 'short'})}</span></div>`).join('')}</div>` : '<p class="muted sm">Nessun pagamento in questo mese.</p>'}</div>
   <p class="muted xs" style="margin:0">Le vendite arriveranno da App Store e Google Play quando l’app sarà negli store. IVA, commissioni degli store, costo IA e costi fissi sono stime impostate sul server: le tasse sul reddito non sono calcolate.</p></div>`;
 }
 /* ---------- statistiche d'uso, segnalazione errori, Scrivici, recensione negli store ---------- */
@@ -3094,7 +3105,7 @@ const USO = {data: null, busy: false, err: '', tab: 'uso'};
 async function usoFetch() { USO.busy = true; USO.err = ''; try { USO.data = await usoLoad(); } catch (e) { USO.err = e.message || 'Non riesco a leggere i dati'; } USO.busy = false; if (route() === 'uso') render(); }
 const FEATN = {capoSalvato: 'Capi salvati', outfitSalvato: 'Outfit salvati', indossatoOggi: 'Indossato oggi', dressMe: 'Dress me', stylist: 'Stylist AI', valigia: 'Valigie create', obiettivo: 'Obiettivi iniziati', wishlist: 'Wishlist', trucco: 'Trucchi', armocromia: 'Armocromia', videoGuardato: 'Video con ricompensa', scrivici: 'Messaggi Scrivici'};
 const featName = k => FEATN[k] || (k.startsWith('vista:') ? 'Pagina ' + k.slice(6) : k.startsWith('ia:') ? 'IA · ' + k.slice(3) : k);
-const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} min fa` : m < 1440 ? `${Math.round(m / 60)} h fa` : new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}); };
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} min fa` : m < 1440 ? `${Math.round(m / 60)} h fa` : new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'short'}); };
 function vUso() {
   if (!PREM || !PREM.admin) return `<div class="stack">${backBtn('profilo')}<div class="empty"><h3>Pagina riservata ai soci</h3></div></div>`;
   if (!USO.data && !USO.busy && !USO.err) setTimeout(usoFetch, 0);
@@ -3202,6 +3213,76 @@ function vPareri() {
 }
 const askFind = t => ASK.list.find(a => a.token === t);
 const akKeep = () => { const A = ASK.cur; if (!A) return; const q = $('#akQ'); if (q) A.q = q.value; const n = $('#akName'); if (n) A.name = n.checked; };
+/* ---------- conferma dell'email ---------- */
+const verifyBanner = () => USER.verified ? '' : `<div class="card vfban"><span class="tumi" style="--c:var(--clay)">${ic('note')}</span><div class="gr"><b>Conferma la tua email</b><p class="muted sm" style="margin:2px 0 8px">Ti abbiamo mandato un link a <b>${esc(USER.email)}</b>. Serve per recuperare l’account e per i video con ricompensa e i link dei pareri.</p><button class="btn sm" data-act="verifySend">Mandami un nuovo link</button></div></div>`;
+/* ---------- notifiche sul telefono ----------
+   Notifiche locali: le prepara il telefono con il plugin @capacitor/local-notifications, senza server e senza mandare
+   dati a nessuno. Si ricalcolano ogni volta che cambiano agenda, viaggi, capi o preferenze. */
+const NT_DEF = {on: false, morning: '07:30', events: true, trips: true, streak: true};
+const ntPrefs = () => ({...NT_DEF, ...((S.profile && S.profile.notif) || {})});
+const LNP = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+const TRX = s => (window.__armTr ? window.__armTr(s) : s);
+function ntPlan() {
+  const P = ntPrefs(); if (!P.on) return [];
+  const out = [], now = Date.now();
+  const at = (d, hm) => { const [h, m] = String(hm || '07:30').split(':').map(Number); const x = parse(d); x.setHours(h || 0, m || 0, 0, 0); return x; };
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(today(), i), pl = S.plans[d], looks = (pl && pl.looks) || [];
+    const t = at(d, P.morning);
+    if (t.getTime() > now) {
+      const o = looks[0] && looks[0].outfit ? S.outfits.find(x => x.id === looks[0].outfit) : null;
+      out.push(looks.length
+        ? {id: 1000 + i, at: t, to: 'oggi', title: 'Il tuo outfit di oggi', body: o ? `${o.name}: è già pronto in Oggi.` : 'Il look è già pronto in Oggi.'}
+        : {id: 1000 + i, at: t, to: 'oggi', title: 'Cosa metti oggi?', body: 'Ti preparo un look in un tocco con Dress me.'});
+    }
+    if (P.events) {
+      const n = addDays(d, 1), np = S.plans[n], ev = np && (np.note || ((np.looks || []).find(l => l.label) || {}).label);
+      const t2 = at(d, '20:00');
+      if (ev && t2.getTime() > now) out.push({id: 2000 + i, at: t2, to: 'agenda', title: `Domani: ${ev}`, body: 'Controlla il look e cosa c’è da sistemare.'});
+    }
+  }
+  if (P.trips) (S.trips || []).forEach((tr, k) => {
+    if (!tr.from) return;
+    const t3 = at(addDays(tr.from, -2), '19:00');
+    if (t3.getTime() > now && t3.getTime() - now < 30 * 864e5) out.push({id: 3000 + k, at: t3, to: 'valigia', title: `Si parte tra 2 giorni per ${tr.dest}`, body: 'Prepara la valigia: la lista è già pronta.'});
+  });
+  if (P.streak) {
+    const t4 = at(today(), '21:00');
+    if (t4.getTime() > now && !wornDays().has(today())) out.push({id: 4000, at: t4, to: 'oggi', title: 'Cosa hai indossato oggi?', body: 'Segnalo per non perdere la serie di giorni.'});
+  }
+  return out.sort((a, b) => a.at - b.at).slice(0, 40);
+}
+let NT_T = null, NT_L = false;
+function ntSync() {
+  clearTimeout(NT_T);
+  NT_T = setTimeout(async () => {
+    const L = LNP(); if (!L) return;
+    try {
+      if (!NT_L && L.addListener) { NT_L = true; L.addListener('localNotificationActionPerformed', a => { const to = a && a.notification && a.notification.extra && a.notification.extra.to; if (to) go(to); }); }
+      const pend = await L.getPending();
+      if (pend && pend.notifications && pend.notifications.length) await L.cancel({notifications: pend.notifications.map(n => ({id: n.id}))});
+      const list = ntPlan();
+      if (list.length) await L.schedule({notifications: list.map(n => ({id: n.id, title: TRX(n.title), body: TRX(n.body), schedule: {at: n.at, allowWhileIdle: true}, extra: {to: n.to}}))});
+    } catch {}
+  }, 1200);
+}
+const ntWhen = d => { const day = ymd(d) === today() ? 'Oggi' : ymd(d) === addDays(today(), 1) ? 'Domani' : d.toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}); return `${day} · ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function shNotif() {
+  openSheet(() => { const P = ntPrefs(), list = ntPlan().slice(0, 6), nat = !!LNP();
+    const row = (k, t, d) => `<div class="row between" style="flex-wrap:nowrap;gap:10px"><span class="gr"><b class="sm">${t}</b><span class="muted xs" style="display:block">${d}</span></span><button class="chip ${P[k] ? 'on' : ''}" data-act="ntTog" data-k="${k}" ${P.on ? '' : 'disabled'}>${P[k] ? 'Attive' : 'Spente'}</button></div>`;
+    return `${shTop('Notifiche', 'Promemoria utili, mai pubblicità')}<div class="gap16">
+    <div class="row between" style="flex-wrap:nowrap;gap:10px"><span class="gr"><b>Notifiche di Armadio</b><span class="muted xs" style="display:block">${P.on ? 'Attive su questo telefono' : 'Spente'}</span></span><button class="btn ${P.on ? '' : 'pri'} sm" data-act="ntOn">${P.on ? 'Spegni' : 'Attiva'}</button></div>
+    <div class="card gap8 ${P.on ? '' : 'ntoff'}">
+      <div class="row between" style="flex-wrap:nowrap;gap:10px"><span class="gr"><b class="sm">Outfit del mattino</b><span class="muted xs" style="display:block">Il look pianificato, o un’idea con Dress me</span></span><input type="time" id="ntTime" value="${esc(P.morning)}" ${P.on ? '' : 'disabled'} aria-label="Ora della notifica del mattino"></div>
+      ${row('events', 'Eventi in agenda', 'La sera prima, alle 20')}
+      ${row('trips', 'Viaggi', 'Due giorni prima di partire, per la valigia')}
+      ${row('streak', 'Serie di giorni', 'Alle 21, se non hai ancora segnato cosa indossi')}
+    </div>
+    ${P.on ? `<div class="gap8"><p class="over">Prossime notifiche</p>${list.length ? `<div class="card" style="padding:4px 16px">${list.map(n => `<div class="li"><span class="gr"><b class="sm">${esc(n.title)}</b><span class="muted xs" style="display:block">${esc(ntWhen(n.at))} · ${esc(n.body)}</span></span></div>`).join('')}</div>` : '<p class="muted sm" style="margin:0">Nessuna nei prossimi giorni.</p>'}</div>` : ''}
+    ${nat ? '' : '<p class="note">Le notifiche arrivano con l’app per iPhone e Android: qui vedi quali riceveresti.</p>'}
+    <p class="muted xs" style="margin:0">Le prepara il tuo telefono: non mandiamo i tuoi dati a nessun servizio di notifiche.</p></div>`; });
+}
+if (!window.__armNt) { window.__armNt = 1; document.addEventListener('change', e => { if (e.target && e.target.id === 'ntTime' && /^\d{2}:\d{2}$/.test(e.target.value)) { S.profile.notif = {...ntPrefs(), morning: e.target.value}; saveProfile(); ntSync(); reSheet(); } }); }
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {

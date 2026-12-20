@@ -300,6 +300,16 @@ Da un outfit, da un look di Dress me o da un capo della wishlist si crea un link
 - [ ] Notifica sul telefono quando arriva una risposta (serve il collegamento alle notifiche push dell'app)
 - [ ] Plugin Capacitor Share (`@capacitor/share`) per il pannello di condivisione nativo
 
+## 12-ter. Inglese, notifiche, verifica dell'email, età minima (fatto il 20 dicembre 2026)
+- **Inglese**: l'app si apre nella lingua del telefono (italiano, altrimenti inglese); si cambia in Tu › Personalizza profilo › Lingua, o in fondo alla pagina di accesso. I testi si traducono con il dizionario `client/src/armadio/en.json` (italiano → inglese) e `i18n-core.js`. **Quando aggiungete testi nuovi all'app, aggiungete la traduzione in en.json** (gli script sono in `scripts/i18n`). Privacy e Termini usano le loro versioni inglesi. Le risposte dell'AI arrivano in inglese (intestazione X-Lang)
+- [ ] Far rileggere i testi inglesi a una persona madrelingua prima del lancio nei paesi anglofoni
+- [ ] Schede degli store anche in inglese (descrizione, screenshot)
+- **Notifiche**: locali sul telefono (`@capacitor/local-notifications`, da installare con l'app): outfit del mattino all'ora scelta, eventi la sera prima, valigia 2 giorni prima, serie di giorni alle 21. Si attivano in Tu › Aiuto › Notifiche
+- [ ] Notifiche dal server (risposte ai pareri, Premium in scadenza): servono Firebase Cloud Messaging e le chiavi APNs di Apple
+- **Verifica dell'email**: link valido 48 ore dopo la registrazione e dopo il cambio di email; senza conferma niente video con ricompensa né link dei pareri. Apple e Google valgono come verificati
+- **Età minima 14 anni**: casella obbligatoria alla registrazione (anche con Apple/Google); la conferma si salva con la data
+- [ ] Controllare che le email di Resend non finiscano nello spam (dominio con SPF e DKIM)
+
 ## 12. "Invita un amico o un'amica" (da fare)
 Testi sempre per tutti: "amico o amica", mai solo al femminile.
 Idea: ogni utente ha un link o un codice personale da condividere. Quando la persona invitata si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **tutti e due** ricevono 1 settimana di Premium.

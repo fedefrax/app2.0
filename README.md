@@ -96,6 +96,8 @@ Più avanti, con molti utenti, le foto si possono spostare su uno spazio per fil
 
 - Registrazione e accesso con email e password (`server/auth.ts`), password cifrate con scrypt, sessioni nel database.
 - Accedi con Apple / con Google (`server/social.ts`): il server controlla la firma del token con le chiavi pubbliche di Apple e Google, il destinatario, l'emittente e la scadenza. Un account creato con email e password non si collega da solo a un accesso Apple/Google con la stessa email (si entra con la password). Gli account senza password si eliminano con una conferma.
+- Lingue: italiano e inglese (`client/src/armadio/i18n-core.js` traduce l'interfaccia con `en.json`; per rigenerare l'elenco dei testi: `node scripts/i18n/extract.cjs`).
+- Verifica dell'email ed età minima (`server/verify.ts`); notifiche locali sul telefono (in `app.js`, sezione "notifiche").
 - "Chiedi un parere a un'amica o a un amico" (`server/ask.ts`): link casuale con pagina pubblica `/a/<codice>` (con CSP rigida, senza indicizzazione), risposte anonime con limiti per IP, scadenza 7 giorni, cancellazione dopo 30 giorni e con l'account.
 - Statistiche d'uso pseudonime, segnalazione degli errori e messaggi "Scrivici" (`server/insights.ts`), letti dai soci in Tu › Uso dell'app. Niente servizi esterni; statistiche ed errori si cancellano dopo 13 mesi.
 - Tutte le API tranne `/api/auth/*` e `/api/health` richiedono l'accesso; ogni utente vede solo i propri dati.

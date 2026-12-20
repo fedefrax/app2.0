@@ -10,20 +10,26 @@ import TermsOfService from "@/pages/TermsOfService";
 import TermsOfServiceEN from "@/pages/TermsOfServiceEN";
 import AuthPage from "@/pages/AuthPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
+import VerifyEmailPage from "@/pages/VerifyEmailPage";
 import ArmadioApp from "@/armadio/ArmadioApp";
 import { useAuth } from "@/lib/auth";
 
 // Pagine leggibili anche senza accesso (servono prima di registrarsi)
-const PUBLIC_PATHS = ["/privacy", "/privacy/en", "/terms", "/terms/en", "/reset-password"];
+const PUBLIC_PATHS = ["/privacy", "/privacy/en", "/privacy/it", "/terms", "/terms/en", "/terms/it", "/reset-password", "/verify-email"];
+// Con l'app in inglese, Privacy e Termini si aprono nella loro versione inglese
+const EN = (window as any).__armLang === "en";
 
 function PublicPages() {
   return (
     <Switch>
-      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/privacy" component={EN ? PrivacyPolicyEN : PrivacyPolicy} />
       <Route path="/privacy/en" component={PrivacyPolicyEN} />
-      <Route path="/terms" component={TermsOfService} />
+      <Route path="/privacy/it" component={PrivacyPolicy} />
+      <Route path="/terms" component={EN ? TermsOfServiceEN : TermsOfService} />
+      <Route path="/terms/it" component={TermsOfService} />
       <Route path="/terms/en" component={TermsOfServiceEN} />
       <Route path="/reset-password" component={ResetPasswordPage} />
+      <Route path="/verify-email" component={VerifyEmailPage} />
     </Switch>
   );
 }

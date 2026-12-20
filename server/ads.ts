@@ -15,6 +15,7 @@
 //   ADS_DEV_REWARDS=1       SOLO per le prove in locale: un finto video dà la ricompensa senza AdMob
 //                           (ignorato con NODE_ENV=production)
 import type { Express } from "express";
+import { isVerified } from "./verify";
 import crypto from "crypto";
 import { storage } from "./storage";
 import { currentUserId } from "./auth";
@@ -49,7 +50,8 @@ export async function adsStatus(userId: string) {
   const limit = DAILY(), left = Math.max(0, limit - use.n);
   const created = (user as any)?.createdAt ? new Date((user as any).createdAt).getTime() : 0;
   const ageDays = created ? (Date.now() - created) / 864e5 : Infinity;
-  const reason = !enabled ? "spenti" : prem.premium ? "premium" : ageDays < MIN_DAYS() ? "nuovo" : st.left > 0 ? "creazioni" : left <= 0 ? "limite" : null;
+  const verified = await isVerified(userId);
+  const reason = !enabled ? "spenti" : prem.premium ? "premium" : ageDays < MIN_DAYS() ? "nuovo" : !verified ? "email" : st.left > 0 ? "creazioni" : left <= 0 ? "limite" : null;
   return { enabled, mode: ssvOn() ? "admob" : devOn() ? "prova" : null, limit, left, eligible: !reason, reason, stylistLeft: st.left };
 }
 

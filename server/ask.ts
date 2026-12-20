@@ -14,6 +14,7 @@ import type { Express, Request, Response } from "express";
 import crypto from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
+import { isVerified } from "./verify";
 
 const SYS = "__sistema__"; // stesso utente tecnico di billing.ts
 const INDEX = "sys_asks"; // nell'account dell'utente: elenco dei suoi link (protetto, il client non lo scrive)
@@ -146,6 +147,7 @@ export function registerAsk(app: Express, currentUserId: (req: Request) => strin
     const p = createSchema.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: "Domanda non valida." });
     const { kind, q, labels, pics, name } = p.data;
+    if (!(await isVerified(userId))) return res.status(403).json({ error: "Prima conferma la tua email: trovi il link nella posta (o chiedine un altro da Tu).", verify: true });
     if (pics.length !== (kind === "ab" ? 2 : 1)) return res.status(400).json({ error: "Immagini non valide." });
     const list = await tidy(userId), now = Date.now();
     let today = 0;

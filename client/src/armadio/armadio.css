@@ -790,3 +790,11 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 .akbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--clay);color:#fff;font-size:11px;font-weight:700;margin-left:6px}
 .akvotes{display:grid;gap:8px}.akvotes.two{grid-template-columns:1fr 1fr}.akentry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer}
 .akentry .tumi .icon{width:22px;height:22px;color:color-mix(in srgb,var(--clay) 75%,var(--ink))}
+
+/* ---------- conferma dell'email ---------- */
+.vfban{display:flex;gap:12px;align-items:flex-start;border-color:color-mix(in srgb,var(--clay) 40%,var(--line));background:color-mix(in srgb,var(--clay) 7%,var(--surface))}
+.vfban .tumi .icon{width:22px;height:22px}
+
+/* ---------- notifiche ---------- */
+.ntoff{opacity:.55}
+#ntTime{width:auto;min-height:40px;padding:6px 10px;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--sunken)}

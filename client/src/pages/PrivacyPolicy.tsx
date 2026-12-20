@@ -29,7 +29,8 @@ export default function PrivacyPolicy() {
         <ul>
           <li>
             <strong>Dati dell'account:</strong> nome, indirizzo email e password. La password è salvata
-            solo in forma cifrata (non è leggibile da nessuno, nemmeno da noi).
+            solo in forma cifrata (non è leggibile da nessuno, nemmeno da noi). Per confermare l'email ti
+            mandiamo un link: salviamo se e quando l'hai confermata.
           </li>
           <li>
             <strong>Accesso con Apple o con Google:</strong> se scegli questi pulsanti, Apple o Google ci
@@ -74,6 +75,11 @@ export default function PrivacyPolicy() {
             queste cose. Delle persone che rispondono salviamo la risposta, il commento e il nome se li
             scrivono, e un codice casuale del loro browser per permettere di cambiare idea; non chiediamo
             email né account.
+          </li>
+          <li>
+            <strong>Notifiche:</strong> se le attivi, i promemoria (outfit del mattino, eventi, viaggi, serie di
+            giorni) li prepara il tuo telefono con i dati che sono già nell'app: non usiamo servizi di notifiche
+            esterni e non mandiamo dati a nessuno. Puoi spegnerle in qualsiasi momento.
           </li>
           <li>
             <strong>Segnalazioni di errore:</strong> se l'app si blocca o va in errore, ci invia il
@@ -293,7 +299,9 @@ export default function PrivacyPolicy() {
       <Section title="8. Età minima">
         <p>
           Per registrarti devi avere almeno 14 anni, l'età minima prevista in Italia per acconsentire da
-          soli al trattamento dei dati nei servizi online (art. 2-quinquies del D.lgs. 196/2003).
+          soli al trattamento dei dati nei servizi online (art. 2-quinquies del D.lgs. 196/2003). Alla
+          registrazione ti chiediamo di confermarlo e conserviamo la data della conferma e dell'accettazione
+          di Termini e Privacy. Se scopriamo che un account appartiene a una persona più giovane, lo eliminiamo.
         </p>
       </Section>
 

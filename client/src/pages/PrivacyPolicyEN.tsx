@@ -30,7 +30,8 @@ export default function PrivacyPolicyEN() {
         <ul>
           <li>
             <strong>Account data:</strong> name, email address and password. The password is stored only
-            in encrypted (hashed) form and cannot be read by anyone, including us.
+            in encrypted (hashed) form and cannot be read by anyone, including us. To confirm your email we send
+            you a link: we store whether and when you confirmed it.
           </li>
           <li>
             <strong>Sign in with Apple or Google:</strong> if you use these buttons, Apple or Google confirm
@@ -73,6 +74,11 @@ export default function PrivacyPolicyEN() {
             chose, the question and, if you want, your name, and create a random link. Anyone who opens the link
             sees only these. For the people who answer we store their answer, their comment and name if they write
             them, and a random code from their browser so they can change their mind; we ask for no email or account.
+          </li>
+          <li>
+            <strong>Notifications:</strong> if you turn them on, the reminders (morning outfit, events, trips, day
+            streak) are prepared by your phone with data already in the app: we use no external notification
+            services and send data to no one. You can turn them off at any time.
           </li>
           <li>
             <strong>Error reports:</strong> if the app crashes or hits an error, it sends us the error message,
@@ -266,7 +272,9 @@ export default function PrivacyPolicyEN() {
         <p>
           You must be at least 14 years old to sign up, the minimum age in Italy to consent on your own to
           data processing in online services (Art. 2-quinquies of Legislative Decree 196/2003). Users in
-          other EU countries must meet the minimum age set by their national law.
+          other EU countries must meet the minimum age set by their national law. When you sign up we ask you
+          to confirm this and we keep the date of that confirmation and of your acceptance of the Terms and
+          Privacy Policy. If we find that an account belongs to someone younger, we delete it.
         </p>
       </Section>
 

@@ -2,11 +2,13 @@ import "./env";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { recordError } from "./insights";
+import { langMiddleware } from "./lang";
 process.on("unhandledRejection", (r: any) => { console.error("[Errore non gestito]", r); recordError({ src: "server", msg: String(r?.message || r), stack: String(r?.stack || ""), where: "unhandledRejection" }); });
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
 app.use(express.json({ limit: "3mb" }));
+app.use(langMiddleware);
 app.use(express.urlencoded({ extended: false }));
 
 // Serve uploaded images as static files

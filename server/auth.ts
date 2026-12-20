@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { registerSocial, isSocialOnly } from "./social";
 import { deleteAsksOf } from "./ask";
+import { registerVerify, sendVerification, isVerified, unverify, saveConsent } from "./verify";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import createMemoryStore from "memorystore";
@@ -100,6 +101,9 @@ const registerSchema = z.object({
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: "Devi accettare Termini e Privacy Policy." }),
   }),
+  ageOk: z.literal(true, {
+    errorMap: () => ({ message: "Per usare Armadio devi avere almeno 14 anni." }),
+  }),
 });
 
 const forgotSchema = z.object({ email: emailSchema });
@@ -180,6 +184,7 @@ async function publicUser(userId: string) {
     displayName: profile?.displayName ?? user.username,
     completedOnboarding: profile?.completedOnboarding ?? false,
     social: isSocialOnly(user.password), // account aperto con Apple o Google, senza password
+    emailVerified: await isVerified(userId),
   };
 }
 
@@ -261,13 +266,19 @@ export function setupAuth(app: Express) {
         password: await hashPassword(password),
       });
       await storage.createProfile({ userId: user.id, displayName, isPublic: false });
+      await saveConsent(user.id, "email");
       await startSession(req, user.id);
+      // Link per confermare l'email (se l'invio fallisce, l'utente può chiederne un altro dall'app)
+      sendVerification(req, user.id).catch((e) => console.error("[Verifica email]", e));
       res.status(201).json({ user: await publicUser(user.id) });
     } catch (error) {
       console.error("[Auth] Errore registrazione:", error);
       res.status(500).json({ error: "Registrazione non riuscita. Riprova." });
     }
   });
+
+  // --- Conferma dell'email (server/verify.ts)
+  registerVerify(app, currentUserId, requireAuth);
 
   // --- Accesso con Apple o Google (server/social.ts)
   registerSocial(app, { startSession, publicUser, limiter: socialLimiter });
@@ -450,6 +461,9 @@ export function setupAuth(app: Express) {
       }
       await storage.updateUserEmail(userId, newEmail);
       await storage.consumePasswordResetTokens(userId);
+      // La nuova email va confermata
+      await unverify(userId);
+      sendVerification(req, userId).catch((e) => console.error("[Verifica email]", e));
       res.json({ user: await publicUser(userId) });
     } catch (error) {
       console.error("[Auth] Errore cambio email:", error);

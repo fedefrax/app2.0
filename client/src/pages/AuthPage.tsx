@@ -18,6 +18,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [ageOk, setAgeOk] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,13 +55,14 @@ export default function AuthPage() {
     if (isRegister) {
       if (!displayName.trim()) return setError("Inserisci il tuo nome.");
       if (password.length < 8) return setError("La password deve avere almeno 8 caratteri.");
+      if (!ageOk) return setError("Per usare Armadio devi avere almeno 14 anni.");
       if (!acceptTerms) return setError("Per creare l'account devi accettare Termini e Privacy Policy.");
     }
 
     setLoading(true);
     try {
       if (isRegister) {
-        await register({ email, password, displayName: displayName.trim(), acceptTerms });
+        await register({ email, password, displayName: displayName.trim(), acceptTerms, ageOk });
       } else {
         await login(email, password);
       }
@@ -234,6 +236,21 @@ export default function AuthPage() {
               {isRegister && (
                 <div className="flex items-start gap-3 pt-1">
                   <Checkbox
+                    id="ageOk"
+                    checked={ageOk}
+                    onCheckedChange={(v) => setAgeOk(v === true)}
+                    className="mt-0.5"
+                    data-testid="checkbox-age"
+                  />
+                  <Label htmlFor="ageOk" className="text-sm font-normal leading-snug">
+                    Ho almeno 14 anni
+                  </Label>
+                </div>
+              )}
+
+              {isRegister && (
+                <div className="flex items-start gap-3 pt-1">
+                  <Checkbox
                     id="acceptTerms"
                     checked={acceptTerms}
                     onCheckedChange={(v) => setAcceptTerms(v === true)}
@@ -302,6 +319,16 @@ export default function AuthPage() {
           </button>
         </p>
         )}
+        <p className="mt-4 text-center text-xs text-muted-foreground" data-notr>
+          <button
+            type="button"
+            data-testid="button-lang"
+            onClick={() => { try { localStorage.setItem("armadio_lang", (window as any).__armLang === "en" ? "it" : "en"); } catch {} location.reload(); }}
+            className="underline underline-offset-2"
+          >
+            {(window as any).__armLang === "en" ? "Italiano" : "English"}
+          </button>
+        </p>
       </div>
     </div>
   );

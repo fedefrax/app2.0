@@ -69,6 +69,7 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
   const [busy, setBusy] = useState<Provider | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [accept, setAccept] = useState(false);
+  const [age, setAge] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/providers", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then(setCfg).catch(() => setCfg(null));
@@ -76,7 +77,7 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
 
   const finish = async (p: Pending, acceptTerms?: boolean) => {
     try {
-      await socialLogin({ ...p, acceptTerms });
+      await socialLogin({ ...p, acceptTerms, ageOk: acceptTerms });
       // Il componente App mostra l'app non appena l'utente risulta collegato
     } catch (e: any) {
       if (e?.needTerms) { setPending(p); onError(null); }
@@ -106,6 +107,10 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
       <div className="space-y-3 rounded-lg border p-4" data-testid="social-terms">
         <p className="text-sm font-medium">Ultimo passo per creare il tuo account</p>
         <div className="flex items-start gap-2">
+          <Checkbox id="socialAge" checked={age} onCheckedChange={(v) => setAge(v === true)} className="mt-0.5" />
+          <Label htmlFor="socialAge" className="text-sm font-normal leading-snug">Ho almeno 14 anni</Label>
+        </div>
+        <div className="flex items-start gap-2">
           <Checkbox id="socialTerms" checked={accept} onCheckedChange={(v) => setAccept(v === true)} className="mt-0.5" />
           <Label htmlFor="socialTerms" className="text-sm font-normal leading-snug">
             Accetto i <Link href="/terms" className="underline">Termini</Link> e la{" "}
@@ -113,8 +118,8 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
           </Label>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={() => { setPending(null); setAccept(false); setBusy(null); }}>Annulla</Button>
-          <Button type="button" className="flex-1" disabled={!accept || !!busy} onClick={() => { setBusy(pending.provider); finish(pending, true); }} data-testid="button-social-continue">
+          <Button type="button" variant="outline" className="flex-1" onClick={() => { setPending(null); setAccept(false); setAge(false); setBusy(null); }}>Annulla</Button>
+          <Button type="button" className="flex-1" disabled={!accept || !age || !!busy} onClick={() => { setBusy(pending.provider); finish(pending, true); }} data-testid="button-social-continue">
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Crea account
           </Button>
         </div>

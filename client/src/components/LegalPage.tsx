@@ -18,7 +18,7 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto" data-notr>
       <article className="max-w-3xl mx-auto px-5 py-6 pb-20 text-[15px] leading-relaxed">
         <header className="flex items-start justify-between gap-4 mb-6">
           <div>

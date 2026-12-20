@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { langNote } from "../lang";
 
 /**
  * Accesso al modello AI (OpenAI). Tutte le richieste AI dell'app passano da qui:
@@ -36,7 +37,7 @@ export async function askJSON<T = Record<string, unknown>>(system: string, user:
     ...(opts.fast && /^gpt-[56]/.test(MODEL) ? { reasoning_effort: "low" as const } : {}),
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: system + "\nRispondi SOLO con un oggetto JSON valido." },
+      { role: "system", content: system + langNote() + "\nRispondi SOLO con un oggetto JSON valido." },
       { role: "user", content: userContent(user, images, opts.detail) },
     ],
   });
@@ -49,7 +50,7 @@ export async function askText(system: string, user: string, images: string[] = [
   const res = await getClient().chat.completions.create({
     model: MODEL,
     messages: [
-      { role: "system", content: system },
+      { role: "system", content: system + langNote() },
       { role: "user", content: userContent(user, images) },
     ],
   });

@@ -14,6 +14,7 @@ import type { Express, Request } from "express";
 import crypto from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
+import { markVerified, saveConsent } from "./verify";
 
 type Provider = "google" | "apple";
 const list = (v?: string) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -76,6 +77,7 @@ const socialSchema = z.object({
   nonce: z.string().max(200).optional(),
   name: z.string().trim().max(50).optional(),
   acceptTerms: z.boolean().optional(),
+  ageOk: z.boolean().optional(),
 });
 
 export function registerSocial(app: Express, deps: {
@@ -91,7 +93,7 @@ export function registerSocial(app: Express, deps: {
     if (wait) return res.status(429).json({ error: `Troppi tentativi. Riprova tra ${Math.ceil(Number(wait) / 60)} minuti.` });
     const parsed = socialSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Richiesta non valida." });
-    const { provider, idToken, nonce, name, acceptTerms } = parsed.data;
+    const { provider, idToken, nonce, name, acceptTerms, ageOk } = parsed.data;
     if (!CFG[provider].ids().length) return res.status(503).json({ error: `L'accesso con ${provider === "apple" ? "Apple" : "Google"} non è attivo.` });
     let info;
     try { info = await verifyIdToken(provider, idToken, nonce); }
@@ -109,12 +111,14 @@ export function registerSocial(app: Express, deps: {
         await storage.putDoc(user.id, AUTH_KEY, { ...(d || {}), providers: { ...(d?.providers || {}), [provider]: info.sub }, socialOnly: isSocialOnly(user.password) });
       } else {
         // 2) nuovo account: serve l'accettazione di Termini e Privacy, come nella registrazione con email
-        if (!acceptTerms) return res.status(428).json({ error: "Per creare l'account devi accettare Termini e Privacy Policy.", needTerms: true });
+        if (!acceptTerms || !ageOk) return res.status(428).json({ error: "Per creare l'account devi accettare Termini e Privacy Policy e avere almeno 14 anni.", needTerms: true });
         user = await storage.createUser({ username: info.email, password: SOCIAL_PASSWORD() });
         const displayName = (name || info.name || info.email.split("@")[0]).slice(0, 50) || "Utente";
         await storage.createProfile({ userId: user.id, displayName, isPublic: false });
         await storage.putDoc(user.id, AUTH_KEY, { providers: { [provider]: info.sub }, socialOnly: true });
+        await saveConsent(user.id, provider);
       }
+      await markVerified(user.id); // email già verificata da Apple o Google
       await deps.startSession(req, user.id);
       res.json({ user: await deps.publicUser(user.id) });
     } catch (error) {

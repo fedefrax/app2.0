@@ -1,15 +1,15 @@
-// "Chiedi un parere a un'amica".
+// "Chiedi un parere a un'amica o a un amico".
 //
 // L'utente crea una domanda su un outfit ("Va bene per…?"), su due outfit ("Quale dei due?") o su un capo della wishlist
-// ("Lo compro?"). Il server salva l'immagine del collage e crea un link casuale. L'amica apre il link nel browser, senza
+// ("Lo compro?"). Il server salva l'immagine del collage e crea un link casuale. Chi riceve il link lo apre nel browser, senza
 // app e senza account, e risponde con un tocco (più un commento facoltativo). Le risposte tornano nell'app.
 //
 // Privacy: la pagina pubblica mostra solo le immagini scelte, la domanda e (se l'utente lo vuole) il suo nome.
 // Il link scade dopo 7 giorni; domande, immagini e risposte si cancellano dopo 30 giorni o con l'account.
-// I commenti delle amiche li vede solo chi ha fatto la domanda.
+// I commenti di chi risponde li vede solo chi ha fatto la domanda.
 //
 // Variabili d'ambiente: APP_URL (indirizzo pubblico del server, per i link), APP_STORE_ID e PLAY_PACKAGE (per il
-// pulsante "Scarica Armadio" nella pagina dell'amica).
+// pulsante "Scarica Armadio" nella pagina di chi risponde).
 import type { Express, Request, Response } from "express";
 import crypto from "crypto";
 import { z } from "zod";
@@ -85,7 +85,7 @@ const answerSchema = z.object({
   vid: z.string().regex(/^[A-Za-z0-9]{8,40}$/),
 });
 
-/** Pagina e risposte dell'amica: senza accesso. Va registrata prima del controllo di accesso. */
+/** Pagina e risposte di chi riceve il link: senza accesso. Va registrata prima del controllo di accesso. */
 export function registerAskPublic(app: Express) {
   app.get("/a/:t/:i(\\d).jpg", async (req, res) => {
     const a = await getAsk(req.params.t), h = a?.pics[Number(req.params.i)];
@@ -190,7 +190,7 @@ export function registerAsk(app: Express, currentUserId: (req: Request) => strin
   });
 }
 
-// ------------------------------------------------------------ la pagina che vede l'amica
+// ------------------------------------------------------------ la pagina che vede chi riceve il link
 function askPage(a: Ask | undefined, t: string, nonce: string, base: string) {
   const st = process.env.APP_STORE_ID, pl = process.env.PLAY_PACKAGE;
   const cta = st || pl

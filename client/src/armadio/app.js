@@ -532,7 +532,7 @@ function vOutfit() {
     .sort((a, b) => oq ? ((b.name || '').toLowerCase().includes(oq) - (a.name || '').toLowerCase().includes(oq)) : 0);
   return `<div class="stack"><div class="top"><div><p class="over">${S.outfits.length} outfit salvati</p><h1>Outfit</h1></div><button class="btn pri" data-act="maker">${ic('plus')}Crea</button></div>
   <div class="oacts"><button class="oact dm" data-act="dressMe"><span class="oai">${ic('shuffle')}</span><b>Dress me</b><span>Un look a caso con i tuoi capi</span></button><button class="oact sa" data-act="stylist"><span class="oai">${ic('spark')}</span><b>Stylist AI</b><span>L’AI ti propone un look</span></button></div>
-  <button class="card akentry" data-act="go" data-to="pareri"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Pareri delle amiche</b>${askBadge()}<span class="muted xs" style="display:block">${ASK.list.length ? `${ASK.list.length} domand${ASK.list.length === 1 ? 'a' : 'e'} · le risposte arrivano qui` : 'Chiedi a un’amica come ti sta un outfit'}</span></span>${ic('right')}</button>
+  <button class="card akentry" data-act="go" data-to="pareri"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Pareri ricevuti</b>${askBadge()}<span class="muted xs" style="display:block">${ASK.list.length ? `${ASK.list.length} domand${ASK.list.length === 1 ? 'a' : 'e'} · le risposte arrivano qui` : 'Chiedi a un’amica o a un amico come ti sta un outfit'}</span></span>${ic('right')}</button>
   ${S.outfits.length ? `<div class="srch">${ic('search')}<input type="search" id="oq" data-in="oq" value="${esc(UI.oq)}" placeholder="Cerca un outfit per nome" aria-label="Cerca outfit"></div>` : ''}
   ${lbs.length > 1 ? `<div class="gap8"><p class="over oh" style="--oc:#E2457E">${ic('folder')}Lookbook</p><div class="chips catchips">${chipsHtml(lbs.map(l => [l, l === 'tutti' ? 'Tutti' : l]), UI.lb, 'lb')}</div></div>` : ''}
   <div class="row between"><span class="muted sm">${list.length} outfit${oq ? ` per “${esc(UI.oq.trim())}”` : ''}</span>${list.length ? gridSeg() : ''}</div>
@@ -1818,7 +1818,7 @@ function shSuggest(o = {}) {
       ${collage(SG.ids)}<div class="sgnames">${its.map(i => `<span><i style="background:${HEX[i.color] || '#999'}"></i>${esc(i.name)}</span>`).join('')}</div></div>
       ${SG.why ? `<div class="sgwhy"><span class="sgav">${ic('spark')}</span><div><p class="over">Perché funziona</p><p>${esc(SG.why)}</p></div></div>` : ''}
       ${accPanel(SG.ids, 'accS', SG)}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
-      <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div><button class="btn ghost full" data-act="askSG">${ic('chat')}Chiedi un parere a un’amica</button>`
+      <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div><button class="btn ghost full" data-act="askSG">${ic('chat')}Chiedi un parere a un’amica o a un amico</button>`
     : live ? `<div class="sgempty"><div class="sgorb" aria-hidden="true">${ic('spark')}</div><b>Pronto quando vuoi</b><p class="muted sm">Scegli occasione e stile, aggiungi un dettaglio se ti va, poi tocca “Proponi un outfit”.</p></div>` : ''}</div>`; });
   if (SG.ai && !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), null, SG.style, SG.sea); reSheet(); }
   if (SG.ai && aiOn()) adRefresh();
@@ -2192,7 +2192,7 @@ function shWish(w = null) { WF = {id: null, name: '', sub: 'maglioni', color: 'n
   <div class="gap8"><p class="over">Colore · ${esc(WF.color)}</p><div class="row">${COLORS.map(([n, h]) => `<button class="sw ${WF.color === n ? 'on' : ''}" style="background:${h}" data-act="wCol" data-v="${n}" aria-label="${n}"></button>`).join('')}</div></div>`}
   <div class="two"><label class="f"><span>Prezzo (€)</span><input type="number" data-w="price" value="${esc(WF.price)}"></label><label class="f"><span>Link al negozio</span><input type="text" inputmode="url" autocapitalize="off" data-w="link" value="${esc(WF.link)}" placeholder="Incolla il link"></label></div>
   ${pr.length ? `<div class="gap8"><p class="over">Lo abbini con</p><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${pr.map(i => tileItem(i)).join('')}</div></div>` : ''}
-  ${WF.id && !b ? `<button class="btn full" data-act="askWish">${ic('chat')}Lo compro? Chiedi a un’amica</button>` : ''}
+  ${WF.id && !b ? `<button class="btn full" data-act="askWish">${ic('chat')}Lo compro? Chiedi un parere</button>` : ''}
   <button class="btn pri full" data-act="wishSave">${WF.id ? 'Salva' : 'Aggiungi alla wishlist'}</button></div>`; }); }
 
 function shTrip() { const t = today(); SHEET_T = {dest: '', from: addDays(t, 7), to: addDays(t, 10), climate: 'mite'}; openSheet(() => `${shTop('Nuovo viaggio')}<div class="gap16">
@@ -2260,11 +2260,11 @@ const A = {
   askClose: async e => { const a = askFind(e.dataset.t); if (!a) return; a.open = false; a.closed = true; render(); if (LIVE()) { try { await api('POST', `/api/ask/${a.token}/close`); } catch { toast('Non riesco a chiuderla'); } } },
   askDel: async e => { const t = e.dataset.t; ASK.list = ASK.list.filter(a => a.token !== t); render(); if (LIVE()) { try { await api('DELETE', '/api/ask/' + t); } catch {} } toast('Domanda eliminata'); },
   askFakeGo: e => { const a = askFind(e.dataset.t); if (!a) return; askFake(a); ASK.unseen = ASK.list.reduce((n, x) => n + x.unseen, 0); render(); },
-  askPreview: e => { const a = askFind(e.dataset.t); if (!a) return; openSheet(() => `${shTop(a.who ? esc(a.who) + ' ti chiede un parere' : 'Ti chiedono un parere', 'Così la vede la tua amica')}<div class="gap16 akfriend"><h2 style="margin:0">${esc(a.q)}</h2>
+  askPreview: e => { const a = askFind(e.dataset.t); if (!a) return; openSheet(() => `${shTop(a.who ? esc(a.who) + ' ti chiede un parere' : 'Ti chiedono un parere', 'Così la vede chi riceve il link')}<div class="gap16 akfriend"><h2 style="margin:0">${esc(a.q)}</h2>
     <div class="akpics ${a.kind === 'ab' ? 'two' : ''}">${a.pics.map((p, i) => `<div><img src="${esc(p)}" alt="" style="width:100%;border-radius:16px;display:block">${a.kind === 'ab' ? `<b>${i + 1}</b>` : ''}</div>`).join('')}</div>
     <div class="akvotes ${AKV[a.kind].length === 2 ? 'two' : ''}">${AKV[a.kind].map(([k, l]) => `<button class="btn" data-act="askPrevVote" data-t="${a.token}" data-v="${k}">${l}</button>`).join('')}</div>
     <p class="muted xs" style="margin:0">Nella pagina vera può anche scrivere un consiglio e il suo nome. Non serve l’app né un account.</p></div>`); },
-  askPrevVote: e => { const a = askFind(e.dataset.t); if (!a) return; a.answers.unshift({v: e.dataset.v, c: '', n: '', at: Date.now()}); a.tally[e.dataset.v] = (a.tally[e.dataset.v] || 0) + 1; a.unseen++; ASK.unseen++; closeSheet(); toast('Risposta inviata: la trovi in Pareri delle amiche'); },
+  askPrevVote: e => { const a = askFind(e.dataset.t); if (!a) return; a.answers.unshift({v: e.dataset.v, c: '', n: '', at: Date.now()}); a.tally[e.dataset.v] = (a.tally[e.dataset.v] || 0) + 1; a.unseen++; ASK.unseen++; closeSheet(); toast('Risposta inviata: la trovi in Pareri ricevuti'); },
   usoRetry: () => { USO.err = ''; usoFetch(); render(); }, usoTab: e => { USO.tab = e.dataset.v; render(); },
   usoDone: async e => { const f = USO.data && USO.data.feedback.find(x => x.id === e.dataset.id); if (!f) return; f.done = !f.done; render(); if (LIVE()) { try { await api('POST', '/api/admin/feedback/' + encodeURIComponent(f.id) + '/done'); } catch { f.done = !f.done; render(); toast('Non riesco a salvare'); } } },
   fbOpen: () => { FB.type = 'problema'; FB.msg = ''; FB.mail = undefined; FB.tech = true; shFeedback(); },
@@ -3123,7 +3123,7 @@ function vUso() {
     <div class="row"><button class="btn sm" data-act="usoDone" data-id="${esc(f.id)}">${ic('check')}${f.done ? 'Segna da leggere' : 'Fatto'}</button></div></div>`).join('')}</div>` : '<div class="empty"><h3>Ancora nessun messaggio</h3><p class="muted">I messaggi di “Scrivici” arrivano qui.</p></div>';
   return `<div class="stack">${backBtn('profilo')}${head}${tabs}${body}</div>`;
 }
-/* ---------- chiedi un parere a un'amica: link da condividere, risposte che tornano qui ---------- */
+/* ---------- chiedi un parere a un'amica o a un amico: link da condividere, risposte che tornano qui ---------- */
 const ASK = {list: [], unseen: 0, loaded: false, told: false, cur: null};
 const AKV = {ok: [['si', '😍 Sì'], ['forse', '🤔 Così così'], ['no', '🙅 Cambierei']], ab: [['a', 'Il primo'], ['b', 'Il secondo']], buy: [['si', '🛍️ Prendilo'], ['forse', '🤔 Aspetta'], ['no', '🙅 Lascia stare']]};
 const AKQ = {ok: ['Va bene per il lavoro?', 'Va bene per una cena?', 'Va bene per un matrimonio?', 'Come mi sta per il weekend?'], ab: ['Quale dei due per stasera?', 'Quale dei due per il lavoro?', 'Quale dei due per la festa?'], buy: ['Lo compro?', 'Mi servirebbe davvero?']};
@@ -3147,7 +3147,7 @@ async function askPic(ids, wish) {
 async function askLoad(quiet) {
   if (!LIVE()) { ASK.loaded = true; return; }
   try { const r = await api('GET', '/api/ask'); ASK.list = r.asks; ASK.unseen = r.unseen; ASK.loaded = true; } catch { return; }
-  if (!quiet && ASK.unseen && !ASK.told) { ASK.told = true; toast(ASK.unseen === 1 ? 'Un’amica ti ha dato il suo parere' : `Le tue amiche ti hanno dato ${ASK.unseen} pareri`); }
+  if (!quiet && ASK.unseen && !ASK.told) { ASK.told = true; toast(ASK.unseen === 1 ? 'Hai ricevuto un nuovo parere' : `Hai ricevuto ${ASK.unseen} nuovi pareri`); }
   if (['pareri', 'outfit'].includes(route())) render();
 }
 /* scheda: scegli la domanda */
@@ -3158,7 +3158,7 @@ function shAsk(src) {
     if (A.done) return askDoneHtml(A.done);
     const others = S.outfits.filter(o => !ao || o.id !== ao.id).slice(0, 24);
     const q = A.q || AKQ[A.kind][0];
-    return `${shTop('Chiedi un parere', 'A un’amica o a chi vuoi')}<div class="gap16">
+    return `${shTop('Chiedi un parere', 'A un’amica, a un amico o a chi vuoi')}<div class="gap16">
     <p class="muted sm" style="margin:0">Le mandi un link: risponde con un tocco dal telefono, senza scaricare niente. La risposta arriva qui.</p>
     ${A.wish ? '' : `<div class="chips">${chipsHtml([['ok', 'Come mi sta?'], ['ab', 'Quale dei due?']], A.kind, 'askKind')}</div>`}
     <div class="akpics ${A.kind === 'ab' ? 'two' : ''}"><div>${A.wish ? `<div class="collage c1">${A.wish.photo ? `<img src="${esc(A.wish.photo)}" alt="">` : shape(A.wish.sub, A.wish.color)}</div>` : collage(A.ids)}${A.kind === 'ab' ? '<b>1</b>' : ''}</div>
@@ -3173,8 +3173,8 @@ function shAsk(src) {
 function askDoneHtml(a) {
   return `${shTop('Link pronto', 'Mandalo a chi vuoi')}<div class="gap16"><div class="aklink"><span>${esc(a.url)}</span></div>
   <div class="row">${navigator.share || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) ? `<button class="btn pri" data-act="askShare" data-t="${a.token}">${ic('share')}Condividi</button>` : ''}<button class="btn" data-act="askCopy" data-t="${a.token}">${ic('copy')}Copia il link</button></div>
-  ${LIVE() ? '' : `<button class="btn ghost" data-act="askPreview" data-t="${a.token}">${ic('eye')}Guarda cosa vede la tua amica (prova)</button>`}
-  <p class="muted sm" style="margin:0">Le risposte arrivano in Outfit › Pareri delle amiche.</p><button class="btn full" data-act="go" data-to="pareri">Vai ai pareri</button></div>`;
+  ${LIVE() ? '' : `<button class="btn ghost" data-act="askPreview" data-t="${a.token}">${ic('eye')}Guarda cosa vede chi riceve il link (prova)</button>`}
+  <p class="muted sm" style="margin:0">Le risposte arrivano in Outfit › Pareri ricevuti.</p><button class="btn full" data-act="go" data-to="pareri">Vai ai pareri</button></div>`;
 }
 const akMsg = a => `${a.q} Rispondi con un tocco 👉 ${a.url}`;
 async function askShareLink(a) {
@@ -3183,7 +3183,7 @@ async function askShareLink(a) {
   catch (e) { if (e && e.name !== 'AbortError') toast('Condivisione non riuscita: copia il link'); }
 }
 /* nell'anteprima: risposte finte per vedere come funziona */
-const AKFAKE = [['Giulia', 'Stupendo, ma con le scarpe nere!'], ['Marta', ''], ['Sara', 'Io prenderei il primo'], ['Elena', 'Ti sta benissimo'], ['', 'Forse troppo elegante?']];
+const AKFAKE = [['Giulia', 'Stupendo, ma con le scarpe nere!'], ['Marco', ''], ['Sara', 'Io prenderei il primo'], ['Luca', 'Ti sta benissimo'], ['', 'Forse troppo elegante?']];
 function askFake(a) { const [n, c] = AKFAKE[a.answers.length % AKFAKE.length], vs = AKV[a.kind], v = vs[[0, 1, 0, 2, 1][a.answers.length % 5] % vs.length][0]; a.answers.unshift({v, c, n, at: Date.now()}); a.tally[v] = (a.tally[v] || 0) + 1; a.unseen++; }
 const askBadge = () => ASK.unseen ? `<span class="akbadge">${ASK.unseen}</span>` : '';
 const askLeft = a => { const d = Math.ceil((a.exp - Date.now()) / 864e5); return !a.open ? (a.closed ? 'Chiusa' : 'Scaduta') : d <= 1 ? 'Scade oggi' : `Aperta ancora ${d} giorni`; };
@@ -3191,12 +3191,12 @@ function vPareri() {
   if (!ASK.loaded) { setTimeout(() => askLoad(true), 0); return `<div class="stack">${backBtn('outfit')}<p class="muted"><i class="spin"></i> Leggo i pareri…</p></div>`; }
   const seen = ASK.list.filter(a => a.unseen);
   if (seen.length) setTimeout(() => { seen.forEach(a => { a.unseen = 0; if (LIVE()) api('POST', `/api/ask/${a.token}/seen`).catch(() => {}); }); ASK.unseen = 0; }, 1500);
-  const head = `<div class="top"><div><p class="over">Le tue domande</p><h1>Pareri delle amiche</h1></div></div>`;
+  const head = `<div class="top"><div><p class="over">Le tue domande</p><h1>Pareri ricevuti</h1></div></div>`;
   if (!ASK.list.length) return `<div class="stack">${backBtn('outfit')}${head}<div class="empty"><h3>Ancora nessuna domanda</h3><p class="muted">Apri un outfit, un look di Dress me o un desiderio della wishlist e tocca “Chiedi un parere”.</p><button class="btn pri" data-act="go" data-to="outfit">Vai agli outfit</button></div></div>`;
   return `<div class="stack">${backBtn('outfit')}${head}${ASK.list.map(a => { const tot = a.answers.length, vs = AKV[a.kind], max = Math.max(...vs.map(([k]) => a.tally[k] || 0));
     return `<div class="card gap8 akcard ${a.open ? '' : 'off'}"><div class="akhead"><div class="akthumbs">${a.pics.map(p => `<img src="${esc(p)}" alt="">`).join('')}</div><div class="gr"><b>${esc(a.q)}</b><span class="muted xs" style="display:block">${askLeft(a)} · ${tot === 1 ? '1 risposta' : tot + ' risposte'}</span>${a.unseen ? `<span class="aknew">${a.unseen} nuov${a.unseen === 1 ? 'a' : 'e'}</span>` : ''}</div></div>
     ${tot ? `<div class="akres">${vs.map(([k, l]) => { const n = a.tally[k] || 0; return `<div class="${n && n === max ? 'top' : ''}"><span>${a.kind === 'ab' ? l + ' · ' + esc(a.labels[k === 'a' ? 0 : 1] || '') : l}</span><b>${n}</b><i><em style="width:${Math.round(n / tot * 100)}%"></em></i></div>`; }).join('')}</div>
-      ${a.answers.filter(x => x.c || x.n).slice(0, 8).map(x => `<p class="akcom"><b>${esc(x.n || 'Un’amica')}</b> · ${esc((vs.find(v => v[0] === x.v) || [, ''])[1])}${x.c ? `<br>“${esc(x.c)}”` : ''}</p>`).join('')}` : `<p class="muted sm" style="margin:0">Ancora nessuna risposta. Hai già mandato il link?</p>`}
+      ${a.answers.filter(x => x.c || x.n).slice(0, 8).map(x => `<p class="akcom"><b>${esc(x.n || 'Senza nome')}</b> · ${esc((vs.find(v => v[0] === x.v) || [, ''])[1])}${x.c ? `<br>“${esc(x.c)}”` : ''}</p>`).join('')}` : `<p class="muted sm" style="margin:0">Ancora nessuna risposta. Hai già mandato il link?</p>`}
     <div class="row" style="gap:8px">${a.open ? `<button class="btn sm" data-act="askShare" data-t="${a.token}">${ic('share')}Manda di nuovo</button><button class="btn sm ghost" data-act="askClose" data-t="${a.token}">Chiudi</button>` : ''}${LIVE() ? '' : (a.open ? `<button class="btn sm ghost" data-act="askFakeGo" data-t="${a.token}">+ Risposta di prova</button>` : '')}<button class="btn sm ghost danger" data-act="askDel" data-t="${a.token}">${ic('trash')}</button></div></div>`; }).join('')}
   <p class="muted xs" style="margin:0">Le domande si cancellano da sole dopo 30 giorni. I commenti li vedi solo tu.</p></div>`;
 }

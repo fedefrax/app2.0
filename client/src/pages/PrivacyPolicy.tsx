@@ -69,7 +69,7 @@ export default function PrivacyPolicy() {
             i tuoi capi o i tuoi outfit e non usiamo servizi di analisi esterni.
           </li>
           <li>
-            <strong>Pareri delle amiche:</strong> se usi "Chiedi un parere", salviamo l'immagine del collage
+            <strong>Pareri di amici e amiche:</strong> se usi "Chiedi un parere", salviamo l'immagine del collage
             scelto, la domanda e, se vuoi, il tuo nome, e creiamo un link casuale. Chi apre il link vede solo
             queste cose. Delle persone che rispondono salviamo la risposta, il commento e il nome se li
             scrivono, e un codice casuale del loro browser per permettere di cambiare idea; non chiediamo
@@ -130,7 +130,7 @@ export default function PrivacyPolicy() {
             scrivendoci (punto 7).
           </li>
           <li>
-            <strong>Pareri delle amiche:</strong> esecuzione del contratto per chi crea la domanda (art. 6.1.b
+            <strong>Pareri di amici e amiche:</strong> esecuzione del contratto per chi crea la domanda (art. 6.1.b
             GDPR); per chi risponde, il suo consenso dato inviando la risposta (art. 6.1.a GDPR).
           </li>
           <li>
@@ -244,7 +244,7 @@ export default function PrivacyPolicy() {
             automaticamente. Le statistiche sono pseudonime e non sono collegate al tuo nome o alla tua email.
           </li>
           <li>
-            <strong>Pareri delle amiche:</strong> il link scade dopo 7 giorni (o prima, se lo chiudi); domanda,
+            <strong>Pareri di amici e amiche:</strong> il link scade dopo 7 giorni (o prima, se lo chiudi); domanda,
             immagini e risposte vengono cancellate dopo 30 giorni, quando elimini la domanda o il tuo account.
           </li>
           <li>

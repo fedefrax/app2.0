@@ -293,21 +293,22 @@ Il codice è pronto (server/social.ts, server/insights.ts, pagina di accesso, Tu
 - [ ] **Scrivici**: impostare FEEDBACK_EMAIL (e RESEND_API_KEY) per ricevere i messaggi anche per email; si leggono sempre in Tu › Uso dell'app › Messaggi
 - [ ] Rispondere ai messaggi entro qualche giorno: per le recensioni conta molto
 
-## 12-bis. "Chiedi un parere a un'amica" (fatto il 20 dicembre 2026)
-Da un outfit, da un look di Dress me o da un capo della wishlist si crea un link; l'amica risponde dal browser senza app né account, le risposte arrivano in Outfit › Pareri delle amiche (server/ask.ts). Link valido 7 giorni, tutto cancellato dopo 30 giorni, massimo 10 domande al giorno.
+## 12-bis. "Chiedi un parere a un'amica o a un amico" (fatto il 20 dicembre 2026)
+Da un outfit, da un look di Dress me o da un capo della wishlist si crea un link; chi lo riceve risponde dal browser senza app né account, le risposte arrivano in Outfit › Pareri ricevuti (server/ask.ts). Link valido 7 giorni, tutto cancellato dopo 30 giorni, massimo 10 domande al giorno.
 - [ ] Impostare APP_URL con il dominio vero: i link e l'anteprima su WhatsApp lo usano
-- [ ] Quando ci sono gli store: la pagina dell'amica mostra i pulsanti App Store e Google Play (APP_STORE_ID, PLAY_PACKAGE). Con "Invita un'amica" il link potrà portare anche il codice di invito
+- [ ] Quando ci sono gli store: la pagina di chi risponde mostra i pulsanti App Store e Google Play (APP_STORE_ID, PLAY_PACKAGE). Con "Invita un amico o un'amica" il link potrà portare anche il codice di invito
 - [ ] Notifica sul telefono quando arriva una risposta (serve il collegamento alle notifiche push dell'app)
 - [ ] Plugin Capacitor Share (`@capacitor/share`) per il pannello di condivisione nativo
 
-## 12. "Invita un'amica" (da fare)
-Idea: ogni utente ha un link o un codice personale da condividere. Quando l'amica si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **entrambe** ricevono 1 settimana di Premium.
+## 12. "Invita un amico o un'amica" (da fare)
+Testi sempre per tutti: "amico o amica", mai solo al femminile.
+Idea: ogni utente ha un link o un codice personale da condividere. Quando la persona invitata si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **tutti e due** ricevono 1 settimana di Premium.
 - [ ] Codice personale in Tu (es. ANNA-7K2P) e pulsante Condividi (messaggio già scritto + link all'app negli store)
 - [ ] Campo "Hai un codice di invito?" alla registrazione, e link che apre l'app con il codice già inserito
-- [ ] Premio solo dopo l'uso vero dell'amica, per evitare account falsi; massimo 10 inviti premiati all'anno per utente; mai premi in soldi
-- [ ] Il Premium regalato si somma e non si rinnova da solo; nessun premio se l'amica aveva già un account
-- [ ] Contatore "Amiche invitate" e una medaglia nella pagina Obiettivi
-- [ ] Nei conti: ogni settimana regalata costa solo l'IA usata in più (stima nel foglio); misurare quante amiche arrivano dagli inviti nel pannello "Uso dell'app"
+- [ ] Premio solo dopo l'uso vero della persona invitata, per evitare account falsi; massimo 10 inviti premiati all'anno per utente; mai premi in soldi
+- [ ] Il Premium regalato si somma e non si rinnova da solo; nessun premio se la persona invitata aveva già un account
+- [ ] Contatore "Persone invitate" e una medaglia nella pagina Obiettivi
+- [ ] Nei conti: ogni settimana regalata costa solo l'IA usata in più (stima nel foglio); misurare quante persone arrivano dagli inviti nel pannello "Uso dell'app"
 - [ ] Aggiornare Termini (regole del premio) e Privacy (chi ha invitato chi)
 
 ## 13. Altre cose in sospeso

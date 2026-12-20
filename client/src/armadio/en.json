@@ -2828,5 +2828,9 @@
 "Invio non riuscito. Riprova.": "Sending failed. Try again.",
 "Troppi tentativi. Riprova più tardi.": "Too many attempts. Try again later.",
 "Wardrobe": "Wardrobe",
-"{0} in Armadio": "{0} to Armadio"
+"{0} in Armadio": "{0} to Armadio",
+"Settimana pianificata!": "Week planned!",
+"e altre {0}": "and {0} more",
+"{0} · e altre {1}": "{0} · and {1} more",
+"Riscatta": "Claim"
 }

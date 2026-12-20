@@ -371,9 +371,10 @@ let FROMTAB = null, LASTR = null; /* da quale scheda della barra si è aperta un
 window.addEventListener('hashchange', () => { OB.edit = false; const nr = route(); if (!SUBV[nr]) FROMTAB = null; else if (LASTR && !SUBV[LASTR]) FROMTAB = LASTR; LASTR = nr; closeSheet(); render(); window.scrollTo(0, 0); });
 
 function render() {
-  if (!S.profile || OB.edit) { $('#nav').hidden = true; $('#asfab').hidden = true; $('#app').innerHTML = vOnboard(); return; }
+  if (!S.profile || OB.edit) { const rb = document.getElementById('rwbar'); if (rb) rb.hidden = true; $('#nav').hidden = true; $('#asfab').hidden = true; $('#app').innerHTML = vOnboard(); return; }
   const r = route(), tab = SUBV[r] ? (FROMTAB || SUBV[r]) : r; if (!LASTR) LASTR = r;
   $('#nav').hidden = false; $('#asfab').hidden = false; $('#asfab').innerHTML = filo(30) + `<span>${esc(askBot())}</span>`;
+  rwBar();
   $('#nav').innerHTML = TABS.map(([id, l, i, full]) => `<button class="${tab === id ? 'on' : ''}" data-act="go" data-to="${id}" aria-label="${full || l}">${ic(i)}${l}</button>`).join('');
   $('#app').innerHTML = VIEWS[r]();
   if (S.goals && S.goals.length) setTimeout(checkGoals, 0);
@@ -1033,9 +1034,9 @@ async function checkGoals() {
   for (const g of S.goals || []) {
     if (g.archived) continue;
     const st = gProg(g).state;
-    if (g.type === 'plan' && st === 'week') { const w = monday(today()); g.weeks = g.weeks || []; if (!g.weeks.includes(w)) { g.weeks.push(w); await saveRec('goals', g); if (!SHEET) shCelebrate(g.id); else toast('Settimana pianificata: +30 punti'); } continue; }
+    if (g.type === 'plan' && st === 'week') { const w = monday(today()); g.weeks = g.weeks || []; if (!g.weeks.includes(w)) { g.weeks.push(w); g.wkPend = [...(g.wkPend || []), w]; await saveRec('goals', g); rwBar(); } continue; }
     if (g.doneAt) continue;
-    if (st === 'done') { g.doneAt = today(); await saveRec('goals', g); if (!SHEET) shCelebrate(g.id); else toast('Obiettivo raggiunto: ' + GT[g.type].t);  setTimeout(() => reviewMaybe('goal'), 2500); }
+    if (st === 'done') { g.doneAt = today(); g.claimed = false; await saveRec('goals', g); rwBar(); }
   }
 }
 
@@ -2241,6 +2242,9 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  rwClaim: async e => { const g = (S.goals || []).find(x => x.id === e.dataset.id); if (!g) return; const w = e.dataset.w;
+    if (w) g.wkPend = (g.wkPend || []).filter(x => x !== w); else g.claimed = true;
+    rwBar(); shCelebrate(g.id); await saveRec('goals', g); if (!w) setTimeout(() => reviewMaybe('goal'), 4000); },
   ntOpen: () => shNotif(),
   ntOn: async () => { const P = ntPrefs(), L = LNP();
     if (!P.on && L) { try { const r = await L.requestPermissions(); if (r && r.display && r.display !== 'granted') return toast('Permesso negato: attiva le notifiche di Armadio nelle impostazioni del telefono'); } catch { return toast('Non riesco ad attivare le notifiche'); } }
@@ -3283,6 +3287,21 @@ function shNotif() {
     <p class="muted xs" style="margin:0">Le prepara il tuo telefono: non mandiamo i tuoi dati a nessun servizio di notifiche.</p></div>`; });
 }
 if (!window.__armNt) { window.__armNt = 1; document.addEventListener('change', e => { if (e.target && e.target.id === 'ntTime' && /^\d{2}:\d{2}$/.test(e.target.value)) { S.profile.notif = {...ntPrefs(), morning: e.target.value}; saveProfile(); ntSync(); reSheet(); } }); }
+/* ---------- ricompense da riscattare: compaiono in alto quando un obiettivo è completato ---------- */
+const rwPending = () => { const out = [];
+  for (const g of S.goals || []) { if (g.archived || !GT[g.type]) continue; if (g.claimed === false) out.push({g, w: ''}); for (const w of g.wkPend || []) out.push({g, w}); }
+  return out; };
+function rwBar() {
+  let el = document.getElementById('rwbar');
+  if (!el) { el = document.createElement('div'); el.id = 'rwbar'; el.className = 'rwwrap'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const list = S.profile && !OB.edit ? rwPending() : [];
+  document.body.classList.toggle('rwon', !!list.length);
+  if (!list.length) { el.hidden = true; el.innerHTML = ''; return; }
+  const {g, w} = list[0], gain = w ? 30 : g.type === 'custom' ? 60 : 100;
+  const html = `<button class="rwbar" data-act="rwClaim" data-id="${g.id}" data-w="${w}"><span class="rwic">${ic('trophy')}</span><span class="gr"><b>${w ? 'Settimana pianificata!' : 'Obiettivo raggiunto!'}</b><span class="rwsub">${esc(GT[g.type].lab(g))}${list.length > 1 ? ` · e altre ${list.length - 1}` : ''}</span></span><span class="rwgo">Riscatta<br><b>+${gain}</b></span></button>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.hidden = false;
+}
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {

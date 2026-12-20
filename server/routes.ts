@@ -9,7 +9,6 @@ import { registerAds, registerAdsCallback } from "./ads";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
-import { searchProducts, shopConfigured, ShopNotConfiguredError, ShopBusyError } from "./services/shopifyCatalog";
 import { SUBCATEGORIES, COLORS, SEASONS, OCCASIONS, STYLES, ARMO_IDS, DOC_KEY } from "@shared/wardrobe";
 import { ASSIST_ACTS, guideFor } from "@shared/assistant";
 import { tasteText } from "@shared/taste";
@@ -55,7 +54,6 @@ async function videoUse(userId: string) {
   const uploads = d?.month === month ? d.uploads : {};
   return { month, uploads, left: Math.max(0, VIDEO_MONTHLY_LIMIT - Object.keys(uploads).length) };
 }
-const shopBurst = createRateLimiter(30, 60 * 1000);
 const MAX_DOCS = 5000;
 const MAX_DOC_BYTES = 300_000; // una foto ridotta sta ampiamente sotto
 
@@ -173,7 +171,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Quali servizi sono attivi su questo server
   app.get("/api/config", (_req, res) => {
-    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), shop: shopConfigured(), weather: true, account: true, payments: paymentsOn() });
+    res.json({ ai: Boolean(process.env.OPENAI_API_KEY), weather: true, account: true, payments: paymentsOn() });
   });
 
   // Premium: stato e pannello degli incassi
@@ -275,23 +273,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("[Geo]", error);
       res.status(502).json({ error: "Ricerca città non disponibile" });
-    }
-  });
-
-  // ------------------------------------------------------------ negozi (Shopify Catalog)
-  app.get("/api/shop/search", async (req, res) => {
-    const q = String(req.query.q ?? "").trim().slice(0, 100);
-    const cond = req.query.cond === "new" || req.query.cond === "secondhand" ? req.query.cond : "any";
-    const limit = Math.min(10, Math.max(1, Number(req.query.limit) || 6));
-    if (!q) return res.status(400).json({ error: "Ricerca vuota" });
-    if (shopBurst.hit(currentUserId(req))) return res.status(429).json({ error: "Troppe ricerche: aspetta un attimo." });
-    try {
-      res.json({ products: await searchProducts(q, cond, limit), source: "Shopify Catalog" });
-    } catch (error) {
-      if (error instanceof ShopNotConfiguredError) return res.status(503).json({ error: "not_configured" });
-      if (error instanceof ShopBusyError) return res.status(429).json({ error: "Troppe ricerche in questo momento: riprova tra poco." });
-      console.error("[Shopify]", error);
-      res.status(502).json({ error: "Il catalogo dei negozi non risponde. Riprova." });
     }
   });
 

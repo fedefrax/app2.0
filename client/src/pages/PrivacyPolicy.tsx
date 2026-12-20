@@ -119,13 +119,6 @@ export default function PrivacyPolicy() {
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">privacy policy di OpenAI</a>.
           </li>
           <li>
-            <strong>Shopify</strong> (Canada), quando la funzione "Nei negozi" è attiva: quando apri un capo consigliato, il nome del capo cercato
-            viene inviato al catalogo Shopify per mostrarti prodotti dei negozi. Non inviamo il tuo nome,
-            la tua email né il contenuto del tuo armadio. Le foto dei prodotti vengono caricate dai server
-            di Shopify quando le guardi. Vedi la{" "}
-            <a href="https://www.shopify.com/legal/privacy" target="_blank" rel="noopener noreferrer">privacy policy di Shopify</a>.
-          </li>
-          <li>
             <strong>Apple</strong> (App Store) e <strong>Google</strong> (Google Play): gestiscono il
             pagamento dell'abbonamento Premium come venditori, secondo le loro informative. Ricevono i dati
             del tuo account Apple o Google, non i contenuti dell'app.
@@ -172,9 +165,8 @@ export default function PrivacyPolicy() {
 
       <Section title="5. Trasferimenti fuori dall'Unione Europea">
         <p>
-          Alcuni fornitori si trovano fuori dallo Spazio Economico Europeo. La Svizzera e il Canada
-          beneficiano di una decisione di adeguatezza della Commissione europea. Per gli Stati Uniti i
-          trasferimenti avvengono sulla base delle garanzie previste dagli artt. 44 e seguenti del GDPR,
+          Alcuni fornitori (OpenAI, Resend, RevenueCat e Google) si trovano o trasferiscono dati negli Stati
+          Uniti, fuori dallo Spazio Economico Europeo. Questi trasferimenti avvengono sulla base delle garanzie previste dagli artt. 44 e seguenti del GDPR,
           come l'adesione del fornitore al Data Privacy Framework UE-USA o le Clausole Contrattuali Standard.
         </p>
       </Section>

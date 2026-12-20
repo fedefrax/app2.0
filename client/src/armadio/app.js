@@ -115,7 +115,7 @@ const pic = it => it.photo ? `<img src="${esc(it.photo)}" alt="">` : shape(it.su
 const S = {items:[], outfits:[], plans:{}, wish:[], trips:[], goals:[], makeup:[], recs:null, profile:null};
 const KIND = {items:'i', outfits:'o', wish:'w', trips:'t', goals:'g', makeup:'b'};
 let mode = 'db';
-let CONFIG = {ai: false, shop: false, weather: true, account: true};
+let CONFIG = {ai: false, weather: true, account: true};
 async function api(method, url, body) {
   const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json'} : {}, body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401) { location.reload(); throw new Error('Sessione scaduta'); }
@@ -1079,40 +1079,7 @@ const feed = () => { const seen = new Set(); return ruleRecs().map(x => ({...x, 
 const ebayUrl = (r, used) => `https://www.ebay.it/sch/i.html?_nkw=${encodeURIComponent([r.name, has1(r.name, r.color) ? '' : r.color, {f: 'donna', m: 'uomo'}[(S.profile && S.profile.form) || ''] || ''].filter(Boolean).join(' '))}${used ? '&LH_ItemCondition=3000' : ''}`;
 const has1 = (a, b) => String(a || '').toLowerCase().includes(String(b || '').toLowerCase().slice(0, -1));
 const RX = {};
-const SHOPC = {};
-let SHOPF = 'tutti', SHOPL = 4;
-const httpsUrl = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : '';
-/* Foto dal CDN di Shopify, caricate al momento e solo accanto al loro prodotto (regole Shopify Catalog). */
-const cdnImg = (u, w) => { const h = httpsUrl(u); if (!h) return ''; try { const x = new URL(h); x.searchParams.set('width', String(w)); return x.toString(); } catch { return ''; } };
-const prodPic = (x, r) => x.img ? `<img src="${esc(cdnImg(x.img, 160))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : shape(r.sub, r.color);
-async function shopSearch(r, cond) {
-  const key = recId(r) + '|' + cond + '|' + SHOPL; if (SHOPC[key] && Date.now() - SHOPC[key].at < 10 * 60e3) return SHOPC[key].list;
-  const c = cond === 'tutti' ? 'any' : cond;
-  const res = await api('GET', `/api/shop/search?q=${encodeURIComponent(r.name + ' ' + r.color)}&cond=${c}&limit=${SHOPL}`);
-  const list = (res.products || []).map(p => ({title: String(p.title || '').slice(0, 120), seller: String(p.seller || '').slice(0, 60), price: Number(p.price), cur: String(p.currency || 'EUR'),
-    list: p.listPrice ? Number(p.listPrice) : null, url: httpsUrl(p.url), img: httpsUrl(p.image), rating: p.rating, count: p.ratingCount || 0, used: !!p.used, freeShip: !!p.freeShipping}))
-    .filter(x => x.title && x.url && isFinite(x.price));
-  SHOPC[key] = {at: Date.now(), list}; return list;
-}
-const shopList = (r) => (SHOPC[recId(r) + '|' + SHOPF + '|' + SHOPL] || {}).list || [];
 const money = (n, c) => { try { return n.toLocaleString('it-IT', {style: 'currency', currency: c}); } catch { return n.toFixed(2) + ' ' + c; } };
-const prodRows = (r, k, list) => list.map((x, i) => `<div class="pr"><span class="mini">${prodPic(x, r)}</span><div style="flex:1"><div class="t">${esc(x.title)}</div><div class="muted xs">${esc(x.seller)}${x.rating ? ` · ★ ${esc(Number(x.rating).toFixed(1))} (${esc(x.count)})` : ''}${x.used ? ' · usato' : ''}${x.freeShip ? ' · spedizione gratis' : ''}</div>
-      <div style="margin-top:4px"><span class="pz">${esc(money(x.price, x.cur))}</span>${x.list && x.list > x.price ? `<s>${esc(money(x.list, x.cur))}</s><span class="off">-${Math.round((1 - x.price / x.list) * 100)}%</span>` : ''}</div></div>
-      <div style="display:flex;flex-direction:column;gap:6px"><a class="btn" style="min-height:38px;padding:0 14px" href="${esc(x.url)}" target="_blank" rel="noopener">Vedi</a><button class="btn ib" style="min-height:38px;height:38px;width:44px" data-act="shopWish" data-k="${esc(k)}" data-i="${i}" aria-label="Salva in wishlist">${ic('heart')}</button></div></div>`).join('');
-async function loadShop(k) {
-  const r = RX[k], box = $('#shopBox'); if (!r || !box) return;
-  const cond = SHOPF;
-  box.innerHTML = `<span class="aiwork" style="color:var(--muted)"><i class="spin"></i>Cerco nei negozi…</span>`;
-  try {
-    const list = await shopSearch(r, cond); if (SHOPF !== cond || !$('#shopBox')) return;
-    $('#shopBox').innerHTML = list.length ? prodRows(r, k, list) : `<p class="muted sm">Nessun prodotto trovato${cond === 'secondhand' ? ' di seconda mano' : ''}. Prova con i link qui sotto.</p>`;
-    if (list.length && SHOPL < 8) $('#shopBox').insertAdjacentHTML('beforeend', `<div style="padding:10px 0"><button class="btn" data-act="shopMore" data-k="${esc(k)}">Mostra altri</button></div>`);
-  } catch (e) {
-    const b = $('#shopBox'); if (!b) return;
-    if (e.status === 503) { CONFIG.shop = false; b.closest('.shopSec')?.remove(); return; }
-    b.innerHTML = `<div style="padding:10px 0"><p class="sm" style="margin:0 0 10px">${esc(e.message || 'Il catalogo dei negozi non risponde.')}</p><button class="btn" data-act="shopRetry" data-k="${esc(k)}">${ic('refresh')}Riprova</button></div>`;
-  }
-}
 function recCard(r) { const k = recId(r); RX[k] = r; const w = wished(r), n = pairsOf(r).length;
   return `<div class="rc"><button class="tile" data-act="rec" data-k="${esc(k)}"><div class="ph">${shape(r.sub, r.color)}</div><div class="nm">${esc(r.name)}</div><div class="mt">Si abbina con ${n} tuoi capi</div>${r.why ? `<span class="why">${esc(r.why)}</span>` : ''}</button>
   <button class="hb ${w ? 'on' : ''}" data-act="recWish" data-k="${esc(k)}" aria-label="${w ? 'Già in wishlist' : 'Aggiungi alla wishlist'}">${ic('heart')}</button></div>`; }
@@ -1131,8 +1098,6 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
   return `${shTop(esc(r.name), esc(SUBL[r.sub] + ' · ' + r.color))}<div class="big">${shape(r.sub, r.color)}</div>
   ${r.why ? `<p style="margin:14px 0 0"><span class="why" style="font-size:13px">${esc(r.why)}</span></p>` : ''}
   <div class="gap8" style="margin-top:16px"><p class="over">Lo abbini con</p>${pr.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${pr.map(i => tileItem(i)).join('')}</div>` : '<p class="muted sm">Ancora nessun capo adatto nel tuo armadio.</p>'}</div>
-  ${CONFIG.shop ? `<div class="gap8 shopSec" style="margin-top:20px"><div class="row between"><p class="over">Nei negozi</p><div class="chips">${chipsHtml([['tutti', 'Tutti'], ['new', 'Nuovo'], ['secondhand', 'Usato']], SHOPF, 'shopF', `data-k="${esc(k)}"`)}</div></div>
-    <div class="card" style="padding:4px 14px" id="shopBox"></div><p class="muted xs">Prodotti dal catalogo Shopify, aggiornati in tempo reale. Prezzo e disponibilità finali sul sito del negozio.</p></div>` : ''}
   <div class="row" style="margin-top:16px"><button class="btn ${w ? '' : 'pri'}" data-act="recWish" data-k="${esc(k)}" ${w ? 'disabled' : ''}>${ic('heart')}${w ? 'Già in wishlist' : 'Mi piace: in wishlist'}</button>
   <a class="btn" href="${esc(ebayUrl(r, activeGoals().some(g => g.type === 'second')))}" target="_blank" rel="noopener">${ic('ext')}Cercalo su eBay</a>
   <a class="btn" href="${esc(ebayUrl(r, true))}" target="_blank" rel="noopener">${ic('tag')}Solo usato</a>
@@ -2603,15 +2568,9 @@ const A = {
   asGo: e => { const k = e.dataset.v; if (!Object.hasOwn(ASSIST_ACTS, k)) return; AS.open = false; closeSheet(); if (ASGO[k]) ASGO[k](); else go(k); },
   szG: e => { SZ.g = e.dataset.v; render(); },
   szStep: e => { const k = e.dataset.k, [, , a, b, st] = SZR[k]; szSet(k, Math.max(a, Math.min(b, Math.round((SZ[k] + Number(e.dataset.v) * st) * 10) / 10)), true); },
-  rec: e => { const k = e.dataset.k, pause = activeGoals().find(g => g.type === 'second'); SHOPF = pause ? 'secondhand' : 'tutti'; SHOPL = 4; shRec(k); if (CONFIG.shop) loadShop(k); },
-  shopMore: e => { SHOPL = 8; loadShop(e.dataset.k); },
+  rec: e => shRec(e.dataset.k),
 
-  shopRetry: e => { const r = RX[e.dataset.k]; if (r) delete SHOPC[recId(r) + '|' + SHOPF + '|' + SHOPL]; loadShop(e.dataset.k); },
-  shopF: e => { SHOPF = e.dataset.v; const k = e.dataset.k; reSheet(); loadShop(k); },
-  shopWish: async e => { const r = RX[e.dataset.k], x = shopList(r)[Number(e.dataset.i)]; if (!x) return;
-    if (S.wish.some(w => w.link === x.url)) return toast('È già nella tua wishlist');
-    await saveRec('wish', {id: uid(), name: x.title.slice(0, 60), sub: r.sub, color: r.color, price: 0, link: x.url, note: x.seller, created: today()}); toast('Salvato in wishlist'); },
-  recWish: async e => { const r = RX[e.dataset.k]; if (!r || wished(r)) return toast('È già nella tua wishlist'); await saveRec('wish', {id: uid(), name: r.name, sub: r.sub, color: r.color, price: 0, link: '', note: r.why || '', created: today()}); render(); reSheet(); if (CONFIG.shop && $('#shopBox')) loadShop(e.dataset.k); toast('Aggiunto alla wishlist'); },
+  recWish: async e => { const r = RX[e.dataset.k]; if (!r || wished(r)) return toast('È già nella tua wishlist'); await saveRec('wish', {id: uid(), name: r.name, sub: r.sub, color: r.color, price: 0, link: '', note: r.why || '', created: today()}); render(); reSheet(); toast('Aggiunto alla wishlist'); },
   recHide: async e => { const k = e.dataset.k; S.profile.hiddenRecs = [...hidden(), k].slice(-200); closeSheet(); render(); await saveProfile(); toast('Ok, non te lo propongo più'); },
   gForm: () => shGoal(), gType: e => { GF.type = e.dataset.v; GF.target = ''; GF.days = ''; reSheet(); },
   gSave: async () => { if (GF.type === 'custom' && !GF.text.trim()) return toast('Scrivi il tuo obiettivo'); await addGoal(GF.type, GF.target, GF.days, GF.text); closeSheet(); go('obiettivi'); toast('Obiettivo iniziato'); },

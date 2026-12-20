@@ -211,7 +211,7 @@ Limite che resta: il server non può sapere se una persona ha davvero indossato 
 **Da fare più avanti:**
 - [ ] Iscrizione a eBay Partner Network e link con codice partner, con la scritta "pubblicità" vicino ai link
 - [ ] Richiesta di accesso al catalogo eBay (Buy API) per le foto vere: approvazione non garantita. Regole: contenuti eBay separati dagli altri, dati non più vecchi di 6 ore, via gli annunci chiusi, niente modifiche alle foto. Chiedere se si possono mostrare accanto ai capi dell'utente e se si può usare l'AI
-- [ ] Se eBay nega il catalogo: restano i link di ricerca, foto da Shopify o negozi affiliati per i capi nuovi, nuova richiesta con i numeri di utilizzo
+- [ ] Se eBay nega il catalogo: restano i link di ricerca, foto da negozi affiliati per i capi nuovi, nuova richiesta con i numeri di utilizzo
 - [ ] Consigli con l'AI solo Premium (`/api/ai/recs` è ancora nel server, non usato)
 
 ## 7. Video per caricare più capi e trucchi insieme: costi e controlli
@@ -274,6 +274,5 @@ Deciso il 16 dicembre 2026, da costruire insieme ai pagamenti:
 - [ ] Con almeno 10.000 utenti attivi servono circa 2 abbonati ogni 100 per andare in pari (stime, imposte e INPS esclusi)
 
 ## 11. Altre cose in sospeso
-- **Shopify Catalog**: attivazione seguendo `PIANO-SHOPIFY.md` (il collegamento è spento per ora)
 - **Scontorno con modello AI sul server** (es. rembg con un modello a licenza libera come BiRefNet) per le foto con sfondi difficili; verificare licenze e aggiornare la privacy
-- **Foto dei prodotti** nei consigli: solo tramite fonti con licenza (Shopify Catalog, affiliazioni o accordi diretti)
+- **Foto dei prodotti** nei consigli: solo tramite fonti con licenza (affiliazioni o accordi diretti)

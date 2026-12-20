@@ -29,7 +29,6 @@ npm run dev               # avvia l'app su http://localhost:5000
 
 Senza `DATABASE_URL` l'app parte comunque, ma usa un archivio in memoria che si svuota a ogni riavvio.
 Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti automatici.
-Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di ricerca su eBay).
 
 ## Variabili d'ambiente
 
@@ -37,9 +36,6 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 |---|---|
 | `DATABASE_URL` | Connessione a PostgreSQL |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Stylist, riconoscimento dei capi dalla foto, consulente, assistente. Modello predefinito: `gpt-6-luna` |
-| `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Chiave del catalogo Shopify (Dev Dashboard > Catalogs) |
-| `SHOPIFY_CATALOG_URL` | URL MCP del catalogo (predefinito: Global Catalog) |
-| `SHOPIFY_AGENT_PROFILE_URL` | URL pubblico del profilo agente UCP |
 | `SESSION_SECRET` | Chiave per i cookie di accesso (obbligatoria in produzione) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email di recupero password |
 | `APP_URL` | Indirizzo pubblico dell'app, per i link nelle email |
@@ -91,27 +87,18 @@ Dopo l'aggiornamento serve creare la nuova tabella: `npm run db:push`.
 
 Più avanti, con molti utenti, le foto si possono spostare su uno spazio per file (S3, Cloudflare R2) cambiando solo `putBlob`/`getBlob` dello storage.
 
-## Prodotti dei negozi (Shopify Catalog)
-
-`GET /api/shop/search?q=…&cond=any|new|secondhand` interroga il Global Catalog dal server (`server/services/shopifyCatalog.ts`). Regole rispettate:
-
-- risultati in cache al massimo 10 minuti (limite per prezzi e disponibilità);
-- foto **mai scaricate né salvate**: il browser le carica dal CDN di Shopify, solo accanto al loro prodotto;
-- link al prodotto e parametri di attribuzione invariati;
-- nessun archivio di prodotti e nessuna raccolta automatica: si cerca solo quando un utente apre un consiglio.
-
 ## Account e sicurezza
 
 - Registrazione e accesso con email e password (`server/auth.ts`), password cifrate con scrypt, sessioni nel database.
 - Tutte le API tranne `/api/auth/*` e `/api/health` richiedono l'accesso; ogni utente vede solo i propri dati.
-- Limiti: 10 tentativi di accesso ogni 15 minuti per IP; AI per utente (al giorno e al minuto); ricerche nei negozi 30 al minuto per utente.
+- Limiti: 10 tentativi di accesso ogni 15 minuti per IP; AI per utente (al giorno e al minuto); video con ricompensa al massimo 3 al giorno.
 - GDPR: dal profilo si scaricano i propri dati e si elimina l'account con tutti i dati.
 
 ## Struttura
 
 - `client/src/armadio/` – l'app (app.js, armadio.css) montata da `ArmadioApp.tsx`
 - `client/src/pages/` – accesso, reimpostazione password, privacy e termini
-- `server/routes.ts` – API; `server/services/` – AI, meteo, Shopify, email
+- `server/routes.ts` – API; `server/services/` – AI, meteo, email
 - `shared/schema.ts` – schema del database; `shared/wardrobe.ts` – vocabolario dei capi
 - `shared/assistant.ts` – guida di Filo; `shared/taste.ts` – domande di stile; `shared/makeup.ts` – trucchi; `shared/ready.ts` – "Tutto pronto"; `shared/sell.ts` – "Vendilo"
 - `client/src/armadio/frames.js` – fotogrammi dai video

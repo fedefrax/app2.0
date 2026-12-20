@@ -1,7 +1,7 @@
 // Test delle API principali: account, documenti, foto, AI, Premium, incassi, eliminazione account.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import crypto from "node:crypto";
 import { startServer, client, user } from "./helpers.mjs";
 
 let S;
@@ -32,7 +32,8 @@ test("account, documenti, AI, Premium ed eliminazione", async () => {
   assert.equal((await A("PUT", "/api/docs/" + "x".repeat(300), { value: 1 })).s, 400);
   r = await A("PUT", "/api/docs/big", { value: "x".repeat(400000) }); assert.ok(r.s >= 400 && r.s < 500);
 
-  const img = fs.readFileSync(new URL("./fixtures/wardrobe-item.jpg", import.meta.url)).toString("base64");
+  // immagine finta (intestazione JPEG + byte casuali): il server la tratta come una foto vera
+  const img = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(150000)]).toString("base64");
   assert.ok([200, 204].includes((await A("PUT", "/api/docs/i_a1", { value: { id: "a1", name: "Camicia", sub: "camicie", cat: "vestiti", color: "bianco", photo: "data:image/jpeg;base64," + img.slice(0, 200000) } })).s));
   for (const [k, n] of [["i_a2", "Jeans"], ["i_a3", "Blazer"], ["i_a4", "Sneakers"]]) await A("PUT", "/api/docs/" + k, { value: { id: k.slice(2), name: n, sub: "jeans", cat: "vestiti", color: "blu" } });
   r = await A("GET", "/api/docs");

@@ -1800,6 +1800,35 @@ function shMakerDetails(o, date, items, mk) {
 const wxSG = () => { const w = wxFor(SG.date); return SG.tdelta ? {...w, temp: Math.round(Number(w.temp) + SG.tdelta)} : w; };
 const lookKeep = () => { if (DLP && DLP.mode === 'add') { const l = val('#lkLab'), t = val('#lkTime'); if (l !== '' || $('#lkLab')) DLP.label = l.trim().slice(0, 24); DLP.time = t; } };
 let SG = null, dictOn = false;
+/* ---------- video con ricompensa: +1 creazione dello Stylist AI quando le gratuite del mese sono finite (vedi server/ads.ts) ---------- */
+const sgOut = () => !isPrem() && SG && SG.quota && !SG.quota.unlimited && SG.quota.left === 0;
+function adCard() {
+  if (!sgOut()) return '';
+  const a = SG.ads, can = !!(a && a.enabled && a.eligible && a.left > 0);
+  const msg = can ? `Guarda un breve video e ricevi una creazione in più. Oggi ne puoi guardare ancora <b>${a.left}</b> su ${a.limit}.`
+    : a && a.enabled && a.reason === 'limite' ? `Hai guardato i ${a.limit} video di oggi: domani ne puoi guardare altri, oppure passa al Premium.`
+    : 'Dal primo del mese ne hai di nuove, oppure passa al Premium per crearne fino a 20 al giorno.';
+  return `<div class="adcard"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start"><span class="adico">${ic(can ? 'play' : 'spark')}</span><div class="gr"><b>Hai usato le creazioni gratuite di questo mese</b><p class="muted sm" style="margin:4px 0 0">${msg}</p></div></div>
+    <div class="adbtns">${can ? `<button class="btn pri" data-act="adWatch">${ic('play')}Guarda un video · +1</button>` : ''}<button class="btn" data-act="adPrem">${ic('spark')}Passa a Premium</button></div></div>`;
+}
+/* finto video per l'anteprima e per le prove in locale: 5 secondi, se lo chiudi prima niente ricompensa */
+function adPlay(sec = 5) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'adov'; let t = sec, done = false, end = false;
+    el.innerHTML = `<div class="adbox" role="dialog" aria-modal="true" aria-label="Video con ricompensa"><div class="adtop"><span>Pubblicità</span><button class="adx" aria-label="Chiudi il video">${ic('x')}</button></div>
+      <div class="adscreen"><span class="adlogo">${ic('spark')}</span><b>Qui va il video</b><p>Anteprima: nell’app degli store qui parte un video vero di AdMob.</p></div>
+      <div class="adbar"><i></i></div><p class="adt" aria-live="polite">Ricompensa tra <b>${t}</b> secondi</p></div>`;
+    document.body.appendChild(el);
+    const bar = el.querySelector('.adbar i'), tl = el.querySelector('.adt');
+    const close = () => { if (end) return; end = true; clearInterval(tick); el.remove(); res(done); };
+    const tick = setInterval(() => { t--; bar.style.width = (sec - t) / sec * 100 + '%';
+      if (t > 0) tl.innerHTML = `Ricompensa tra <b>${t}</b> secondi`; else { done = true; clearInterval(tick); tl.innerHTML = `${ic('check')}<b>Ricompensa ottenuta</b>`; setTimeout(close, 1200); } }, 1000);
+    el.querySelector('.adx').onclick = close;
+  });
+}
+async function adRefresh() {
+  try { const q = await api('GET', '/api/ai/stylist-quota'), a = q.unlimited ? null : await api('GET', '/api/ads/status'); if (SG && SG.ai) { SG.quota = q; SG.ads = a; reSheet(); } } catch {}
+}
 function shSuggest(o = {}) {
   SG = {occ: o.occ || TODAY.occ || 'casual', style: o.style ?? TODAY.style ?? '', sea: o.sea ?? TODAY.sea ?? '', tdelta: DLP && DLP.mode === 'add' && /sera|cena|notte|aperitivo/i.test(DLP.label || '') || (DLP && DLP.time >= '19') ? -4 : 0, ids: o.ids || null, why: '', name: '', ai: !!o.ai, lock: o.lock || null, note: '', busy: false, date: o.date || null, quota: null};
   if (!SG.ids && !SG.ai) SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea);
@@ -1810,10 +1839,10 @@ function shSuggest(o = {}) {
       <span class="sgbadge">${ic(SG.ai ? 'spark' : 'shuffle')}${SG.ai ? 'Stylist AI' : 'Dress me'}</span>
       <h2>${SG.ai ? 'Il tuo stylist personale' : 'Un look in un tocco'}</h2>
       <p>${SG.ai ? 'Dimmi dove vai: compongo un outfit con i tuoi capi e ti spiego perché funziona.' : 'Abbino i tuoi capi a occasione, stile e meteo. Non ti convince? Mescola.'}</p>
-      <div class="sgmeta"><span>${ic(SG.sea ? 'cal' : C[2])}${SG.sea ? 'Outfit per ' + esc(seaArt(SG.sea)) : `${esc(w.temp)}° · ${esc(C[1])}`}</span>${SG.date && SG.date !== today() ? `<span>${ic('cal')}${esc(fmtDay(SG.date, {weekday: 'short', day: 'numeric', month: 'short'}))}</span>` : ''}${SG.lock ? `<span>${ic('pin')}Con ${esc((itemById(SG.lock) || {}).name || '')}</span>` : ''}${live && q ? `<span>${ic('spark')}${q.unlimited ? 'Premium · senza attese' : q.left === 1 ? '1 creazione gratuita rimasta' : `${q.left} creazioni gratuite rimaste`}</span>` : ''}</div></div>
-    <div class="sgprefs">${pref('flag', 'Occasione', chipsHtml(OCC, SG.occ, 'sgOcc'))}${pref('star', 'Stile', styleChips(SG.style, 'sgStyle'))}${pref('sun', 'Stagione', seaChips(SG.sea, 'sgSea'))}</div>
+      <div class="sgmeta"><span>${ic(SG.sea ? 'cal' : C[2])}${SG.sea ? 'Outfit per ' + esc(seaArt(SG.sea)) : `${esc(w.temp)}° · ${esc(C[1])}`}</span>${SG.date && SG.date !== today() ? `<span>${ic('cal')}${esc(fmtDay(SG.date, {weekday: 'short', day: 'numeric', month: 'short'}))}</span>` : ''}${SG.lock ? `<span>${ic('pin')}Con ${esc((itemById(SG.lock) || {}).name || '')}</span>` : ''}${SG.ai && q ? `<span>${ic('spark')}${q.unlimited ? 'Premium · senza attese' : q.left === 0 ? 'Creazioni gratuite finite' : q.left === 1 ? '1 creazione gratuita rimasta' : `${q.left} creazioni gratuite rimaste`}</span>` : ''}</div></div>
+    ${adCard()}<div class="sgprefs">${pref('flag', 'Occasione', chipsHtml(OCC, SG.occ, 'sgOcc'))}${pref('star', 'Stile', styleChips(SG.style, 'sgStyle'))}${pref('sun', 'Stagione', seaChips(SG.sea, 'sgSea'))}</div>
     ${live ? `<div class="sgask"><label class="f"><span>Raccontami l’occasione · facoltativo</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><textarea id="sgNote" data-sg="note" placeholder="Es. aperitivo all'aperto, voglio qualcosa di rilassato ma curato">${esc(SG.note)}</textarea>${dict ? `<button class="btn ib mic ${dictOn ? 'on' : ''}" data-act="mic" aria-label="Detta">${ic('mic')}</button>` : ''}</div></label>
-      <button class="btn ai full sggo" data-act="sgAsk" ${SG.busy ? 'disabled' : ''}>${SG.busy ? '<i class="spin"></i>Sto componendo…' : ic('spark') + (SG.ids ? 'Proponine un altro' : 'Proponi un outfit')}</button></div>`
+      <button class="btn ai full sggo" data-act="sgAsk" ${SG.busy || sgOut() ? 'disabled' : ''}>${SG.busy ? '<i class="spin"></i>Sto componendo…' : ic('spark') + (SG.ids ? 'Proponine un altro' : 'Proponi un outfit')}</button></div>`
       : SG.ai ? `<p class="note">L'AI non è attiva su questo server: uso gli abbinamenti automatici.</p>` : ''}
     ${SG.busy ? `<div class="sglook sgload" aria-live="polite"><div class="sgsk">${'<i></i>'.repeat(4)}</div><p class="muted sm" style="margin:10px 0 0;text-align:center">Scelgo i capi e controllo gli abbinamenti…</p></div>`
     : SG.ids ? `<div class="sglook"><div class="row between sglh" style="flex-wrap:nowrap"><div><p class="over">${SG.ai && SG.why ? 'La proposta dello stylist' : 'Il tuo look'} · ${its.length} ${its.length === 1 ? 'capo' : 'capi'}</p><h3>${esc(SG.name || styledName(SG.ids, SG.style))}</h3></div>${!live ? `<button class="sgdice" data-act="sgShuffle" aria-label="Mescola: un altro look">${ic('shuffle')}</button>` : ''}</div>
@@ -1823,7 +1852,7 @@ function shSuggest(o = {}) {
       <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div>`
     : live ? `<div class="sgempty"><div class="sgorb" aria-hidden="true">${ic('spark')}</div><b>Pronto quando vuoi</b><p class="muted sm">Scegli occasione e stile, aggiungi un dettaglio se ti va, poi tocca “Proponi un outfit”.</p></div>` : ''}</div>`; });
   if (SG.ai && !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), null, SG.style, SG.sea); reSheet(); }
-  if (SG.ai && aiOn()) api('GET', '/api/ai/stylist-quota').then(r => { if (SG && SG.ai) { SG.quota = r; reSheet(); } }).catch(() => {});
+  if (SG.ai && aiOn()) adRefresh();
 }
 async function stylistAsk() {
   if (!S.items.length) return toast('Aggiungi prima qualche capo');
@@ -1832,7 +1861,7 @@ async function stylistAsk() {
   try {
     const r = await api('POST', '/api/ai/stylist', {occ: SG.occ, style: SG.style || undefined, season: SG.sea || undefined, weather: {temp: Number(w.temp) || 0, cond: String(w.cond || ''), city: w.city || undefined, rain: w.rain || undefined},
       when: SG.date && SG.date !== today() ? fmtDay(SG.date) : undefined, note: SG.note || undefined, exclude: SG.ids || undefined});
-    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); if (r.left != null) SG.quota = {left: r.left}; SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
+    Object.assign(SG, {ids: r.items.filter(id => itemById(id)), name: r.name, why: r.why}); if (r.left != null) { SG.quota = {left: r.left}; if (!r.left) adRefresh(); } SG.mk = r.makeup ? {...r.makeup, ai: true, k: SG.ids.join()} : null; if (!SG.mk) MKN++;
     if (r.left === 0) setTimeout(() => toast('Era l’ultima creazione gratuita del mese: dal primo ne hai di nuove. Con il Premium sono senza attese.'), 600);
     else if (r.left > 0 && r.left <= 2) setTimeout(() => toast(r.left === 1 ? 'Ti resta 1 creazione gratuita questo mese' : 'Ti restano 2 creazioni gratuite questo mese'), 600);
   } catch (e) { aiErr(e); }
@@ -2451,6 +2480,19 @@ const A = {
   sgOcc: e => { SG.occ = e.dataset.v; if (!SG.ai || !aiOn()) SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); reSheet(); },
   sgSea: e => { SG.sea = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
   sgStyle: e => { SG.style = e.dataset.v; if (!SG.ai || !aiOn()) { SG.ids = dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea); SG.why = ''; SG.name = ''; } reSheet(); },
+  adPrem: () => { closeSheet(); goPrem(''); },
+  adWatch: async () => { const a = SG && SG.ads; if (!a || !a.eligible) return;
+    const Ad = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+    if (a.mode === 'admob' && Ad && a.adUnit) {
+      /* app degli store: la ricompensa la dà il server quando Google conferma il video (verifica lato server) */
+      try { await Ad.prepareRewardVideoAd({adId: a.adUnit, ssv: {userId: a.userId}}); await Ad.showRewardVideoAd(); } catch { return toast('Il video non è disponibile ora: riprova più tardi'); }
+      for (let k = 0; k < 6 && !(SG && SG.quota && SG.quota.left > 0); k++) { await new Promise(r => setTimeout(r, 1500)); await adRefresh(); }
+    } else if (a.mode === 'prova') {
+      if (!(await adPlay())) return toast('Video interrotto: nessuna ricompensa');
+      try { await api('POST', '/api/ads/dev-grant'); } catch (e) { return toast(e.message); }
+      await adRefresh();
+    } else return toast('I video con ricompensa arriveranno con l’app negli store');
+    if (SG && SG.quota && SG.quota.left > 0) toast('Hai una creazione in più: tocca “Proponi un outfit”'); },
   sgShuffle: () => { SG.ids = remix(SG.ids, SG.occ, sgMk(), () => dressMe(SG.occ, wxSG(), itemById(SG.lock), SG.style, SG.sea)); SG.why = ''; SG.name = ''; mkForm(); },
   sgAsk: () => stylistAsk(),
   sgSave: async () => { await saveRec('outfits', {id: uid(), name: SG.name || styledName(SG.ids, SG.style), items: SG.ids, occ: SG.occ, style: SG.style, season: SG.sea || null, lookbook: '', ...mkSaved(SG.ids, SG.occ, sgMk()), ai: !!(SG.ai && aiOn()), created: new Date().toISOString()}); toast('Outfit salvato'); },

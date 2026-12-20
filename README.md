@@ -53,6 +53,9 @@ Senza le chiavi Shopify la sezione "Nei negozi" non compare (restano i link di r
 | `TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
 | `ADMIN_EMAILS` | Email dei soci che vedono il pannello Incassi, separate da virgola |
 | `PREMIUM_EMAILS` | Email con Premium gratuito (prove, collaboratori) |
+| `ADMOB_SSV`, `ADMOB_REWARDED_ID` | Video con ricompensa per lo Stylist AI: `on` accende la verifica dei video di AdMob; id dell'unità pubblicitaria |
+| `ADS_DAILY_LIMIT`, `ADS_MIN_ACCOUNT_DAYS` | Video con ricompensa al giorno per persona (predefinito 3) e giorni dall'iscrizione prima di vederli (predefinito 3) |
+| `ADS_DEV_REWARDS` | Solo prove in locale: `1` fa dare la ricompensa a un finto video (ignorato in produzione) |
 | `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `STORE_FEE_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 0,15, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
 | `PORT` | Porta del server (predefinita 5000) |

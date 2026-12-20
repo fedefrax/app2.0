@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { recordDoc, verify, dayOf } from "./rewards";
 import { registerImages, extractImages, inlineImages, gcLater } from "./images";
 import { registerBilling, premiumOf, requirePremium, countAiCall, paymentsOn } from "./billing";
+import { registerAds, registerAdsCallback } from "./ads";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
 import { getForecast, searchPlaces } from "./services/weather";
@@ -151,6 +152,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ status: "healthy", timestamp: new Date().toISOString(), version: "2.0.0" });
   });
 
+  // Google chiama questo indirizzo a video con ricompensa finito: va prima del controllo di accesso
+  registerAdsCallback(app);
+
   // Tutto il resto delle API richiede l'accesso
   app.use("/api", (req, res, next) => (req.path.startsWith("/auth/") ? next() : requireAuth(req, res, next)));
 
@@ -174,6 +178,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Premium: stato e pannello degli incassi
   registerBilling(app);
+  // Video con ricompensa per lo Stylist AI (vedi server/ads.ts)
+  registerAds(app);
 
   // ------------------------------------------------------------ dati dell'app
   // Foto dei documenti, salvate a parte (vedi server/images.ts)

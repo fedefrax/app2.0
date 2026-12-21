@@ -115,7 +115,7 @@ function apparent(t: number, rh: number | undefined, wind: number | undefined) {
 
 const cache = new Map<string, { until: number; lastModified: string | null; data: Forecast }>();
 const MIN_TTL = 3 * 3600 * 1000;
-const userAgent = () => `Armadio/1.0 ${process.env.WEATHER_CONTACT || process.env.APP_URL || "https://github.com/fedefrax/app2.0"}`;
+const userAgent = () => `Armadio/1.0 ${process.env.WEATHER_CONTACT || "u5288456978@gmail.com"}`;
 const apiBase = () => (process.env.WEATHER_API_BASE || "https://api.met.no").replace(/\/+$/, "");
 
 export function parseMet(j: any, tz: string): Forecast {

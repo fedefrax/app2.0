@@ -317,6 +317,11 @@ Da un outfit, da un look di Dress me o da un capo della wishlist si crea un link
 - [ ] Creare un controllo gratuito su UptimeRobot (o simili) che apre `https://<dominio>/api/health` ogni 5 minuti e vi scrive se il server è spento
 - [ ] Attivare i backup automatici del database sul servizio che lo ospita
 
+## 12-quinquies. Ripristino dei dati e accessibilità (fatto il 21 dicembre 2026)
+- **Ripristino**: Tu › Account e dati › «Ripristina da un file» ricarica il file di «Scarica i miei dati» (anche su un altro account). Sostituisce gli elementi con lo stesso nome; Premium, punti e livelli non si ripristinano da file
+- **Accessibilità**: controllo automatico WCAG 2 AA (axe) su tutte le pagine principali e sulle finestre, in chiaro e in scuro: nessun problema rimasto. Corretti contrasti, zoom con due dita di nuovo permesso, finestre annunciate dal lettore di schermo, tasto Esc e ritorno al pulsante di partenza
+- [ ] Prova a mano con VoiceOver (iPhone) e TalkBack (Android) quando c'è l'app
+
 ## 12. "Invita un amico o un'amica" (da fare)
 Testi sempre per tutti: "amico o amica", mai solo al femminile.
 Idea: ogni utente ha un link o un codice personale da condividere. Quando la persona invitata si iscrive con quel codice e usa davvero l'app (es. 5 capi caricati e 3 giorni di uso), **tutti e due** ricevono 1 settimana di Premium.

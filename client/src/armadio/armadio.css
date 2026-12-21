@@ -816,3 +816,22 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 
 /* ---------- senza connessione ---------- */
 .offbar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:34;padding:7px 14px;border-radius:99px;background:#1A1714;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap}
+
+/* ---------- ripristino dei dati ---------- */
+.rsfile{cursor:pointer}
+.rslist{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.rsbar{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}.rsbar i{display:block;height:100%;background:var(--clay);transition:width .2s}
+
+
+/* ---------- accessibilità: contrasti più leggibili (controllo WCAG AA) ---------- */
+.ptchips b{color:color-mix(in srgb,var(--c) 55%,var(--ink));filter:none}
+.agcal .md.out{color:color-mix(in srgb,var(--ink) 62%,var(--surface))!important;opacity:1}
+.empty .muted{color:#5B534C}
+.empty .btn:not(.pri){background:rgba(255,255,255,.6);color:#1A1714;border-color:rgba(26,23,20,.18)}
+.moment .muted{color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.tool span{opacity:.9}
+:focus-visible{outline:2.5px solid var(--clay);outline-offset:2px}
+.sheet:focus{outline:none}
+.ntoff .muted{opacity:1}.ntoff{opacity:1}.ntoff .row>.gr b{opacity:.7}
+.empty .muted{color:#3F3833}
+.btn.ai,.btn.ai.sggo{background:color-mix(in srgb,var(--clay) 72%,#1A1714);border-color:transparent;color:#fff}

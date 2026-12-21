@@ -665,7 +665,7 @@ function vProfilo() {
   <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="ntOpen"><span class="tumi" style="--c:#4F7DF0">${ic('bell')}</span><span class="gr"><b>Notifiche</b><span class="muted xs" style="display:block">${ntPrefs().on ? 'Attive · outfit del mattino, eventi e viaggi' : 'Outfit del mattino, eventi e viaggi'}</span></span>${ic('right')}</button><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
-  <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="adPrivacy">${ic('eye')}Preferenze pubblicità</button><button class="btn" data-act="logout">Esci</button></div>
+  <div class="row"><a class="btn" href="/api/auth/export" download="armadio-dati.json">${ic('copy')}Scarica i miei dati</a><button class="btn" data-act="rsOpen">${ic('folder')}Ripristina da un file</button><button class="btn" data-act="adPrivacy">${ic('eye')}Preferenze pubblicità</button><button class="btn" data-act="logout">Esci</button></div>
   <div class="row"><button class="btn danger" data-act="wipe">${ic('trash')}Svuota l'armadio</button><button class="btn ghost danger" data-act="delAcc">Elimina account</button></div>
   <p class="muted xs"><a href="/privacy">Privacy</a> · <a href="/terms">Termini di servizio</a></p></div></div>`;
 }
@@ -1159,9 +1159,14 @@ function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w =
 const VIEWS = {pareri: vPareri, premium: vPremium, incassi: vIncassi, uso: vUso, obiettivi: vObiettivi, oggi: vOggi, armadio: vArmadio, outfit: vOutfit, agenda: vAgenda, profilo: vProfilo, stats: vStats, wishlist: vWishlist, valigia: vValigia, consulente: vConsulente, armocromia: vArmo, anno: vAnno, taglie: vTaglie, personalizza: vPersonalizza, trucchi: vTrucchi, pezzo: vPezzo};
 /* ---------- fogli (bottom sheet) ---------- */
 let SHEET = null;
-function openSheet(fn) { SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`; }
-function reSheet() { const c = $('#shc'); if (SHEET && c) c.innerHTML = SHEET(); }
-function closeSheet() { SHEET = null; BV = null; $('#layer').innerHTML = ''; if (dictRec && dictOn) dictRec.stop(); }
+/* finestre: il lettore di schermo le annuncia col titolo, la tastiera entra dentro e con Esc si chiudono */
+let SHEET_RET = null;
+function openSheet(fn) { if (!SHEET) SHEET_RET = document.activeElement; SHEET = fn; $('#layer').innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" tabindex="-1"><div class="grab"></div><div id="shc">${fn()}</div></div></div>`;
+  const h = $('#shc h2'); if (h) h.id = 'shTitle'; else $('.sheet').removeAttribute('aria-labelledby');
+  setTimeout(() => { const sh = $('.sheet'); if (sh && !sh.contains(document.activeElement)) sh.focus({preventScroll: true}); }, 30); }
+if (!window.__armEsc) { window.__armEsc = 1; document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SHEET && !$('#zoom') && !$('.adov')) { ev.preventDefault(); closeSheet(); } }); }
+function reSheet() { const c = $('#shc'); if (SHEET && c) { c.innerHTML = SHEET(); const h = c.querySelector('h2'); if (h) h.id = 'shTitle'; } }
+function closeSheet() { SHEET = null; BV = null; $('#layer').innerHTML = ''; if (SHEET_RET && SHEET_RET.isConnected && SHEET_RET.focus) { try { SHEET_RET.focus({preventScroll: true}); } catch {} } SHEET_RET = null; if (dictRec && dictOn) dictRec.stop(); }
 const shTop = (t, sub = '') => `<div class="sh-top"><div>${sub ? `<p class="over">${sub}</p>` : ''}<h2>${t}</h2></div><button class="btn ib" data-act="close" aria-label="Chiudi">${ic('x')}</button></div>`;
 const after = () => { reSheet(); render(); };
 
@@ -2287,6 +2292,16 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  rsOpen: () => { RST.docs = null; RST.busy = false; shRestore(); },
+  rsPick: () => { RST.docs = null; reSheet(); },
+  rsGo: async () => { if (!RST.docs || RST.busy) return; const list = Object.entries(RST.docs); RST.busy = true; RST.done = 0; RST.err = 0; reSheet();
+    for (const [k, v] of list) {
+      try { if (LIVE()) await api('PUT', '/api/docs/' + encodeURIComponent(k), {value: v}); else await put(k, v); } catch (err) { RST.err++; if (err && err.status === 409) break; }
+      RST.done++; if (RST.done % 5 === 0 || RST.done === list.length) reSheet();
+    }
+    RST.busy = false; closeSheet();
+    toast(RST.err ? `Ripristinati ${RST.done - RST.err} elementi, ${RST.err} non riusciti` : `Ripristino fatto: ${RST.done} elementi`);
+    setTimeout(() => location.reload(), 1600); },
   rwClaim: async e => { const g = (S.goals || []).find(x => x.id === e.dataset.id); if (!g) return; const w = e.dataset.w;
     if (w) g.wkPend = (g.wkPend || []).filter(x => x !== w); else g.claimed = true;
     rwBar(); shCelebrate(g.id); await saveRec('goals', g); if (!w) setTimeout(() => reviewMaybe('goal'), 4000); },
@@ -3347,6 +3362,48 @@ function rwBar() {
   if (el.innerHTML !== html) el.innerHTML = html;
   el.hidden = false;
 }
+/* ---------- ripristino dei dati da un file scaricato ----------
+   Accetta il file di «Scarica i miei dati» (o la copia dei dati dell'anteprima). Gli elementi con lo stesso nome
+   vengono sostituiti, gli altri restano. I dati di sistema (Premium, punti, contatori) non si ripristinano mai. */
+const RS_KEY = /^(profile|recs|[iowtgb]_[A-Za-z0-9_-]{1,40}|p_\d{4}-\d{2}-\d{2})$/;
+const RST = {docs: null, name: '', busy: false, done: 0, err: 0};
+function rsDocs(json) {
+  const out = {};
+  if (json && json.data && typeof json.data === 'object' && !Array.isArray(json.data)) {
+    for (const [k, v] of Object.entries(json.data)) if (RS_KEY.test(k) && v && typeof v === 'object' && !Array.isArray(v)) out[k] = v;
+  } else if (json && Array.isArray(json.items)) {
+    if (json.profile && typeof json.profile === 'object') out.profile = json.profile;
+    if (json.recs && typeof json.recs === 'object' && !Array.isArray(json.recs)) out.recs = json.recs;
+    for (const [d, p] of Object.entries(json.plans || {})) if (RS_KEY.test('p_' + d) && p && typeof p === 'object') out['p_' + d] = p;
+    for (const [list, pre] of Object.entries(KIND)) for (const r of json[list] || []) if (r && r.id && RS_KEY.test(pre + '_' + r.id)) out[pre + '_' + r.id] = r;
+  }
+  return out;
+}
+const rsCount = docs => { const k = Object.keys(docs), n = p => k.filter(x => x.startsWith(p)).length;
+  return [[n('i_'), 'capi'], [n('o_'), 'outfit'], [n('p_'), 'giorni in agenda'], [n('t_'), 'viaggi'], [n('w_'), 'desideri'], [n('g_'), 'obiettivi'], [n('b_'), 'trucchi']].filter(x => x[0]); };
+function shRestore() {
+  openSheet(() => {
+    if (RST.busy) return `${shTop('Ripristino', 'Non chiudere l’app')}<div class="gap16"><p style="margin:0"><i class="spin"></i> Ripristino ${RST.done} di ${Object.keys(RST.docs).length}…</p><div class="rsbar"><i style="width:${Math.round(RST.done / Math.max(1, Object.keys(RST.docs).length) * 100)}%"></i></div></div>`;
+    if (!RST.docs) return `${shTop('Ripristina i dati', 'Da un file scaricato prima')}<div class="gap16">
+      <p class="muted sm" style="margin:0">Scegli il file che hai salvato con «Scarica i miei dati» (si chiama di solito <b>armadio-dati.json</b>). Funziona anche per portare i dati su un altro account.</p>
+      <label class="btn pri full rsfile">${ic('folder')}Scegli il file<input type="file" id="rsFile" accept="application/json,.json" hidden></label>
+      <p class="muted xs" style="margin:0">Premium, punti e livelli non si ripristinano da file: restano legati all’account.</p></div>`;
+    const c = rsCount(RST.docs), tot = Object.keys(RST.docs).length;
+    return `${shTop('Ripristina i dati', esc(RST.name))}<div class="gap16">
+      ${tot ? `<div class="card gap8"><p class="over">Nel file</p><div class="rslist">${c.map(([n, l]) => `<span><b>${n}</b> ${l}</span>`).join('')}${RST.docs.profile ? '<span>il tuo profilo</span>' : ''}</div></div>
+      <p class="muted sm" style="margin:0">Gli elementi già presenti con lo stesso nome vengono sostituiti da quelli del file; tutto il resto rimane com’è.</p>
+      <button class="btn pri full" data-act="rsGo">${ic('check')}Ripristina ${tot} element${tot === 1 ? 'o' : 'i'}</button>` : '<p class="note">In questo file non trovo dati di Armadio. Controlla di aver scelto il file giusto.</p>'}
+      <button class="btn full" data-act="rsPick">Scegli un altro file</button></div>`;
+  });
+}
+if (!window.__armRs) { window.__armRs = 1;
+  document.addEventListener('change', async e => {
+    if (!e.target || e.target.id !== 'rsFile') return;
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 80 * 1024 * 1024) return toast('File troppo grande');
+    try { RST.docs = rsDocs(JSON.parse(await f.text())); RST.name = f.name; } catch { RST.docs = {}; RST.name = f.name; toast('Non riesco a leggere questo file'); }
+    reSheet();
+  }); }
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {

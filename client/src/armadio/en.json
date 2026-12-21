@@ -2864,5 +2864,15 @@
 "File troppo grande": "File too large",
 "Non riesco a leggere questo file": "I can't read this file",
 "Ripristinati {0} elementi, {1} non riusciti": "{0} items restored, {1} failed",
-"Ripristino fatto: {0} elementi": "Restore done: {0} items"
+"Ripristino fatto: {0} elementi": "Restore done: {0} items",
+"Per te oggi": "For you today",
+"Scegli i tuoi stili": "Choose your styles",
+"Occasioni": "Occasions",
+"Dress me e lo Stylist ne tengono conto": "Dress me and the Stylist take it into account",
+"Stili": "Styles",
+"Una copia di capi, outfit e agenda": "A copy of items, outfits and planner",
+"Da una copia scaricata prima": "From a copy you downloaded earlier",
+"Da una copia salvata prima": "From a copy you saved earlier",
+"Copia i dati (JSON)": "Copy the data (JSON)",
+"{0}, massima {1}°": "{0}, high {1}°"
 }

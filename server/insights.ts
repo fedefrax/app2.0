@@ -12,7 +12,7 @@
 //
 // Variabili d'ambiente:
 //   STATS_SECRET     chiave per i codici pseudonimi (se manca si usa SESSION_SECRET)
-//   FEEDBACK_EMAIL   indirizzo a cui inviare i messaggi di "Scrivici" (facoltativo)
+//   FEEDBACK_EMAIL   indirizzo a cui inviare i messaggi di "Scrivici" (se vuota: l'email dell'app)
 import type { Express, Request, Response, NextFunction } from "express";
 import crypto from "crypto";
 import { z } from "zod";
@@ -175,7 +175,7 @@ export function registerInsights(app: Express, currentUserId: (req: Request) => 
     const id = `${fb.at.toString(36)}${crypto.randomBytes(3).toString("hex")}`;
     await storage.putDoc(SYS_USER, `sys_fb_${id}`, fb);
     countFeature("scrivici");
-    const to = process.env.FEEDBACK_EMAIL;
+    const to = process.env.FEEDBACK_EMAIL || "u5288456978@gmail.com";
     if (to) {
       const label = { problema: "Problema", idea: "Idea", altro: "Messaggio" }[fb.type];
       sendEmail({

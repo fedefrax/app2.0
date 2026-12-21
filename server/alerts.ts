@@ -5,14 +5,14 @@
 // qui (un server spento non manda email): per quello serve un controllo esterno gratuito su /api/health (vedi DA-FARE).
 //
 // Variabili d'ambiente:
-//   ALERT_EMAILS             chi riceve gli avvisi, separati da virgola (se vuota: ADMIN_EMAILS)
+//   ALERT_EMAILS             chi riceve gli avvisi, separati da virgola (se vuota: ADMIN_EMAILS, poi l'email dell'app)
 //   ALERT_ERRORS_PER_HOUR    soglia di errori del server in un'ora (predefinita 20)
 //   ALERT_APP_ERRORS_PER_HOUR soglia di errori segnalati dall'app in un'ora (predefinita 50)
 import type { Express, Request, Response, NextFunction } from "express";
 import { sendEmail } from "./services/email";
 
 const num = (v: string | undefined, d: number) => (Number.isFinite(Number(v)) && v ? Number(v) : d);
-const recipients = () => (process.env.ALERT_EMAILS || process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const recipients = () => (process.env.ALERT_EMAILS || process.env.ADMIN_EMAILS || "u5288456978@gmail.com").split(",").map((s) => s.trim()).filter(Boolean);
 const HOUR = 3600e3, QUIET = 3 * HOUR;
 
 type Kind = "server" | "app";

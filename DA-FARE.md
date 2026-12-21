@@ -290,7 +290,7 @@ Il codice è pronto (server/social.ts, server/insights.ts, pagina di accesso, Tu
 - [ ] **Plugin dell'app** (Capacitor): `npm i @capgo/capacitor-social-login @capacitor-community/in-app-review` e `npx cap sync`; configurare il plugin con gli id di Google e Apple
 - [ ] **Eliminazione account con Apple**: Apple chiede di revocare il collegamento quando l'utente elimina l'account. Da aggiungere quando arriva l'app: il server chiama `https://appleid.apple.com/auth/revoke` con una chiave "Sign in with Apple" (file .p8, solo nel .env)
 - [ ] **Recensioni**: dopo la pubblicazione mettere APP_STORE_ID e PLAY_PACKAGE nel .env. La finestra si apre da sola solo nei momenti buoni (3° outfit salvato, obiettivo raggiunto, una settimana di uso), mai nei primi 3 giorni, al massimo ogni 120 giorni e 3 volte in tutto. Apple e Google decidono comunque se mostrarla
-- [ ] **Scrivici**: impostare FEEDBACK_EMAIL (e RESEND_API_KEY) per ricevere i messaggi anche per email; si leggono sempre in Tu › Uso dell'app › Messaggi
+- [ ] **Scrivici**: FEEDBACK_EMAIL è già u5288456978@gmail.com; manca solo RESEND_API_KEY per ricevere i messaggi anche per email; si leggono sempre in Tu › Uso dell'app › Messaggi
 - [ ] Rispondere ai messaggi entro qualche giorno: per le recensioni conta molto
 
 ## 12-bis. "Chiedi un parere a un'amica o a un amico" (fatto il 20 dicembre 2026)

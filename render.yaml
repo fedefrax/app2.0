@@ -1,0 +1,35 @@
+# Configurazione per Render (render.com): crea il server con "New → Blueprint" scegliendo questo repository.
+# Le chiavi segrete (sync: false) le chiede Render durante la creazione: non vanno mai scritte qui.
+services:
+  - type: web
+    name: armadio
+    runtime: node
+    region: frankfurt          # Europa, vicino al database Neon (Francoforte)
+    plan: free                 # per i tester passare a "starter" (7 $/mese, sempre acceso)
+    buildCommand: npm ci --include=dev && npm run build && npx drizzle-kit push --force
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: STATS_SECRET
+        generateValue: true
+      - key: EMAIL_FROM
+        value: "Armadio <onboarding@resend.dev>"
+      - key: WEATHER_CONTACT
+        value: u5288456978@gmail.com
+      - key: FEEDBACK_EMAIL
+        value: u5288456978@gmail.com
+      - key: ALERT_EMAILS
+        value: u5288456978@gmail.com
+      - key: ADMIN_EMAILS
+        value: u5288456978@gmail.com

@@ -5,3 +5,8 @@ import fs from "fs";
 if (fs.existsSync(".env")) {
   process.loadEnvFile(".env");
 }
+
+// Su Render l'indirizzo pubblico del servizio arriva da solo: lo usiamo se APP_URL non è impostata.
+if (!process.env.APP_URL && process.env.RENDER_EXTERNAL_URL) {
+  process.env.APP_URL = process.env.RENDER_EXTERNAL_URL;
+}

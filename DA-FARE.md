@@ -344,3 +344,8 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 - [ ] Codice di invito: impostare `SIGNUP_CODE` in Render → Environment durante i test, toglierlo alla pubblicazione
 - [ ] Prima dei tester: passare da `free` (si spegne dopo 15 minuti, poi impiega circa un minuto a ripartire) a `starter` (7 $/mese, sempre acceso)
 - [ ] Database Neon: 1 GB gratis; le foto sono nel database, quindi con molti utenti passare al piano a consumo o spostare le foto in un archivio a parte
+
+## Aggiornamenti di sicurezza delle librerie
+
+- [x] `npm audit fix` (22 dic 2026): le segnalazioni delle librerie usate dal server sono scese da 25 a 7
+- [ ] Restano due aggiornamenti grossi da fare con calma e provare bene: `drizzle-orm` 0.45 (con `drizzle-kit`) e `zod` 4 (cambia il modo di scrivere i messaggi di errore)

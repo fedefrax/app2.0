@@ -20,6 +20,7 @@ import { storage } from "./storage";
 import { SYS_USER, isAdmin } from "./billing";
 import { createRateLimiter } from "./auth";
 import { sendEmail } from "./services/email";
+import { setAskHidden, askHiddenState } from "./ask";
 import { noteError } from "./alerts";
 
 const day = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -138,6 +139,20 @@ const fbSchema = z.object({
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 /** Rotte senza accesso: segnalazione errori (anche dalla pagina di accesso). */
+/** Segnalazione di un contenuto: finisce tra i messaggi del pannello dei soci e arriva per email. */
+export async function addReport(r: { msg: string; account: string; ref: string }) {
+  const fb = { at: Date.now(), type: "segnalazione", msg: r.msg, reply: "", tech: "", account: r.account, ref: r.ref, done: false };
+  const id = `${fb.at.toString(36)}${crypto.randomBytes(3).toString("hex")}`;
+  await storage.putDoc(SYS_USER, `sys_fb_${id}`, fb);
+  countFeature("segnalazione");
+  const to = process.env.FEEDBACK_EMAIL || "u5288456978@gmail.com";
+  sendEmail({
+    to, subject: "[Armadio] Segnalazione di un contenuto",
+    text: `${fb.msg}\n\nAccount di chi l'ha pubblicato: ${fb.account}\nPuoi nasconderlo da Tu › Uso dell'app › Messaggi.`,
+    html: `<p style="white-space:pre-wrap">${esc(fb.msg)}</p><p>Account di chi l'ha pubblicato: ${esc(fb.account)}<br>Puoi nasconderlo da Tu › Uso dell'app › Messaggi.</p>`,
+  }).catch((e) => console.error("[Segnala] email non inviata", e));
+}
+
 export function registerInsightsPublic(app: Express) {
   app.post("/api/errors", (req, res) => {
     if (errLimiter.hit(`ip:${req.ip}`)) return res.status(204).end();
@@ -218,6 +233,7 @@ export function registerInsights(app: Express, currentUserId: (req: Request) => 
       .flatMap((d) => (d.value as any).list || []).sort((a: any, b: any) => (b.last || b.at) - (a.last || a.at)).slice(0, 40);
     const feedback = sys.filter((d) => d.key.startsWith("sys_fb_")).map((d) => ({ id: d.key.slice(7), ...(d.value as any) }))
       .sort((a, b) => b.at - a.at).slice(0, 50);
+    for (const f of feedback) if (f.ref) f.hidden = await askHiddenState(f.ref);
 
     res.json({
       today: union(0, 1).size, week: union(0, 7).size, month: union(0, 30).size,
@@ -227,6 +243,13 @@ export function registerInsights(app: Express, currentUserId: (req: Request) => 
       features: Object.entries(feats).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([name, n]) => ({ name, n })),
       errors, feedback,
     });
+  });
+
+  app.post("/api/admin/ask/:t/hidden", async (req, res) => {
+    if (!(await isAdmin(currentUserId(req)))) return res.status(403).json({ error: "Riservato ai soci." });
+    const ok = await setAskHidden(String(req.params.t).replace(/[^A-Za-z0-9_-]/g, ""), req.body?.hidden !== false);
+    if (!ok) return res.status(404).json({ error: "Domanda non trovata." });
+    res.json({ ok: true, hidden: req.body?.hidden !== false });
   });
 
   app.post("/api/admin/feedback/:id/done", async (req, res) => {

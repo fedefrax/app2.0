@@ -74,6 +74,9 @@ export default function PrivacyPolicyEN() {
             chose, the question and, if you want, your name, and create a random link. Anyone who opens the link
             sees only these. For the people who answer we store their answer, their comment and name if they write
             them, and a random code from their browser so they can change their mind; we ask for no email or account.
+            Anyone who receives the link can report inappropriate content: we store the reason, any note and the same
+            random code, and pass it to the people who run the app together with the question and the email of the
+            account that posted it, so they can review it.
           </li>
           <li>
             <strong>Notifications:</strong> if you turn them on, the reminders (morning outfit, events, trips, day

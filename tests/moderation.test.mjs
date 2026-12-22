@@ -25,3 +25,27 @@ test("foto e testi inadatti vengono bloccati", async () => {
   r = await anon("POST", "/api/a/" + t, { v: "si", c: "Stai benissimo", vid: "abcdefgh12" }); assert.equal(r.s, 200);
   r = await anon("POST", "/api/a/" + t, { v: "no", vid: "abcdefgh13" }); assert.equal(r.s, 200, "voto senza commento non passa dal filtro");
 });
+
+test("segnalazioni: due persone diverse nascondono la domanda, i soci la rimettono visibile", async () => {
+  const S2 = await startServer({ SKIP_EMAIL_VERIFY: "1", ADMIN_EMAILS: "soci@x.it" });
+  try {
+    const a = client(S2.base), adm = client(S2.base), f1 = client(S2.base);
+    assert.equal((await a("POST", "/api/auth/register", user("rep@x.it"))).s, 201);
+    assert.equal((await adm("POST", "/api/auth/register", user("soci@x.it"))).s, 201);
+    let r = await a("POST", "/api/ask", { kind: "ok", q: "Va bene?", labels: [""], pics: [jpg] }); const t = r.j.ask.token;
+    assert.match((await f1("GET", "/a/" + t)).raw.toString(), /Segnala/);
+    assert.equal((await f1("POST", `/api/a/${t}/report`, { why: "boh", vid: "aaaaaaaa11" })).s, 400);
+    assert.equal((await f1("POST", `/api/a/${t}/report`, { why: "offensivo", vid: "aaaaaaaa11" })).s, 200);
+    assert.equal((await f1("POST", `/api/a/${t}/report`, { why: "offensivo", vid: "aaaaaaaa11" })).s, 200, "stessa persona: conta una volta");
+    assert.equal((await f1("GET", `/a/${t}/0.jpg`)).s, 200, "una segnalazione sola non nasconde");
+    assert.equal((await f1("POST", `/api/a/${t}/report`, { why: "inadatto", vid: "bbbbbbbb22" })).s, 200);
+    assert.equal((await f1("GET", `/a/${t}/0.jpg`)).s, 404, "nascosta dopo due segnalazioni");
+    assert.match((await f1("GET", "/a/" + t)).raw.toString(), /non c’è più/);
+    assert.equal((await a("POST", `/api/admin/ask/${t}/hidden`, { hidden: false })).s, 403, "solo i soci");
+    r = await adm("GET", "/api/admin/uso");
+    const rep = r.j.feedback.filter((x) => x.type === "segnalazione");
+    assert.equal(rep.length, 2); assert.equal(rep[0].hidden, true); assert.equal(rep[0].account, "rep@x.it");
+    assert.equal((await adm("POST", `/api/admin/ask/${t}/hidden`, { hidden: false })).s, 200);
+    assert.equal((await f1("GET", `/a/${t}/0.jpg`)).s, 200, "di nuovo visibile");
+  } finally { S2.stop(); }
+});

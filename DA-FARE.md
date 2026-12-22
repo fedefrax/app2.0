@@ -363,4 +363,5 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 
 - [x] "Chiedi un parere": foto, domanda, etichette, nome e commenti degli amici passano dal filtro gratuito di OpenAI (`omni-moderation-latest`) prima di essere condivisi. Se il filtro non risponde, il contenuto non viene pubblicato
 - [ ] Le foto dell'armadio restano private e non passano dal filtro: valutare se aggiungerlo quando ci saranno funzioni pubbliche (profili, community)
-- [ ] Valutare un pulsante "Segnala" nella pagina pubblica del parere (Apple lo chiede per i contenuti creati dagli utenti)
+- [x] "Segnala" nella pagina pubblica del parere: motivo + nota; arriva tra i Messaggi del pannello soci e per email; con 2 segnalazioni da persone diverse la domanda si nasconde da sola; i soci possono nasconderla o rimetterla visibile
+- [ ] Valutare: chi pubblica può eliminare un singolo commento ricevuto (oggi può chiudere o eliminare la domanda)

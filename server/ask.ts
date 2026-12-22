@@ -16,6 +16,7 @@ import { z } from "zod";
 import { storage } from "./storage";
 import { isVerified } from "./verify";
 import { isInappropriate, MODERATION_BLOCKED, MODERATION_DOWN } from "./services/moderation";
+import { addReport } from "./insights";
 
 const SYS = "__sistema__"; // stesso utente tecnico di billing.ts
 const INDEX = "sys_asks"; // nell'account dell'utente: elenco dei suoi link (protetto, il client non lo scrive)
@@ -26,7 +27,11 @@ type Answer = { v: string; c: string; n: string; at: number; vid: string };
 type Ask = {
   owner: string; kind: "ok" | "ab" | "buy"; q: string; who: string; labels: string[]; pics: string[];
   created: number; exp: number; closed: boolean; answers: Answer[]; seen: number;
+  /** segnalazioni di chi ha ricevuto il link; con REPORTS_TO_HIDE persone diverse la domanda sparisce */
+  reports?: { vid: string; why: string; at: number }[]; hidden?: boolean;
 };
+const REPORTS_TO_HIDE = 2;
+const REPORT_WHY: Record<string, string> = { inadatto: "Contenuto sessuale o inadatto", offensivo: "Offensivo o violento", persona: "Mostra me o un'altra persona senza permesso", spam: "Spam o truffa", altro: "Altro" };
 const VOTES: Record<Ask["kind"], [string, string][]> = {
   ok: [["si", "😍 Sì, perfetto"], ["forse", "🤔 Così così"], ["no", "🙅 Cambierei"]],
   ab: [["a", "Il primo"], ["b", "Il secondo"]],
@@ -38,7 +43,8 @@ const validToken = (t: string) => /^[A-Za-z0-9_-]{16}$/.test(t);
 const getAsk = async (t: string) => (validToken(t) ? ((await storage.getDoc(SYS, key(t))) as Ask | undefined) : undefined);
 const indexOf = async (userId: string) => ((await storage.getDoc(userId, INDEX)) as { list: string[] } | undefined)?.list || [];
 const baseUrl = (req: Request) => (process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
-const isOpen = (a: Ask, now = Date.now()) => !a.closed && a.exp > now;
+const isOpen = (a: Ask, now = Date.now()) => !a.closed && !a.hidden && a.exp > now;
+const visible = (a: Ask | undefined): a is Ask => !!a && !a.hidden && Date.now() - a.created <= KEEP_DAYS * DAY;
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 // limite semplice in memoria (per le risposte anonime)
@@ -80,6 +86,11 @@ const createSchema = z.object({
   pics: z.array(z.string().max(900_000)).min(1).max(2),
   name: z.string().trim().max(30).optional(),
 });
+const reportSchema = z.object({
+  why: z.string().max(20),
+  note: z.string().trim().max(300).optional(),
+  vid: z.string().regex(/^[A-Za-z0-9]{8,40}$/),
+});
 const answerSchema = z.object({
   v: z.string().max(10),
   c: z.string().trim().max(200).optional(),
@@ -91,11 +102,11 @@ const answerSchema = z.object({
 export function registerAskPublic(app: Express) {
   app.get("/a/:t/:i(\\d).jpg", async (req, res) => {
     const a = await getAsk(req.params.t), h = a?.pics[Number(req.params.i)];
-    if (!a || !h || Date.now() - a.created > KEEP_DAYS * DAY) return res.status(404).end();
+    if (!visible(a) || !h) return res.status(404).end();
     const b = await storage.getBlob(a.owner, h);
     if (!b) return res.status(404).end();
     res.setHeader("Content-Type", b.mime);
-    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("Cache-Control", "private, max-age=600"); // breve: una foto nascosta dopo una segnalazione sparisce presto
     res.setHeader("X-Robots-Tag", "noindex");
     res.send(b.data);
   });
@@ -107,7 +118,7 @@ export function registerAskPublic(app: Express) {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Cache-Control", "no-store");
-    res.type("html").send(askPage(a && Date.now() - a.created <= KEEP_DAYS * DAY ? a : undefined, req.params.t, nonce, baseUrl(req)));
+    res.type("html").send(askPage(visible(a) ? a : undefined, req.params.t, nonce, baseUrl(req)));
   });
 
   app.post("/api/a/:t", async (req, res) => {
@@ -128,6 +139,42 @@ export function registerAskPublic(app: Express) {
     await storage.putDoc(SYS, key(req.params.t), a);
     res.json({ ok: true, tally: tally(a) });
   });
+
+  // Segnala: chi riceve il link può segnalare la domanda. I soci ricevono un messaggio (pannello e email);
+  // con REPORTS_TO_HIDE segnalazioni da persone diverse la domanda viene nascosta subito, in attesa di controllo.
+  app.post("/api/a/:t/report", async (req, res) => {
+    if (limited(`rep:${req.ip}`, 10, 3600e3)) return res.status(429).json({ error: "Troppe segnalazioni, riprova più tardi." });
+    const p = reportSchema.safeParse(req.body);
+    if (!p.success || !REPORT_WHY[p.data.why]) return res.status(400).json({ error: "Segnalazione non valida." });
+    const t = String(req.params.t), a = await getAsk(t);
+    if (!visible(a)) return res.json({ ok: true });
+    a.reports ||= [];
+    if (a.reports.some((r) => r.vid === p.data.vid)) return res.json({ ok: true });
+    a.reports.push({ vid: p.data.vid, why: p.data.why, at: Date.now() });
+    if (new Set(a.reports.map((r) => r.vid)).size >= REPORTS_TO_HIDE) a.hidden = true;
+    await storage.putDoc(SYS, key(t), a);
+    const owner = await storage.getUser(a.owner).catch(() => undefined);
+    await addReport({
+      msg: `Segnalazione su "Chiedi un parere": ${REPORT_WHY[p.data.why]}${p.data.note ? `\nNota: ${p.data.note}` : ""}\nDomanda: "${a.q}"\nLink: ${baseUrl(req)}/a/${t}\nSegnalazioni: ${a.reports.length}${a.hidden ? " · già nascosta in automatico" : ""}`,
+      account: owner?.username || "", ref: t,
+    }).catch((e) => console.error("[Segnala]", e));
+    res.json({ ok: true });
+  });
+}
+
+/** Soci: se una domanda è nascosta (null se non esiste più). */
+export async function askHiddenState(t: string) {
+  const a = await getAsk(t);
+  return a ? !!a.hidden : null;
+}
+
+/** Soci: nascondere o rimettere visibile una domanda segnalata. */
+export async function setAskHidden(t: string, hidden: boolean) {
+  const a = await getAsk(t);
+  if (!a) return false;
+  a.hidden = hidden;
+  await storage.putDoc(SYS, key(t), a);
+  return true;
 }
 
 const tally = (a: Ask) => Object.fromEntries(VOTES[a.kind].map(([k]) => [k, a.answers.filter((x) => x.v === k).length]));
@@ -228,7 +275,7 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 13px;border-r
 .send{width:100%;margin-top:14px;font:inherit;font-size:17px;font-weight:700;padding:15px;border:0;border-radius:99px;background:#1A1714;color:#fff;cursor:pointer}.send:disabled{opacity:.4}
 .done{text-align:center;padding:24px 10px}.done h2{font-family:Georgia,serif;font-weight:400;font-size:28px;margin:0 0 8px}.bars{margin:16px 0;text-align:left}
 .bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px;margin:8px 0}.bar i{grid-column:1/-1;height:8px;border-radius:99px;background:#E9E0D7;overflow:hidden}.bar i em{display:block;height:100%;background:#C8643E}
-.foot{margin-top:30px;padding:18px;border-radius:18px;background:#FFFDFA;text-align:center;font-size:14px;color:#6A625B}.store{display:inline-block;margin:10px 4px 0;padding:10px 16px;border-radius:99px;background:#C8643E;color:#fff;text-decoration:none;font-weight:700}
+.rep{margin-top:26px;font-size:14px;color:#6A625B}.rep summary{cursor:pointer;text-decoration:underline}.rep select{width:100%;padding:10px;border-radius:12px;border:1px solid #E3DAD0;font:inherit;background:#FFFDFA}.foot{margin-top:30px;padding:18px;border-radius:18px;background:#FFFDFA;text-align:center;font-size:14px;color:#6A625B}.store{display:inline-block;margin:10px 4px 0;padding:10px 16px;border-radius:99px;background:#C8643E;color:#fff;text-decoration:none;font-weight:700}
 .err{color:#B3261E;font-size:14px;min-height:20px;margin:8px 0 0}.hide{display:none}.small{font-size:12px;color:#8A7F76;margin-top:14px}
 </style></head><body><main>`;
   const foot = `<div class="foot">Armadio ti aiuta a usare di più i vestiti che hai già.<br>${cta}</div><p class="small">Le tue risposte le vede solo chi ti ha mandato il link. <a href="${esc(base)}/privacy">Privacy</a></p></main></body></html>`;
@@ -244,6 +291,11 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 13px;border-r
 <button class="send" id="send" disabled>Invia il parere</button><p class="err" id="err"></p></div>
 <div id="done" class="done hide"><h2>Grazie! 💛</h2><p>Il tuo parere è arrivato.</p><div class="bars" id="bars"></div><p class="small">Puoi cambiare idea e rispondere di nuovo finché la domanda è aperta.</p></div>
 ${open ? "" : `<p class="done">Questa domanda è chiusa: grazie lo stesso!</p>`}
+<details class="rep" id="rep"><summary>Segnala un contenuto inadatto</summary>
+<label for="why">Cosa c'è che non va?</label><select id="why">${Object.entries(REPORT_WHY).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select>
+<label for="note">Vuoi aggiungere qualcosa? (facoltativo)</label><textarea id="note" maxlength="300"></textarea>
+<button class="send" id="repSend">Invia la segnalazione</button><p class="err" id="repErr"></p></details>
+<p class="done hide" id="repDone">Grazie: la segnalazione è arrivata e la controlliamo al più presto.</p>
 <script nonce="${nonce}">(function(){var D=${data},sel=null,vid;try{vid=localStorage.getItem('armadio_vid')}catch(e){}
 if(!vid){vid=Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){return('0'+b.toString(16)).slice(-2)}).join('');try{localStorage.setItem('armadio_vid',vid)}catch(e){}}
 var bs=document.querySelectorAll('button.v'),send=document.getElementById('send'),err=document.getElementById('err');
@@ -254,5 +306,10 @@ fetch('/api/a/'+D.t,{method:'POST',headers:{'Content-Type':'application/json'},b
 .then(function(j){var tot=0,k,box=document.getElementById('bars');for(k in j.tally)tot+=j.tally[k];box.textContent='';
 D.votes.forEach(function(v){var n=j.tally[v[0]]||0,d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i'),e=document.createElement('em');
 d.className='bar';s.textContent=v[1];b.textContent=n;e.style.width=(tot?Math.round(n/tot*100):0)+'%';i.appendChild(e);d.appendChild(s);d.appendChild(b);d.appendChild(i);box.appendChild(d)});document.getElementById('form').classList.add('hide');document.getElementById('done').classList.remove('hide');window.scrollTo(0,0)})
-.catch(function(e){err.textContent=e.message;send.disabled=false})});})();</script>` + foot;
+.catch(function(e){err.textContent=e.message;send.disabled=false})});
+var rs=document.getElementById('repSend');rs.addEventListener('click',function(){rs.disabled=true;
+fetch('/api/a/'+D.t+'/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({why:document.getElementById('why').value,note:document.getElementById('note').value,vid:vid})})
+.then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Invio non riuscito');return j})})
+.then(function(){document.getElementById('rep').classList.add('hide');document.getElementById('repDone').classList.remove('hide')})
+.catch(function(e){document.getElementById('repErr').textContent=e.message;rs.disabled=false})});})();</script>` + foot;
 }

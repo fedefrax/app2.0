@@ -74,7 +74,9 @@ export default function PrivacyPolicy() {
             scelto, la domanda e, se vuoi, il tuo nome, e creiamo un link casuale. Chi apre il link vede solo
             queste cose. Delle persone che rispondono salviamo la risposta, il commento e il nome se li
             scrivono, e un codice casuale del loro browser per permettere di cambiare idea; non chiediamo
-            email né account.
+            email né account. Chi riceve il link può segnalare un contenuto inadatto: salviamo il motivo,
+            l'eventuale nota e lo stesso codice casuale, e lo comunichiamo a chi gestisce l'app insieme alla
+            domanda e all'email dell'account che l'ha pubblicata, per poterla controllare.
           </li>
           <li>
             <strong>Notifiche:</strong> se le attivi, i promemoria (outfit del mattino, eventi, viaggi, serie di

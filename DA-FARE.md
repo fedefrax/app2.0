@@ -365,3 +365,13 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 - [ ] Le foto dell'armadio restano private e non passano dal filtro: valutare se aggiungerlo quando ci saranno funzioni pubbliche (profili, community)
 - [x] "Segnala" nella pagina pubblica del parere: motivo + nota; arriva tra i Messaggi del pannello soci e per email; con 2 segnalazioni da persone diverse la domanda si nasconde da sola; i soci possono nasconderla o rimetterla visibile
 - [ ] Valutare: chi pubblica può eliminare un singolo commento ricevuto (oggi può chiudere o eliminare la domanda)
+
+## Regole degli store (22 dic 2026)
+
+- [x] Apple 5.1.2(i): schermata di consenso prima della prima richiesta AI (cosa parte, verso OpenAI, Consenti / Non ora); revoca da Tu › Account e dati › AI e privacy
+- [x] Apple 3.1.1 / 3.1.2: "Ripristina acquisti" e nota sul rinnovo automatico con link a Termini e Privacy nella pagina Premium. Il ripristino vero chiama RevenueCat (`Purchases.restorePurchases`) quando c'è l'app per telefono
+- [x] Google Play, contenuti generati con l'AI: "Segnala" sotto le risposte di Stylist, armocromia, consulente, consigli e assistente → Messaggi del pannello soci ed email
+- [ ] Google Play: pagina web pubblica per chiedere l'eliminazione dell'account (indirizzo da mettere nel modulo "Sicurezza dei dati")
+- [ ] Revisori: account di prova con codice di invito nelle note per la revisione (Apple e Google)
+- [ ] Moduli privacy degli store ("Sicurezza dei dati" e "Privacy dell'app") uguali all'informativa
+- [ ] iPhone: finestra "Consenti di tracciarti" (App Tracking Transparency) prima della pubblicità AdMob

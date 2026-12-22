@@ -91,7 +91,13 @@ export default function PrivacyPolicy() {
           <li>
             <strong>Messaggi che ci scrivi:</strong> se usi "Scrivici", il testo del messaggio, l'email a
             cui risponderti, l'email del tuo account e, se lo scegli, le informazioni tecniche (versione,
-            dispositivo, pagina).
+            dispositivo, pagina). Se segnali una risposta dell'AI, riceviamo il motivo, l'eventuale nota, il
+            testo della risposta e l'email del tuo account.
+          </li>
+          <li>
+            <strong>Permesso per l'AI:</strong> se lo dai, salviamo la data in cui l'hai dato. Senza permesso
+            non inviamo nulla a OpenAI e le funzioni AI restano spente; puoi revocarlo da Tu › Account e dati ›
+            AI e privacy.
           </li>
           <li>
             <strong>Dati tecnici:</strong> cookie di sessione per mantenerti collegato, indirizzo IP e

@@ -140,16 +140,16 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 /** Rotte senza accesso: segnalazione errori (anche dalla pagina di accesso). */
 /** Segnalazione di un contenuto: finisce tra i messaggi del pannello dei soci e arriva per email. */
-export async function addReport(r: { msg: string; account: string; ref: string }) {
-  const fb = { at: Date.now(), type: "segnalazione", msg: r.msg, reply: "", tech: "", account: r.account, ref: r.ref, done: false };
+export async function addReport(r: { msg: string; account: string; ref?: string }) {
+  const fb = { at: Date.now(), type: "segnalazione", msg: r.msg, reply: "", tech: "", account: r.account, ref: r.ref || "", done: false };
   const id = `${fb.at.toString(36)}${crypto.randomBytes(3).toString("hex")}`;
   await storage.putDoc(SYS_USER, `sys_fb_${id}`, fb);
   countFeature("segnalazione");
   const to = process.env.FEEDBACK_EMAIL || "u5288456978@gmail.com";
   sendEmail({
     to, subject: "[Armadio] Segnalazione di un contenuto",
-    text: `${fb.msg}\n\nAccount di chi l'ha pubblicato: ${fb.account}\nPuoi nasconderlo da Tu › Uso dell'app › Messaggi.`,
-    html: `<p style="white-space:pre-wrap">${esc(fb.msg)}</p><p>Account di chi l'ha pubblicato: ${esc(fb.account)}<br>Puoi nasconderlo da Tu › Uso dell'app › Messaggi.</p>`,
+    text: `${fb.msg}\n\nAccount: ${fb.account}${fb.ref ? "\nPuoi nasconderlo da Tu › Uso dell'app › Messaggi." : ""}`,
+    html: `<p style="white-space:pre-wrap">${esc(fb.msg)}</p><p>Account: ${esc(fb.account)}${fb.ref ? "<br>Puoi nasconderlo da Tu › Uso dell'app › Messaggi." : ""}</p>`,
   }).catch((e) => console.error("[Segnala] email non inviata", e));
 }
 
@@ -200,6 +200,20 @@ export function registerInsights(app: Express, currentUserId: (req: Request) => 
         html: `<p style="white-space:pre-wrap">${esc(fb.msg)}</p><p>Rispondi a: ${esc(fb.reply || fb.account)}<br>Account: ${esc(fb.account)}</p><pre style="color:#777;font-size:12px">${esc(fb.tech)}</pre>`,
       }).catch((e) => console.error("[Scrivici] email non inviata", e));
     }
+    res.status(201).json({ ok: true });
+  });
+
+  // Segnala una risposta dell'AI (regole di Google Play per i contenuti generati con l'AI)
+  const aiRepSchema = z.object({ src: z.enum(["stylist", "armocromia", "consulente", "consigli", "assistente"]), why: z.enum(["offensivo", "falso", "pericoloso", "altro"]), note: z.string().trim().max(300).optional(), text: z.string().max(2000) });
+  const AI_SRC: Record<string, string> = { stylist: "Stylist", armocromia: "Armocromia", consulente: "Consulente di stile", consigli: "Consigli di acquisto", assistente: "Assistente" };
+  const AI_WHY: Record<string, string> = { offensivo: "Offensiva o inappropriata", falso: "Sbagliata o fuorviante", pericoloso: "Pericolosa", altro: "Altro" };
+  app.post("/api/ai-report", async (req, res) => {
+    const userId = currentUserId(req);
+    if (fbLimiter.hit(`rep:${userId}`)) return res.status(429).json({ error: "Hai già inviato molte segnalazioni oggi: riprova domani." });
+    const p = aiRepSchema.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: "Segnalazione non valida." });
+    const user = await storage.getUser(userId);
+    await addReport({ msg: `Risposta dell'AI segnalata (${AI_SRC[p.data.src]}): ${AI_WHY[p.data.why]}${p.data.note ? `\nNota: ${p.data.note}` : ""}\n\nRisposta:\n${p.data.text}`, account: user?.username || "" });
     res.status(201).json({ ok: true });
   });
 

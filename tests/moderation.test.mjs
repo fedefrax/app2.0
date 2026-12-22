@@ -49,3 +49,18 @@ test("segnalazioni: due persone diverse nascondono la domanda, i soci la rimetto
     assert.equal((await f1("GET", `/a/${t}/0.jpg`)).s, 200, "di nuovo visibile");
   } finally { S2.stop(); }
 });
+
+test("segnala una risposta dell'AI: arriva tra i messaggi dei soci", async () => {
+  const S3 = await startServer({ ADMIN_EMAILS: "soci@x.it" });
+  try {
+    const u = client(S3.base), adm = client(S3.base), anon = client(S3.base);
+    assert.equal((await u("POST", "/api/auth/register", user("ai@x.it"))).s, 201);
+    assert.equal((await adm("POST", "/api/auth/register", user("soci@x.it"))).s, 201);
+    assert.equal((await anon("POST", "/api/ai-report", { src: "stylist", why: "offensivo", text: "x" })).s, 401, "serve l'accesso");
+    assert.equal((await u("POST", "/api/ai-report", { src: "boh", why: "offensivo", text: "x" })).s, 400);
+    assert.equal((await u("POST", "/api/ai-report", { src: "stylist", why: "falso", note: "non ha senso", text: "Metti il cappotto ad agosto" })).s, 201);
+    const r = await adm("GET", "/api/admin/uso");
+    const f = r.j.feedback.find((x) => x.type === "segnalazione");
+    assert.ok(f && /Stylist/.test(f.msg) && /cappotto/.test(f.msg) && f.account === "ai@x.it");
+  } finally { S3.stop(); }
+});

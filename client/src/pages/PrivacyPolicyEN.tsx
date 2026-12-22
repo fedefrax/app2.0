@@ -90,7 +90,13 @@ export default function PrivacyPolicyEN() {
           </li>
           <li>
             <strong>Messages you send us:</strong> if you use "Write to us", the message text, the email to
-            reply to, your account email and, if you choose, technical details (version, device, page).
+            reply to, your account email and, if you choose, technical details (version, device, page). If you
+            report an AI answer, we receive the reason, any note, the text of the answer and your account email.
+          </li>
+          <li>
+            <strong>Permission for AI:</strong> if you give it, we store the date you gave it. Without permission we
+            send nothing to OpenAI and AI features stay off; you can withdraw it from You › Account and data ›
+            AI and privacy.
           </li>
           <li>
             <strong>Technical data:</strong> a session cookie to keep you signed in, IP address and server

@@ -118,6 +118,7 @@ const KIND = {items:'i', outfits:'o', wish:'w', trips:'t', goals:'g', makeup:'b'
 let mode = 'db';
 let CONFIG = {ai: false, weather: true, account: true};
 async function api(method, url, body) {
+  if (method === 'POST' && url.startsWith('/api/ai/')) await aiGate();
   const r = await fetch(url, {method, credentials: 'same-origin', headers: body !== undefined ? {'Content-Type': 'application/json', 'X-Lang': LANG} : {'X-Lang': LANG}, body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401) { location.reload(); throw new Error('Sessione scaduta'); }
   if (!r.ok) { let e = {}; try { e = await r.json(); } catch {} const err = new Error(e.error || 'Errore di rete'); err.status = r.status; err.code = e.error; err.premium = !!e.premium; throw err; }
@@ -199,7 +200,7 @@ async function load() {
 
 /* ---------- AI (sul server) e dettatura (nel browser) ---------- */
 const aiOn = () => !!CONFIG.ai;
-const aiErr = e => e && e.premium ? goPrem(e.message) : toast((e && e.message) || 'L\'AI non ha risposto: riprova');
+const aiErr = e => e && e.code === 'ai_consent' ? toast(e.message) : e && e.premium ? goPrem(e.message) : toast((e && e.message) || 'L\'AI non ha risposto: riprova');
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let dict = SR ? {} : null, dictRec = null, dictTarget = null;
 
@@ -662,7 +663,7 @@ function vProfilo() {
   <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="ntOpen"><span class="tumi" style="--c:#4F7DF0">${ic('bell')}</span><span class="gr"><b>Notifiche</b><span class="muted xs" style="display:block">${ntPrefs().on ? 'Attive · outfit del mattino, eventi e viaggi' : 'Outfit del mattino, eventi e viaggi'}</span></span>${ic('right')}</button><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
   <div class="gap8"><p class="over">Account e dati</p>
   <p class="note">I tuoi dati sono salvati nel tuo account${USER.email ? ' (' + esc(USER.email) + ')' : ''}: li vedi solo tu, da qualsiasi dispositivo.</p>
-  <div class="card tumenu" style="padding:4px 16px"><a class="li tuli" href="/api/auth/export" download="armadio-dati.json"><span class="tumi" style="--c:#3FB37A">${ic('copy')}</span><span class="gr"><b>Scarica i miei dati</b><span class="muted xs" style="display:block">Una copia di capi, outfit e agenda</span></span>${ic('right')}</a><button class="li tuli" data-act="rsOpen"><span class="tumi" style="--c:#4F7DF0">${ic('folder')}</span><span class="gr"><b>Ripristina da un file</b><span class="muted xs" style="display:block">Da una copia scaricata prima</span></span>${ic('right')}</button><button class="li tuli" data-act="adPrivacy"><span class="tumi" style="--c:#8B5CF6">${ic('eye')}</span><span class="gr"><b>Preferenze pubblicità</b></span>${ic('right')}</button><button class="li tuli" data-act="logout"><span class="tumi" style="--c:#8A8F98">${ic('right')}</span><span class="gr"><b>Esci</b></span>${ic('right')}</button></div>
+  <div class="card tumenu" style="padding:4px 16px"><a class="li tuli" href="/api/auth/export" download="armadio-dati.json"><span class="tumi" style="--c:#3FB37A">${ic('copy')}</span><span class="gr"><b>Scarica i miei dati</b><span class="muted xs" style="display:block">Una copia di capi, outfit e agenda</span></span>${ic('right')}</a><button class="li tuli" data-act="rsOpen"><span class="tumi" style="--c:#4F7DF0">${ic('folder')}</span><span class="gr"><b>Ripristina da un file</b><span class="muted xs" style="display:block">Da una copia scaricata prima</span></span>${ic('right')}</button><button class="li tuli" data-act="aiPrivOpen"><span class="tumi" style="--c:#C8643E">${ic('spark')}</span><span class="gr"><b>AI e privacy</b><span class="muted xs" style="display:block">${aiConsented() ? 'Permesso dato' : 'Permesso non dato'}</span></span>${ic('right')}</button><button class="li tuli" data-act="adPrivacy"><span class="tumi" style="--c:#8B5CF6">${ic('eye')}</span><span class="gr"><b>Preferenze pubblicità</b></span>${ic('right')}</button><button class="li tuli" data-act="logout"><span class="tumi" style="--c:#8A8F98">${ic('right')}</span><span class="gr"><b>Esci</b></span>${ic('right')}</button></div>
   <div class="row tudanger"><button class="btn ghost danger sm" data-act="wipe">${ic('trash')}Svuota l'armadio</button><button class="btn ghost danger sm" data-act="delAcc">Elimina account</button></div>
   <p class="muted xs"><a href="/privacy">Privacy</a> · <a href="/terms">Termini di servizio</a></p></div></div>`;
 }
@@ -749,7 +750,7 @@ function vConsulente() {
   <label class="drop">${CONS.photo ? `<img src="${esc(CONS.photo)}" alt="">` : `${ic('cam')}<b>Scegli una foto</b><span class="muted sm">Figura intera, luce naturale</span>`}<input type="file" accept="image/*" data-file="cons"></label>
   <label class="f"><span>Cosa vuoi sapere? (facoltativo)</span><textarea id="consQ" placeholder="Es. che colori mi stanno meglio per un colloquio?"></textarea></label>
   ${aiOn() ? `<button class="btn ai full" data-act="consGo" ${CONS.data ? '' : 'disabled'}>${ic('spark')}Analizza il mio stile</button>` : `<p class="note">L'AI non è attiva su questo server.</p>`}
-  <div id="consOut" class="card aiout" ${CONS.out ? '' : 'hidden'}>${esc(CONS.out)}</div></div>`;
+  <div id="consOut" class="card aiout" ${CONS.out ? '' : 'hidden'}>${esc(CONS.out)}</div>${aiFlag('consulente', CONS.out)}</div>`;
 }
 
 let SZ = {g: 'donna', h: 168, w: 60, f: 24.5};
@@ -1146,7 +1147,7 @@ function vPezzo() {
 }
 function shRec(k) { const r = RX[k]; if (!r) return; openSheet(() => { const w = wished(r), pr = (r.pairs && r.pairs.length ? r.pairs.map(itemById).filter(Boolean) : pairsOf(r)).slice(0, 6);
   return `${shTop(esc(r.name), esc(SUBL[r.sub] + ' · ' + r.color))}<div class="big">${shape(r.sub, r.color)}</div>
-  ${r.why ? `<p style="margin:14px 0 0"><span class="why" style="font-size:13px">${esc(r.why)}</span></p>` : ''}
+  ${r.why ? `<p style="margin:14px 0 0"><span class="why" style="font-size:13px">${esc(r.why)}</span></p>${aiFlag('consigli', r.why)}` : ''}
   <div class="gap8" style="margin-top:16px"><p class="over">Lo abbini con</p>${pr.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${pr.map(i => tileItem(i)).join('')}</div>` : '<p class="muted sm">Ancora nessun capo adatto nel tuo armadio.</p>'}</div>
   <div class="row" style="margin-top:16px"><button class="btn ${w ? '' : 'pri'}" data-act="recWish" data-k="${esc(k)}" ${w ? 'disabled' : ''}>${ic('heart')}${w ? 'Già in wishlist' : 'Mi piace: in wishlist'}</button>
   <a class="btn" href="${esc(ebayUrl(r, activeGoals().some(g => g.type === 'second')))}" target="_blank" rel="noopener">${ic('ext')}Cercalo su eBay</a>
@@ -1366,7 +1367,7 @@ function vArmo() {
     <div class="aglass"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start;gap:10px"><div><p class="over">La tua armocromia${src ? ' · ' + src : ''}</p><h1>${esc(a.l)}</h1></div>${armoWheel(a.id, 76)}</div>
       <p class="sm" style="margin:2px 0 0">${esc(a.d)}</p>
       <div class="atraits">${a.c.map(x => `<span>${ic(cicon[x] || 'drop')}${esc(x)}</span>`).join('')}</div></div></div>
-  ${AR.why && a.src === 'foto' ? `<p class="note">${esc(AR.why)}</p>` : ''}
+  ${AR.why && a.src === 'foto' ? `<p class="note">${esc(AR.why)}</p>${aiFlag('armocromia', AR.why)}` : ''}
   <div class="card gap16"><div><p class="over">La tua palette</p><h3>I colori che ti illuminano</h3></div>
     <div class="achips">${a.pal.map(([n, h]) => `<div><span style="--c:${h}"></span><small>${esc(n)}</small></div>`).join('')}</div>
     <div class="aside"><div><p class="over">Neutri</p><div class="aneu">${a.neu.map(n => `<span><i style="background:${neuHex(n)}"></i>${esc(n)}</span>`).join('')}</div></div>
@@ -1868,7 +1869,7 @@ function shSuggest(o = {}) {
     ${SG.busy ? `<div class="sglook sgload" aria-live="polite"><div class="sgsk">${'<i></i>'.repeat(4)}</div><p class="muted sm" style="margin:10px 0 0;text-align:center">Scelgo i capi e controllo gli abbinamenti…</p></div>`
     : SG.ids ? `<div class="sglook"><div class="row between sglh" style="flex-wrap:nowrap"><div><p class="over">${SG.ai && SG.why ? 'La proposta dello stylist' : 'Il tuo look'} · ${its.length} ${its.length === 1 ? 'capo' : 'capi'}</p><h3>${esc(SG.name || styledName(SG.ids, SG.style))}</h3></div>${!live ? `<button class="sgdice" data-act="sgShuffle" aria-label="Mescola: un altro look">${ic('shuffle')}</button>` : ''}</div>
       ${collage(SG.ids)}<div class="sgnames">${its.map(i => `<span><i style="background:${HEX[i.color] || '#999'}"></i>${esc(i.name)}</span>`).join('')}</div></div>
-      ${SG.why ? `<div class="sgwhy"><span class="sgav">${ic('spark')}</span><div><p class="over">Perché funziona</p><p>${esc(SG.why)}</p></div></div>` : ''}
+      ${SG.why ? `<div class="sgwhy"><span class="sgav">${ic('spark')}</span><div><p class="over">Perché funziona</p><p>${esc(SG.why)}</p>${aiFlag('stylist', SG.why)}</div></div>` : ''}
       ${accPanel(SG.ids, 'accS', SG)}${styleAdvice(SG.ids, SG.style)}${mkPanel(SG.ids, SG.occ, sgMk(), 'sg')}
       <div class="sgacts"><button class="btn" data-act="sgSave">${ic('heart')}Salva</button><button class="btn pri" data-act="sgPlan">${ic('calcheck')}${SG.date ? 'Pianifica per ' + esc(fmtDay(SG.date, {day: 'numeric', month: 'short'})) : 'Lo metto oggi'}</button></div><button class="btn ghost full" data-act="askSG">${ic('chat')}Chiedi un parere a un’amica o a un amico</button>`
     : live ? `<div class="sgempty"><div class="sgorb" aria-hidden="true">${ic('spark')}</div><b>Pronto quando vuoi</b><p class="muted sm">Scegli occasione e stile, aggiungi un dettaglio se ti va, poi tocca “Proponi un outfit”.</p></div>` : ''}</div>`; });
@@ -2175,7 +2176,7 @@ function shAssist() {
   AS.open = true;
   openSheet(() => `<div class="sh-top"><div class="ashead">${filo(52)}<div><p class="over">Il tuo assistente</p><h2 class="asname">${esc(botName())}<button class="asedit" data-act="asRen" aria-label="Cambia il nome dell’assistente" aria-expanded="${AS.ren}">${ic('edit')}</button></h2></div></div><button class="btn ib" data-act="close" aria-label="Chiudi">${ic('x')}</button></div>
   ${AS.ren ? `<div class="asren"><label class="f"><span>Come vuoi chiamarlo?</span><input type="text" id="botIn" maxlength="${BOTMAX}" value="${esc(botName())}" autocomplete="off"></label><div class="row"><button class="btn pri" data-act="asRenSave">Salva</button>${botName() !== BOT ? `<button class="btn" data-act="asRenReset">Torna a ${BOT}</button>` : ''}<button class="btn ghost" data-act="asRen">Annulla</button></div></div>` : ''}<div class="aschat" aria-live="polite">
-    ${AS.msgs.length ? AS.msgs.map(m => `<div class="asm ${m.me ? 'me' : ''}"><p>${esc(m.t)}</p>${(m.acts || []).length ? `<div class="row">${m.acts.map(k => `<button class="btn sm" data-act="asGo" data-v="${k}">${esc(ASSIST_ACTS[k])}${ic('right')}</button>`).join('')}</div>` : ''}</div>`).join('') : `<div class="asm"><p>Ciao${uName() ? ' ' + esc(uName()) : ''}! Sono ${esc(botName())} e ti aiuto a usare Armadio al meglio. Scegli una domanda${aiOn() ? ' o scrivi la tua' : ' o cerca nella guida'}.</p></div>`}
+    ${AS.msgs.length ? AS.msgs.map(m => `<div class="asm ${m.me ? 'me' : ''}"><p>${esc(m.t)}</p>${m.ai ? aiFlag('assistente', m.t) : ''}${(m.acts || []).length ? `<div class="row">${m.acts.map(k => `<button class="btn sm" data-act="asGo" data-v="${k}">${esc(ASSIST_ACTS[k])}${ic('right')}</button>`).join('')}</div>` : ''}</div>`).join('') : `<div class="asm"><p>Ciao${uName() ? ' ' + esc(uName()) : ''}! Sono ${esc(botName())} e ti aiuto a usare Armadio al meglio. Scegli una domanda${aiOn() ? ' o scrivi la tua' : ' o cerca nella guida'}.</p></div>`}
     ${AS.busy ? '<div class="asm"><p class="muted"><i class="spin"></i> Ci penso…</p></div>' : ''}</div>
   ${AS.busy ? '' : `<div class="astips">${asTips().map(t => `<button class="chip" data-act="asTip" data-v="${t.id}">${esc(t.q)}</button>`).join('')}</div>`}
   <div class="asin"><input type="text" id="asq" data-as="txt" maxlength="400" value="${esc(AS.txt)}" placeholder="${aiOn() ? esc(askBot()) : 'Cerca nella guida'}" aria-label="La tua domanda" autocomplete="off"><button class="btn pri ib" data-act="asSend" aria-label="Invia" ${AS.busy ? 'disabled' : ''}>${ic('send')}</button></div>
@@ -2192,7 +2193,7 @@ async function asAsk(q) {
   const local = note => { const t = searchGuide(q, LANG === 'en' && window.__armTr ? asGuide().map(x => ({...x, kw: x.kw + ' ' + window.__armTr(x.kw) + ' ' + window.__armTr(x.q)})) : asGuide()); AS.msgs.push(t ? {t: (note ? note + ' Intanto, dalla guida: ' : '') + t.a, acts: t.acts} : {t: note || 'Nella guida non trovo una risposta. Prova con altre parole o scegli una delle domande qui sotto.'}); };
   if (!aiOn()) { local(''); return asDraw(true); }
   AS.busy = true; asDraw();
-  try { const r = await api('POST', '/api/ai/assistant', {question: q, history, view: route(), weather: CONFIG.weather !== false, account: CONFIG.account !== false}); AS.msgs.push({t: r.text, acts: r.acts}); }
+  try { const r = await api('POST', '/api/ai/assistant', {question: q, history, view: route(), weather: CONFIG.weather !== false, account: CONFIG.account !== false}); AS.msgs.push({t: r.text, acts: r.acts, ai: true}); }
   catch (e) { local((e && e.message) || 'Non riesco a rispondere ora.'); }
   AS.busy = false; asDraw(true);
 }
@@ -2289,6 +2290,12 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  aiPrivOpen: () => shAiPriv(),
+  aiPrivToggle: async () => { if (aiConsented()) { await aiSetConsent(false); reSheet(); toast('Permesso revocato: le funzioni AI sono spente'); } else { try { await aiGate(); reSheet(); toast('Funzioni AI attive'); } catch {} } },
+  aiFlagOpen: e => { const f = AIF.t[e.dataset.id]; if (!f) return; AIF.cur = {...f, why: null, note: ''}; shAiFlag(); },
+  aiFlagWhy: e => { const n = $('#aifNote'); if (n) AIF.cur.note = n.value; AIF.cur.why = e.dataset.v; reSheet(); },
+  aiFlagSend: () => aiFlagSend(),
+  prRestore: async () => { try { await premRestore(); } catch (e) { toast((e && e.message) || 'Non riesco a ripristinare: riprova'); } },
   prefsOpen: () => shPrefs(),
   rsOpen: () => { RST.docs = null; RST.busy = false; shRestore(); },
   rsPick: () => { RST.docs = null; reSheet(); },
@@ -3053,10 +3060,11 @@ function vPremium() {
   const buy = !buyOk ? '' : `<div class="gap8"><p class="over">Scegli il piano</p><div class="prplans">${[['year', 'Annuale', eurF(pr.year), 'all’anno', `${eurF(pr.year / 12)} al mese · risparmi il ${save}%`], ['month', 'Mensile', eurF(pr.month), 'al mese', 'Disdici quando vuoi']].map(([k, l, p, per, d]) => `<button class="prplan ${PRV.plan === k ? 'on' : ''}" data-act="prPlan" data-v="${k}" aria-pressed="${PRV.plan === k}">${k === 'year' ? '<span class="prbest">Conviene</span>' : ''}<b>${l}</b><span class="prp">${p}</span><span class="xs prper">${per}</span><span class="xs muted">${d}</span></button>`).join('')}</div>
     <button class="btn pri full prgo" data-act="prBuy" ${PRV.busy ? 'disabled' : ''}>${PRV.busy ? '<i class="spin"></i>Un momento…' : ic('spark') + (P.demo ? 'Prova il Premium (anteprima)' : trial ? `Prova ${trial} giorni gratis` : 'Passa a Premium')}</button>
     <p class="muted xs" style="margin:0;text-align:center">${P.demo ? 'Nell’anteprima non si paga: l’interruttore mostra come cambia l’app. ' : ''}${trial && !P.demo ? `Per ${trial} giorni non paghi nulla, poi ${PRV.plan === 'year' ? eurF(pr.year) + ' all’anno' : eurF(pr.month) + ' al mese'}. ` : ''}Rinnovo automatico, disdici quando vuoi dalle impostazioni del tuo account Apple o Google: il Premium resta fino alla fine del periodo pagato. Prezzi IVA inclusa. Pagamento tramite App Store o Google Play.</p>
-    ${P.payments === false && !P.demo ? '<p class="note">L’acquisto del Premium arriverà con l’app su App Store e Google Play.</p>' : ''}</div>`;
+    ${P.payments === false && !P.demo ? '<p class="note">L’acquisto del Premium arriverà con l’app su App Store e Google Play.</p>' : ''}${premLegal()}</div>`;
   return `<div class="stack">${backBtn('profilo')}
   <div class="prhero"><span class="prglow"></span><span class="prbadge">${ic('spark')}Premium</span><h1>Il tuo armadio, al massimo</h1><p>I colori che ti valorizzano, lo Stylist AI senza attese, il trucco su misura e un’app tutta tua.</p></div>
-  ${status}${buy}
+  ${status}${buy}${buy ? '' : premLegal()}
+  <button class="btn ghost full" data-act="prRestore">Ripristina acquisti</button>
   <div class="gap8"><p class="over">Gratis e Premium</p><div class="card prcmp"><div class="prrow prh"><span></span><b>Gratis</b><b>Premium</b></div>${PFEAT.map(([l, f, p]) => `<div class="prrow"><span class="sm">${l}</span>${cell(f)}${cell(p)}</div>`).join('')}</div>
   <p class="muted xs" style="margin:0">Aggiungere capi, trucchi e outfit resta sempre gratis.</p></div></div>`;
 }
@@ -3414,6 +3422,65 @@ function shPrefs() {
     <div class="gap8"><p class="over oh" style="--oc:#3FB37A">${ic('ruler')}Vestibilità</p><div class="chips wrap">${FITS.map(f => `<button class="chip ${p.fit === f ? 'on' : ''}" data-act="pF" data-v="${f}">${f}</button>`).join('')}</div></div>
     <button class="btn pri full" data-act="close">Fatto</button></div>`; });
 }
+/* ---------- consenso per l'AI: prima della prima richiesta l'app dice cosa parte, verso chi, e chiede il permesso ---------- */
+const AIC = {wait: null};
+const aicKey = () => 'armadio_ai_ok_' + ((typeof USER !== 'undefined' && USER && USER.id) || 'anon');
+const aiConsented = () => { if (S.profile && S.profile.aiOk) return true; try { return !!localStorage.getItem(aicKey()); } catch { return false; } };
+async function aiSetConsent(on) {
+  try { on ? localStorage.setItem(aicKey(), String(Date.now())) : localStorage.removeItem(aicKey()); } catch {}
+  if (S.profile) { if (on) S.profile.aiOk = Date.now(); else delete S.profile.aiOk; try { await saveProfile(); } catch {} }
+}
+function aiGate() {
+  if (aiConsented()) return Promise.resolve();
+  if (!AIC.wait) AIC.wait = new Promise((resolve, reject) => {
+    const back = document.activeElement, box = document.createElement('div');
+    box.className = 'aicons'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'aicT');
+    box.innerHTML = `<div class="aicard gap12"><span class="aicic">${ic('spark')}</span><h2 id="aicT" style="margin:0">Prima di usare l’AI</h2>
+      <p style="margin:0">Per riconoscere i capi, proporti outfit e rispondere alle tue domande, Armadio usa <b>OpenAI</b> (Stati Uniti), un servizio di intelligenza artificiale. Ogni volta che usi una funzione AI gli inviamo:</p>
+      <ul class="aiclist"><li>le foto che scegli di analizzare (capi, trucchi, selfie per l’armocromia)</li><li>i dati dei tuoi capi e degli outfit (tipo, colore, stagione)</li><li>le tue preferenze di stile e le domande che scrivi</li></ul>
+      <p class="muted sm" style="margin:0">Non inviamo il tuo nome, la tua email o la tua posizione. Secondo le sue condizioni, OpenAI non usa questi dati per addestrare i suoi modelli. Puoi cambiare idea quando vuoi da Tu › Account e dati › AI e privacy. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+      <div class="row" style="gap:8px"><button class="btn full" data-aic="no">Non ora</button><button class="btn pri full" data-aic="ok">Consenti</button></div></div>`;
+    const done = async ok => { box.remove(); document.removeEventListener('keydown', key, true); AIC.wait = null; try { back && back.focus && back.focus(); } catch {}
+      if (ok) { await aiSetConsent(true); resolve(); } else reject(Object.assign(new Error('Senza il tuo permesso le funzioni AI restano spente. Puoi attivarle da Tu › Account e dati › AI e privacy.'), {code: 'ai_consent'})); };
+    const key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false); } };
+    box.addEventListener('click', ev => { const b = ev.target.closest('[data-aic]'); if (b) done(b.dataset.aic === 'ok'); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(box); box.querySelector('[data-aic="ok"]').focus();
+  });
+  return AIC.wait;
+}
+function shAiPriv() {
+  openSheet(() => { const on = aiConsented(); return `${shTop('AI e privacy', on ? 'Le funzioni AI sono attive' : 'Le funzioni AI sono spente')}
+    <div class="gap12"><p style="margin:0">Le funzioni AI (riconoscimento dei capi, Stylist, armocromia, consulente, ${esc(botName())}) usano <b>OpenAI</b> (Stati Uniti). Quando le usi gli inviamo le foto che scegli di analizzare, i dati dei capi, le tue preferenze di stile e le domande che scrivi: mai nome, email o posizione.</p>
+    <p class="muted sm" style="margin:0">${on ? 'Se revochi il permesso, l’app continua a funzionare ma senza AI: i capi li aggiungi a mano.' : 'Puoi dare il permesso ora oppure la prossima volta che tocchi una funzione AI.'} <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+    <button class="btn ${on ? 'danger' : 'pri'} full" data-act="aiPrivToggle">${on ? 'Revoca il permesso' : 'Consenti l’uso dell’AI'}</button></div>`; });
+}
+/* ---------- segnala una risposta dell'AI (Google Play: contenuti generati con l'AI) ---------- */
+const AIF = {n: 0, t: {}, cur: null};
+const aiFlag = (src, text) => { if (!text) return ''; if (AIF.n > 300) { AIF.t = {}; AIF.n = 0; } const id = 'f' + (++AIF.n); AIF.t[id] = {src, text: String(text).slice(0, 2000)};
+  return `<button class="aiflag" data-act="aiFlagOpen" data-id="${id}" aria-label="Segnala questa risposta dell’AI">${ic('flag')}Segnala</button>`; };
+const AIFW = [['offensivo', 'Offensiva o inappropriata'], ['falso', 'Sbagliata o fuorviante'], ['pericoloso', 'Pericolosa'], ['altro', 'Altro']];
+function shAiFlag() {
+  openSheet(() => `${shTop('Segnala la risposta', 'Ci aiuta a migliorare i filtri dell’AI')}
+    <div class="gap12"><div class="chips">${AIFW.map(([k, l]) => `<button class="chip ${AIF.cur.why === k ? 'on' : ''}" data-act="aiFlagWhy" data-v="${k}" aria-pressed="${AIF.cur.why === k}">${esc(l)}</button>`).join('')}</div>
+    <label class="f"><span>Vuoi aggiungere qualcosa? (facoltativo)</span><textarea id="aifNote" maxlength="300" rows="3">${esc(AIF.cur.note || '')}</textarea></label>
+    <p class="muted xs" style="margin:0">Insieme alla segnalazione ci arriva il testo della risposta, per poterla controllare.</p>
+    <button class="btn pri full" data-act="aiFlagSend" ${AIF.cur.why ? '' : 'disabled'}>Invia la segnalazione</button></div>`);
+}
+async function aiFlagSend() {
+  const c = AIF.cur; if (!c || !c.why) return; const n = $('#aifNote'); c.note = n ? n.value.trim() : '';
+  try { if (LIVE()) await api('POST', '/api/ai-report', {src: c.src, why: c.why, note: c.note || undefined, text: c.text}); closeSheet(); toast('Grazie: la segnalazione è arrivata'); }
+  catch (e) { toast((e && e.message) || 'Non riesco a inviarla: riprova'); }
+}
+/* ---------- Premium: ripristino degli acquisti fatti con lo stesso account dello store ---------- */
+async function premRestore() {
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases;
+  if (P && P.restorePurchases) { await P.restorePurchases(); }
+  await premSync(); render();
+  toast(isPrem() ? 'Acquisti ripristinati: il Premium è attivo' : 'Nessun abbonamento attivo trovato per questo account dello store');
+}
+const premLegal = () => `<p class="muted xs prlegal" style="margin:0">L’abbonamento si rinnova automaticamente alla fine di ogni periodo, allo stesso prezzo, finché non lo disdici. Il pagamento è addebitato sul tuo account App Store o Google Play alla conferma dell’acquisto; puoi disdire dalle impostazioni dello store almeno 24 ore prima del rinnovo. <a href="/terms" target="_blank" rel="noopener">Termini di servizio</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>`;
+
 /* ---------- aspetto: chiaro, scuro o come il sistema ---------- */
 const themeNow = () => { try { return localStorage.getItem('armadio_theme') || (S.profile && S.profile.theme) || 'auto'; } catch { return (S.profile && S.profile.theme) || 'auto'; } };
 function applyTheme(v) {

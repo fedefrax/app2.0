@@ -1,3 +1,4 @@
+import { inviteOk, INVITE_ERROR } from "./invite";
 import type { Express, Request, Response, NextFunction } from "express";
 import { registerSocial, isSocialOnly } from "./social";
 import { deleteAsksOf } from "./ask";
@@ -258,6 +259,9 @@ export function setupAuth(app: Express) {
       return res.status(400).json({ error: firstZodMessage(parsed.error) });
     }
     const { email, password, displayName } = parsed.data;
+    if (!inviteOk(req.body?.inviteCode)) {
+      return res.status(403).json({ error: INVITE_ERROR, invite: true });
+    }
 
     try {
       if (await storage.getUserByUsername(email)) {

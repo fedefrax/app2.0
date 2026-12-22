@@ -64,7 +64,7 @@ function resetSession(user: AuthUser | null) {
 }
 
 /** Accesso con Apple o Google: il server controlla il token del fornitore. */
-export async function socialLogin(body: { provider: "google" | "apple"; idToken: string; name?: string; acceptTerms?: boolean; ageOk?: boolean }) {
+export async function socialLogin(body: { provider: "google" | "apple"; idToken: string; name?: string; acceptTerms?: boolean; ageOk?: boolean; inviteCode?: string }) {
   const { user } = await postJson("/api/auth/social", body);
   resetSession(user);
   return user as AuthUser;
@@ -82,6 +82,7 @@ export async function register(data: {
   displayName: string;
   acceptTerms: boolean;
   ageOk: boolean;
+  inviteCode?: string;
 }) {
   const { user } = await postJson("/api/auth/register", data);
   resetSession(user);

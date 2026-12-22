@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Shirt, Loader2, Eye, EyeOff, ArrowLeft, MailCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +19,11 @@ export default function AuthPage() {
   const [displayName, setDisplayName] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [inviteNeeded, setInviteNeeded] = useState(false);
+  useEffect(() => {
+    fetch("/api/auth/providers", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then((c) => setInviteNeeded(!!c?.invite)).catch(() => {});
+  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,6 +60,7 @@ export default function AuthPage() {
     if (isRegister) {
       if (!displayName.trim()) return setError("Inserisci il tuo nome.");
       if (password.length < 8) return setError("La password deve avere almeno 8 caratteri.");
+      if (inviteNeeded && !inviteCode.trim()) return setError("Inserisci il codice di invito.");
       if (!ageOk) return setError("Per usare Armadio devi avere almeno 14 anni.");
       if (!acceptTerms) return setError("Per creare l'account devi accettare Termini e Privacy Policy.");
     }
@@ -62,7 +68,7 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (isRegister) {
-        await register({ email, password, displayName: displayName.trim(), acceptTerms, ageOk });
+        await register({ email, password, displayName: displayName.trim(), acceptTerms, ageOk, inviteCode: inviteCode.trim() || undefined });
       } else {
         await login(email, password);
       }
@@ -230,6 +236,23 @@ export default function AuthPage() {
                   >
                     Password dimenticata?
                   </button>
+                </div>
+              )}
+
+              {isRegister && inviteNeeded && (
+                <div className="space-y-2">
+                  <Label htmlFor="inviteCode">Codice di invito</Label>
+                  <Input
+                    id="inviteCode"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Il codice che ti è stato dato"
+                    className="text-base"
+                    data-testid="input-invite"
+                  />
+                  <p className="text-xs text-muted-foreground">Per ora l'app è aperta solo a chi la sta provando.</p>
                 </div>
               )}
 

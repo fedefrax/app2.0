@@ -13,7 +13,7 @@ import { socialLogin } from "@/lib/auth";
  * Il server controlla sempre il token ricevuto (server/social.ts).
  */
 type Provider = "google" | "apple";
-type Cfg = { google: { webClientId: string | null } | null; apple: { webClientId: string | null } | null };
+type Cfg = { google: { webClientId: string | null } | null; apple: { webClientId: string | null } | null; invite?: boolean };
 type Pending = { provider: Provider; idToken: string; name?: string };
 
 const w = window as any;
@@ -70,6 +70,7 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
   const [pending, setPending] = useState<Pending | null>(null);
   const [accept, setAccept] = useState(false);
   const [age, setAge] = useState(false);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     fetch("/api/auth/providers", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then(setCfg).catch(() => setCfg(null));
@@ -77,10 +78,10 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
 
   const finish = async (p: Pending, acceptTerms?: boolean) => {
     try {
-      await socialLogin({ ...p, acceptTerms, ageOk: acceptTerms });
+      await socialLogin({ ...p, acceptTerms, ageOk: acceptTerms, inviteCode: code.trim() || undefined });
       // Il componente App mostra l'app non appena l'utente risulta collegato
     } catch (e: any) {
-      if (e?.needTerms) { setPending(p); onError(null); }
+      if (e?.needTerms) { setPending(p); onError(acceptTerms ? e.message : null); }
       else onError(e?.message || "Accesso non riuscito. Riprova.");
       setBusy(null);
     }
@@ -106,6 +107,12 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
     return (
       <div className="space-y-3 rounded-lg border p-4" data-testid="social-terms">
         <p className="text-sm font-medium">Ultimo passo per creare il tuo account</p>
+        {cfg?.invite && (
+          <div className="space-y-1">
+            <Label htmlFor="socialInvite" className="text-sm">Codice di invito</Label>
+            <input id="socialInvite" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Il codice che ti è stato dato" className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-base" data-testid="input-social-invite" />
+          </div>
+        )}
         <div className="flex items-start gap-2">
           <Checkbox id="socialAge" checked={age} onCheckedChange={(v) => setAge(v === true)} className="mt-0.5" />
           <Label htmlFor="socialAge" className="text-sm font-normal leading-snug">Ho almeno 14 anni</Label>
@@ -118,8 +125,8 @@ export default function SocialButtons({ onError }: { onError: (msg: string | nul
           </Label>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={() => { setPending(null); setAccept(false); setAge(false); setBusy(null); }}>Annulla</Button>
-          <Button type="button" className="flex-1" disabled={!accept || !age || !!busy} onClick={() => { setBusy(pending.provider); finish(pending, true); }} data-testid="button-social-continue">
+          <Button type="button" variant="outline" className="flex-1" onClick={() => { setPending(null); setAccept(false); setAge(false); setCode(""); setBusy(null); }}>Annulla</Button>
+          <Button type="button" className="flex-1" disabled={!accept || !age || (!!cfg?.invite && !code.trim()) || !!busy} onClick={() => { setBusy(pending.provider); finish(pending, true); }} data-testid="button-social-continue">
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Crea account
           </Button>
         </div>

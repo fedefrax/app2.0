@@ -10,6 +10,7 @@
 //   APPLE_CLIENT_IDS    bundle id dell'app iOS ed eventuale Services ID per il web, separati da virgola. Senza, niente Apple.
 //   GOOGLE_WEB_CLIENT_ID / APPLE_WEB_CLIENT_ID   id da usare nei pulsanti della versione web (facoltativi)
 //   GOOGLE_JWKS_URL / APPLE_JWKS_URL             solo per le prove: chiavi di firma alternative
+import { inviteOk, inviteRequired, INVITE_ERROR } from "./invite";
 import type { Express, Request } from "express";
 import crypto from "crypto";
 import { z } from "zod";
@@ -78,6 +79,7 @@ const socialSchema = z.object({
   name: z.string().trim().max(50).optional(),
   acceptTerms: z.boolean().optional(),
   ageOk: z.boolean().optional(),
+  inviteCode: z.string().max(100).optional(),
 });
 
 export function registerSocial(app: Express, deps: {
@@ -86,14 +88,14 @@ export function registerSocial(app: Express, deps: {
   limiter: { hit: (k: string) => number | false | 0 | null | undefined };
 }) {
   // Quali pulsanti mostrare nella pagina di accesso (serve prima di entrare)
-  app.get("/api/auth/providers", (_req, res) => { res.json(socialConfig()); });
+  app.get("/api/auth/providers", (_req, res) => { res.json({ ...socialConfig(), invite: inviteRequired() }); });
 
   app.post("/api/auth/social", async (req, res) => {
     const wait = deps.limiter.hit(`ip:${req.ip}`);
     if (wait) return res.status(429).json({ error: `Troppi tentativi. Riprova tra ${Math.ceil(Number(wait) / 60)} minuti.` });
     const parsed = socialSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Richiesta non valida." });
-    const { provider, idToken, nonce, name, acceptTerms, ageOk } = parsed.data;
+    const { provider, idToken, nonce, name, acceptTerms, ageOk, inviteCode } = parsed.data;
     if (!CFG[provider].ids().length) return res.status(503).json({ error: `L'accesso con ${provider === "apple" ? "Apple" : "Google"} non è attivo.` });
     let info;
     try { info = await verifyIdToken(provider, idToken, nonce); }
@@ -112,6 +114,7 @@ export function registerSocial(app: Express, deps: {
       } else {
         // 2) nuovo account: serve l'accettazione di Termini e Privacy, come nella registrazione con email
         if (!acceptTerms || !ageOk) return res.status(428).json({ error: "Per creare l'account devi accettare Termini e Privacy Policy e avere almeno 14 anni.", needTerms: true });
+        if (!inviteOk(inviteCode)) return res.status(403).json({ error: INVITE_ERROR, needTerms: true, invite: true });
         user = await storage.createUser({ username: info.email, password: SOCIAL_PASSWORD() });
         const displayName = (name || info.name || info.email.split("@")[0]).slice(0, 50) || "Utente";
         await storage.createProfile({ userId: user.id, displayName, isPublic: false });

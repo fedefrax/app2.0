@@ -381,3 +381,9 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 - [ ] Widget "Outfit di oggi" (schermata Home, iPhone e Android): foto dei capi del look scelto + meteo; tocco → Oggi; su iPhone pulsante "Indossato"
 - [ ] Poi, se piace: widget piccoli "Serie di giorni" e "Prossimo evento", e quelli della schermata di blocco
 - Serve l'app per telefono (Capacitor) e codice nativo a parte: Swift (WidgetKit) per iPhone, Kotlin per Android; l'app passa al widget i dati di oggi (App Group su iPhone)
+
+## Backup del database
+
+- [x] Backup notturno cifrato con GitHub Actions (`.github/workflows/backup.yml`), conservato 14 giorni; guida in `scripts/backup/RIPRISTINO.md`
+- [ ] Impostare i segreti `DATABASE_URL` e `BACKUP_PASSPHRASE` nel repository e lanciare la prima prova
+- [ ] Quando il database supera circa 30 MB: spostare i backup su un archivio esterno (es. Cloudflare R2)

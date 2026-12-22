@@ -1,0 +1,59 @@
+# Backup automatico del database (Neon) ogni notte.
+# Il file viene cifrato con una password (BACKUP_PASSPHRASE) e conservato 14 giorni tra gli "artifact"
+# di GitHub Actions di questo repository privato. Senza la password il file non si può leggere.
+# Serve impostare due segreti in GitHub → Settings → Secrets and variables → Actions:
+#   DATABASE_URL       la stessa riga di Neon usata su Render (postgresql://...)
+#   BACKUP_PASSPHRASE  una password lunga scelta da te: conservala, serve per il ripristino
+# Come ripristinare: scripts/backup/RIPRISTINO.md
+name: Backup del database
+on:
+  schedule:
+    - cron: "17 2 * * *"   # ogni notte alle 2:17 UTC (3:17 in Italia d'inverno)
+  workflow_dispatch: {}      # per lanciarlo a mano: Actions → Backup del database → Run workflow
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Controllo dei segreti
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backup non configurato: mancano DATABASE_URL o BACKUP_PASSPHRASE nei segreti del repository."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copia del database (pg_dump, stessa versione di Neon)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          STAMP=$(date -u +%Y-%m-%d_%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          docker run --rm -e DATABASE_URL postgres:18 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"' > db.dump
+          SIZE=$(stat -c %s db.dump)
+          if [ "$SIZE" -lt 1000 ]; then echo "::error::La copia è troppo piccola ($SIZE byte): qualcosa non va"; exit 1; fi
+          echo "Copia: $((SIZE / 1024)) KB"
+      - name: Cifratura
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "armadio-db-$STAMP.dump.gpg" db.dump 3<<<"$BACKUP_PASSPHRASE"
+          shred -u db.dump
+          ls -l armadio-db-*.dump.gpg
+      - name: Conservazione (14 giorni)
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: armadio-db-${{ env.STAMP }}
+          path: armadio-db-*.dump.gpg
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error

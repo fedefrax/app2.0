@@ -185,7 +185,7 @@ export default function PrivacyPolicyEN() {
             <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses data from partner apps</a>.
           </li>
           <li>
-            <strong>Resend</strong> (USA): sending password reset emails (receives your email address and name)
+            <strong>Resend</strong> (USA): sending emails to confirm your address and to reset your password (receives your email address and name)
             and forwarding "Write to us" messages to us.
           </li>
           <li>
@@ -199,7 +199,7 @@ export default function PrivacyPolicyEN() {
             name, email or IP address. City search runs on our server, with no external service.
           </li>
           <li>
-            <strong>Hosting and database:</strong> <Fill value={LEGAL.hostingProvider} label="hosting and database provider to be completed" />,
+            <strong>Hosting and database:</strong> <Fill value={LEGAL.hostingProviderEn} label="hosting and database provider to be completed" />,
             where your account, content and photos are stored.
           </li>
         </ul>
@@ -216,7 +216,8 @@ export default function PrivacyPolicyEN() {
       <Section title="5. Transfers outside the European Union">
         <p>
           Some providers (OpenAI, Resend, RevenueCat and Google) are located in, or transfer data to, the
-          United States, outside the European Economic Area. These transfers rely on the safeguards in Articles 44 et seq. GDPR, such as the provider's participation in the
+          United States, outside the European Economic Area. Render and Neon store the data in Germany, but they are
+          companies based in the United States. These transfers rely on the safeguards in Articles 44 et seq. GDPR, such as the provider's participation in the
           EU-US Data Privacy Framework or Standard Contractual Clauses.
         </p>
       </Section>

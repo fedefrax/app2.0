@@ -197,8 +197,8 @@ export default function PrivacyPolicy() {
             dell'app.
           </li>
           <li>
-            <strong>Resend</strong> (USA): invio delle email per reimpostare la password (riceve il tuo
-            indirizzo email e il tuo nome) e inoltro a noi dei messaggi di "Scrivici".
+            <strong>Resend</strong> (USA): invio delle email per confermare il tuo indirizzo e per reimpostare la
+            password (riceve il tuo indirizzo email e il tuo nome) e inoltro a noi dei messaggi di "Scrivici".
           </li>
           <li>
             <strong>MET Norway</strong> (Norvegia, istituto meteorologico pubblico): previsioni del meteo.
@@ -224,7 +224,8 @@ export default function PrivacyPolicy() {
       <Section title="5. Trasferimenti fuori dall'Unione Europea">
         <p>
           Alcuni fornitori (OpenAI, Resend, RevenueCat e Google) si trovano o trasferiscono dati negli Stati
-          Uniti, fuori dallo Spazio Economico Europeo. Questi trasferimenti avvengono sulla base delle garanzie previste dagli artt. 44 e seguenti del GDPR,
+          Uniti, fuori dallo Spazio Economico Europeo. Render e Neon conservano i dati in Germania, ma sono
+          società con sede negli Stati Uniti. Questi trasferimenti avvengono sulla base delle garanzie previste dagli artt. 44 e seguenti del GDPR,
           come l'adesione del fornitore al Data Privacy Framework UE-USA o le Clausole Contrattuali Standard.
         </p>
       </Section>

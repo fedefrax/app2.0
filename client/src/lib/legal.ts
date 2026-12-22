@@ -9,10 +9,11 @@ export const LEGAL = {
   /** Indirizzo (sede o residenza) del titolare */
   controllerAddress: null as string | null,
   /** Email per richieste privacy e assistenza */
-  contactEmail: null as string | null,
+  contactEmail: "u5288456978@gmail.com" as string | null,
   /** Fornitore di hosting e database, es. "Render (USA) e Neon (UE)" */
-  hostingProvider: null as string | null,
+  hostingProvider: "Render (server) e Neon (database), con i dati conservati in Germania (Francoforte)" as string | null,
+  hostingProviderEn: "Render (server) and Neon (database), with the data stored in Germany (Frankfurt)" as string | null,
   /** Data dell'ultimo aggiornamento dei testi */
-  lastUpdated: "20 dicembre 2026",
-  lastUpdatedEn: "20 December 2026",
+  lastUpdated: "22 dicembre 2026",
+  lastUpdatedEn: "22 December 2026",
 };

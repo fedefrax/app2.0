@@ -15,6 +15,7 @@ import crypto from "crypto";
 import { z } from "zod";
 import { storage } from "./storage";
 import { isVerified } from "./verify";
+import { isInappropriate, MODERATION_BLOCKED, MODERATION_DOWN } from "./services/moderation";
 
 const SYS = "__sistema__"; // stesso utente tecnico di billing.ts
 const INDEX = "sys_asks"; // nell'account dell'utente: elenco dei suoi link (protetto, il client non lo scrive)
@@ -116,6 +117,10 @@ export function registerAskPublic(app: Express) {
     const p = answerSchema.safeParse(req.body);
     if (!p.success || !VOTES[a.kind].some(([k]) => k === p.data.v)) return res.status(400).json({ error: "Risposta non valida." });
     const ans: Answer = { v: p.data.v, c: p.data.c || "", n: p.data.n || "", at: Date.now(), vid: p.data.vid };
+    if (ans.c || ans.n) {
+      try { if (await isInappropriate({ text: [ans.n, ans.c].filter(Boolean).join("\n") })) return res.status(422).json({ error: "Il commento non può essere inviato: sembra offensivo o inadatto." }); }
+      catch { return res.status(503).json({ error: MODERATION_DOWN }); }
+    }
     const i = a.answers.findIndex((x) => x.vid === ans.vid);
     if (i >= 0) a.answers[i] = ans; // ha cambiato idea
     else if (a.answers.length >= MAX_ANSWERS) return res.status(409).json({ error: "Questa domanda ha già tante risposte." });
@@ -153,6 +158,14 @@ export function registerAsk(app: Express, currentUserId: (req: Request) => strin
     let today = 0;
     for (const t of list) { const a = await getAsk(t); if (a && now - a.created < DAY) today++; }
     if (today >= MAX_PER_DAY) return res.status(429).json({ error: `Puoi creare al massimo ${MAX_PER_DAY} domande al giorno.` });
+    const okPics = pics.every((d) => PIC.test(d));
+    if (!okPics) return res.status(400).json({ error: "Immagine non valida." });
+    try {
+      if (await isInappropriate({ text: [q, ...labels, name || ""].filter(Boolean).join("\n"), images: pics })) {
+        console.warn("[Moderazione] domanda bloccata per", userId);
+        return res.status(422).json({ error: MODERATION_BLOCKED, moderated: true });
+      }
+    } catch { return res.status(503).json({ error: MODERATION_DOWN }); }
     const hashes: string[] = [];
     for (const d of pics) {
       const m = PIC.exec(d);

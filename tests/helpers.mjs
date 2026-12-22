@@ -8,6 +8,12 @@ export function fakeOpenAI() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
+        if (req.url.endsWith("/moderations")) { // filtro dei contenuti: blocca ciò che contiene BLOCCAMI, si rompe con ROMPIMI
+          if (b.includes("ROMPIMI")) { res.statusCode = 500; return res.end("{}"); }
+          res.setHeader("content-type", "application/json");
+          const pics = Array.from(b.matchAll(/base64,([A-Za-z0-9+/=]+)/g), (m) => Buffer.from(m[1], "base64").toString("latin1")).join("");
+          return res.end(JSON.stringify({ results: [{ flagged: (b + pics).includes("BLOCCAMI") }] }));
+        }
         const content = JSON.stringify({ name: "Look prova", items: ["a1", "a2"], why: "Funziona.", answer: "Ok", season: "estate-chiara" });
         res.setHeader("content-type", "application/json");
         res.end(JSON.stringify({ id: "x", object: "chat.completion", created: 0, model: "fake", choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }));

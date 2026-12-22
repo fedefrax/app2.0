@@ -358,3 +358,9 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
   - "Al femminile" è già selezionato di default: meglio nessuna scelta, oppure "In modo neutro"
   - il testo dice "Sette domande" ma il contatore arriva a 9 pagine
   - sul computer la pagina è quasi vuota: troppo spazio tra le domande e il pulsante "Avanti"
+
+## Filtro dei contenuti inadatti
+
+- [x] "Chiedi un parere": foto, domanda, etichette, nome e commenti degli amici passano dal filtro gratuito di OpenAI (`omni-moderation-latest`) prima di essere condivisi. Se il filtro non risponde, il contenuto non viene pubblicato
+- [ ] Le foto dell'armadio restano private e non passano dal filtro: valutare se aggiungerlo quando ci saranno funzioni pubbliche (profili, community)
+- [ ] Valutare un pulsante "Segnala" nella pagina pubblica del parere (Apple lo chiede per i contenuti creati dagli utenti)

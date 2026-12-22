@@ -163,7 +163,8 @@ export default function PrivacyPolicyEN() {
             <strong>OpenAI</strong> (USA): item recognition from photos, stylist, style advisor, colour analysis
             (armocromia) from a selfie and shopping suggestions. It receives the photos and the information
             about your items and style preferences needed for each request. The colour-analysis selfie is not
-            stored: we keep only the resulting colour season. See{" "}
+            stored: we keep only the resulting colour season. OpenAI also runs an automatic filter on the photos,
+            question and comments of "Ask for an opinion" before they are shared, to block inappropriate content. See{" "}
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">OpenAI's privacy policy</a>.
           </li>
           <li>

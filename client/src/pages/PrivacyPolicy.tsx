@@ -168,7 +168,9 @@ export default function PrivacyPolicy() {
             <strong>OpenAI</strong> (USA): riconoscimento dei capi dalla foto, stylist, consulente
             di stile, analisi dell'armocromia da selfie e consigli di acquisto. Riceve le foto e le
             informazioni sui capi e sulle tue preferenze di stile necessarie alla richiesta. Il selfie
-            per l'armocromia non viene salvato: conserviamo solo la stagione cromatica risultante. Vedi la{" "}
+            per l'armocromia non viene salvato: conserviamo solo la stagione cromatica risultante. OpenAI controlla
+            anche, con un filtro automatico, le foto, la domanda e i commenti di "Chiedi un parere" prima che
+            vengano condivisi, per bloccare contenuti inadatti. Vedi la{" "}
             <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">privacy policy di OpenAI</a>.
           </li>
           <li>

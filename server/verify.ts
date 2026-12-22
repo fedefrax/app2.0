@@ -21,7 +21,12 @@ const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 const base = (req: Request) => (process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
+// Fase di prova senza dominio per le email: con SKIP_EMAIL_VERIFY=1 tutte le email contano come verificate
+// e il link di conferma non viene spedito. Da togliere appena c'è un dominio collegato a Resend.
+export const skipEmailVerify = () => process.env.SKIP_EMAIL_VERIFY === "1";
+
 export async function isVerified(userId: string) {
+  if (skipEmailVerify()) return true;
   const user = await storage.getUser(userId);
   if (!user) return false;
   if (user.createdAt && new Date(user.createdAt).getTime() < CUTOFF) return true;
@@ -53,6 +58,7 @@ function verifyEmail(to: string, name: string, link: string) {
 
 /** Crea un nuovo link di conferma e lo manda per email. */
 export async function sendVerification(req: Request, userId: string) {
+  if (skipEmailVerify()) return;
   const user = await storage.getUser(userId);
   if (!user) return;
   const raw = crypto.randomBytes(24).toString("base64url");

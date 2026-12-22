@@ -341,6 +341,7 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 
 - [x] `render.yaml` pronto: Render → New → Blueprint → repository `fedefrax/app2.0`. Regione Francoforte, tabelle create a ogni build (`drizzle-kit push`), `SESSION_SECRET` e `STATS_SECRET` generate da Render, `APP_URL` presa da `RENDER_EXTERNAL_URL`
 - [ ] Inserire in Render le tre chiavi: `DATABASE_URL` (Neon), `OPENAI_API_KEY`, `RESEND_API_KEY`
+- [ ] Senza dominio Resend spedisce solo all'email dell'account Resend: durante i test impostare `SKIP_EMAIL_VERIFY=1` su Render; toglierlo quando il dominio è collegato. Finché manca il dominio, il recupero password non arriva agli altri utenti
 - [ ] Codice di invito: impostare `SIGNUP_CODE` in Render → Environment durante i test, toglierlo alla pubblicazione
 - [ ] Prima dei tester: passare da `free` (si spegne dopo 15 minuti, poi impiega circa un minuto a ripartire) a `starter` (7 $/mese, sempre acceso)
 - [ ] Database Neon: 1 GB gratis; le foto sono nel database, quindi con molti utenti passare al piano a consumo o spostare le foto in un archivio a parte

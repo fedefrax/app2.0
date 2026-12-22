@@ -349,3 +349,11 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 
 - [x] `npm audit fix` (22 dic 2026): le segnalazioni delle librerie usate dal server sono scese da 25 a 7
 - [ ] Restano due aggiornamenti grossi da fare con calma e provare bene: `drizzle-orm` 0.45 (con `drizzle-kit`) e `zod` 4 (cambia il modo di scrivere i messaggi di errore)
+
+## Da modificare: prima pagina dell'introduzione ("Partiamo da te", 1/9)
+
+- [ ] Rivedere la pagina (richiesta di Federico, 22 dic 2026). Punti notati:
+  - il titolo dice "Benvenuta in Armadio" prima che la persona scelga come vuole che l'app le parli: usare una forma neutra ("Ti diamo il benvenuto")
+  - "Al femminile" è già selezionato di default: meglio nessuna scelta, oppure "In modo neutro"
+  - il testo dice "Sette domande" ma il contatore arriva a 9 pagine
+  - sul computer la pagina è quasi vuota: troppo spazio tra le domande e il pulsante "Avanti"

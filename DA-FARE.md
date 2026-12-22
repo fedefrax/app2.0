@@ -375,3 +375,9 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 - [ ] Revisori: account di prova con codice di invito nelle note per la revisione (Apple e Google)
 - [ ] Moduli privacy degli store ("Sicurezza dei dati" e "Privacy dell'app") uguali all'informativa
 - [ ] iPhone: finestra "Consenti di tracciarti" (App Tracking Transparency) prima della pubblicità AdMob
+
+## Fase 2, dopo la pubblicazione: widget
+
+- [ ] Widget "Outfit di oggi" (schermata Home, iPhone e Android): foto dei capi del look scelto + meteo; tocco → Oggi; su iPhone pulsante "Indossato"
+- [ ] Poi, se piace: widget piccoli "Serie di giorni" e "Prossimo evento", e quelli della schermata di blocco
+- Serve l'app per telefono (Capacitor) e codice nativo a parte: Swift (WidgetKit) per iPhone, Kotlin per Android; l'app passa al widget i dati di oggi (App Group su iPhone)

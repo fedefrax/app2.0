@@ -3025,5 +3025,18 @@
 "blocca": "lock",
 "Capo precedente: {0}": "Previous item: {0}",
 "Capo successivo: {0}": "Next item: {0}",
-"{0} capo nel look": "{0} item in the look"
+"{0} capo nel look": "{0} item in the look",
+"{0} volte indossato": "{0} times worn",
+"{0} volta indossato": "{0} time worn",
+"volte indossato": "times worn",
+"volta indossato": "time worn",
+"ultima volta": "last time",
+"mai indossato": "never worn",
+"costo per uso": "cost per wear",
+"Prezzo": "Price",
+"Acquistato": "Bought",
+"Seconda mano": "Second-hand",
+"2ª mano": "2nd hand",
+"Elimina il capo": "Delete item",
+"{0} gg": "{0} d"
 }

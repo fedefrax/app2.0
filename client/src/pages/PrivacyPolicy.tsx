@@ -40,7 +40,9 @@ export default function PrivacyPolicy() {
           </li>
           <li>
             <strong>Contenuti del guardaroba:</strong> foto dei capi, nome, categoria, colore, marca,
-            stagione e note; outfit creati e giorni in cui li hai pianificati.
+            stagione e note; outfit creati e giorni in cui li hai pianificati. Lo sfondo delle foto
+            viene tolto da un modello di intelligenza artificiale che funziona direttamente sul tuo
+            dispositivo: per questa operazione la foto non viene inviata a nessun servizio esterno.
           </li>
           <li>
             <strong>Preferenze di stile:</strong> le risposte al questionario iniziale (stili, colori,

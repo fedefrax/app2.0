@@ -41,7 +41,9 @@ export default function PrivacyPolicyEN() {
           </li>
           <li>
             <strong>Wardrobe content:</strong> photos of your items, name, category, colour, brand, season
-            and notes; the outfits you create and the days you plan them for.
+            and notes; the outfits you create and the days you plan them for. The background of your
+            photos is removed by an artificial intelligence model that runs directly on your device: for
+            this step the photo is not sent to any external service.
           </li>
           <li>
             <strong>Style preferences:</strong> your answers to the initial questionnaire (styles, colours,

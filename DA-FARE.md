@@ -90,7 +90,7 @@ Quando l'app sarà finita (sul server vero e impacchettata per iPhone e Android)
 ### Cosa resta gratis
 - Armadio con un limite generoso (es. 100 capi), categorie personalizzate, etichette, note, filtri, bucato
 - Crea outfit a righe, Dress me, meteo, scelta della stagione, agenda
-- Rimozione dello sfondo sul dispositivo e ritocco a mano
+- Rimozione dello sfondo sul dispositivo con l'AI (Silueta, licenza Apache 2.0) e ritocco a mano; il vecchio script con remove.bg è stato tolto
 - Modalità chiara / scura / automatica (già fatta)
 
 ### Cosa va nel Premium
@@ -334,7 +334,6 @@ Idea: ogni utente ha un link o un codice personale da condividere. Quando la per
 - [ ] Aggiornare Termini (regole del premio) e Privacy (chi ha invitato chi)
 
 ## 13. Altre cose in sospeso
-- **Scontorno con modello AI sul server** (es. rembg con un modello a licenza libera come BiRefNet) per le foto con sfondi difficili; verificare licenze e aggiornare la privacy
 - **Foto dei prodotti** nei consigli: solo tramite fonti con licenza (affiliazioni o accordi diretti)
 
 ## Server online (Render)

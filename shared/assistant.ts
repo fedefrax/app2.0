@@ -28,7 +28,7 @@ export const GUIDE: GuideTopic[] = [
   { id: "video", q: "Posso caricare più capi insieme?", on: ["armadio", "trucchi"], kw: "video insieme tanti molti multipli contemporaneamente caricare veloce foto",
     a: "Sì: tocca Aggiungi e poi «Aggiungine più di uno con un video o più foto». Riprendi capi o trucchi uno alla volta, fermi circa 2 secondi, per massimo 2 minuti. I video sono 3 al mese, le foto insieme fino a 15 per volta. L'AI li riconosce, tu controlli l'elenco e li aggiungi tutti insieme.", acts: ["piuInsieme"] },
   { id: "sfondo", q: "Come tolgo lo sfondo da una foto?", on: ["armadio"], kw: "sfondo scontornare ritagliare foto rimuovi",
-    a: "Apri il capo, tocca Modifica e poi Rimuovi sfondo. Puoi regolare la sensibilità (Delicata, Media, Forte). Se il bordo non ti convince, usa Ritocca a mano e contorna il capo con il dito.", acts: ["armadio"] },
+    a: "Quando aggiungi o modifichi un capo, tocca Scontorna sotto la foto: lo sfondo si toglie da solo, sul tuo telefono. Se il bordo non ti convince, tocca Ritocca e contorna il capo con il dito.", acts: ["armadio"] },
   { id: "indossato", q: "Come segno cosa ho indossato?", on: ["oggi", "agenda", "stats", "armadio"], kw: "segnare indossato messo oggi usare usato indosso",
     a: "Se hai un outfit pianificato, in Oggi tocca «L'ho indossato». Per un solo capo, aprilo in Armadio e tocca «L'ho messo oggi». Ogni giorno segnato vale 2 punti e tiene aggiornate statistiche e obiettivi.", acts: ["oggi", "armadio"] },
   { id: "outfit", q: "Come creo un outfit?", on: ["outfit", "oggi"], kw: "creare outfit comporre abbinamento look combinazione",

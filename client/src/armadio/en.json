@@ -2324,7 +2324,6 @@
 "Posso caricare più capi insieme?": "Can I upload several items at once?",
 "Sì: tocca Aggiungi e poi «Aggiungine più di uno con un video o più foto». Riprendi capi o trucchi uno alla volta, fermi circa 2 secondi, per massimo 2 minuti. I video sono 3 al mese, le foto insieme fino a 15 per volta. L'AI li riconosce, tu controlli l'elenco e li aggiungi tutti insieme.": "Yes: tap Add and then «Add more than one with a video or several photos». Film clothes or make-up one at a time, held still for about 2 seconds, for up to 2 minutes. You get 3 videos a month, and up to 15 photos at a time. The AI recognises them, you check the list and add them all together.",
 "Come tolgo lo sfondo da una foto?": "How do I remove the background from a photo?",
-"Apri il capo, tocca Modifica e poi Rimuovi sfondo. Puoi regolare la sensibilità (Delicata, Media, Forte). Se il bordo non ti convince, usa Ritocca a mano e contorna il capo con il dito.": "Open the item, tap Edit and then Remove background. You can adjust the sensitivity (Gentle, Medium, Strong). If you don't like the edge, use Touch up by hand and outline the item with your finger.",
 "Come segno cosa ho indossato?": "How do I log what I wore?",
 "segnare indossato messo oggi usare usato indosso": "log worn wore today wear used wearing",
 "Se hai un outfit pianificato, in Oggi tocca «L'ho indossato». Per un solo capo, aprilo in Armadio e tocca «L'ho messo oggi». Ogni giorno segnato vale 2 punti e tiene aggiornate statistiche e obiettivi.": "If you have a planned outfit, in Today tap «I wore it». For a single item, open it in Wardrobe and tap «I wore it today». Each logged day is worth 2 points and keeps statistics and goals up to date.",
@@ -3042,5 +3041,6 @@
 "Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare, più gli essenziali.": "Enter destination, dates and climate: I'll prepare the list of items from your wardrobe, without overdoing it, plus the essentials.",
 "Più di 22°": "Above 22°",
 "Tra 12° e 22°": "Between 12° and 22°",
-"Meno di 12°": "Below 12°"
+"Meno di 12°": "Below 12°",
+"Quando aggiungi o modifichi un capo, tocca Scontorna sotto la foto: lo sfondo si toglie da solo, sul tuo telefono. Se il bordo non ti convince, tocca Ritocca e contorna il capo con il dito.": "When you add or edit an item, tap Cut out under the photo: the background is removed automatically, on your phone. If the edge doesn't look right, tap Touch up and trace the item with your finger."
 }

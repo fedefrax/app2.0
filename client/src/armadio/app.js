@@ -2355,12 +2355,13 @@ function shWish(w = null) { WF = {id: null, name: '', sub: 'maglioni', color: 'n
   ${WF.id && !b ? `<button class="btn full" data-act="askWish">${ic('chat')}Lo compro? Chiedi un parere</button>` : ''}
   <button class="btn pri full" data-act="wishSave">${WF.id ? 'Salva' : 'Aggiungi alla wishlist'}</button></div>`; }); }
 
-function shTrip() { const t = today(); SHEET_T = {dest: '', from: addDays(t, 7), to: addDays(t, 10), climate: 'mite'}; openSheet(() => `${shTop('Nuovo viaggio')}<div class="gap16">
-  <label class="f"><span>Destinazione</span><input type="text" id="tD" value="${esc(SHEET_T.dest)}" placeholder="Es. Lisbona"></label>
-  <div class="two"><label class="f"><span>Partenza</span><input type="date" id="tF" value="${SHEET_T.from}"></label><label class="f"><span>Ritorno</span><input type="date" id="tT" value="${SHEET_T.to}"></label></div>
-  <div class="gap8"><p class="over">Clima previsto</p><div class="chips">${chipsHtml([['caldo', 'Caldo'], ['mite', 'Mite'], ['freddo', 'Freddo']], SHEET_T.climate, 'tCl')}</div></div>
-  ${CONFIG.weather ? '<p class="note">Se il viaggio cade nei prossimi 10 giorni, il clima lo prendo dalle previsioni della meta.</p>' : ''}
-  <button class="btn pri full" data-act="tripSave">Prepara la lista</button></div>`); }
+function shTrip() { const t = today(); SHEET_T = {dest: '', from: addDays(t, 7), to: addDays(t, 10), climate: 'mite'}; openSheet(() => `${shTop('Nuovo viaggio')}<div class="tform">
+  <div class="tf-hero"><span class="tf-ill">${SUITCASE}</span><p>Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare, più gli essenziali.</p></div>
+  <label class="tf-dest"><span class="tf-l">Destinazione</span><span class="tf-in">${ic('pin')}<input type="text" id="tD" value="${esc(SHEET_T.dest)}" placeholder="Es. Lisbona" autocomplete="off"></span></label>
+  <div class="tf-dates"><label><span class="tf-l">Partenza</span><input type="date" id="tF" value="${SHEET_T.from}"></label><span class="tf-arrow" aria-hidden="true">${ic('send')}</span><label><span class="tf-l">Ritorno</span><input type="date" id="tT" value="${SHEET_T.to}"></label></div>
+  <div class="gap8"><p class="tf-l">Clima previsto</p><div class="tf-clim" role="group" aria-label="Clima previsto">${[['caldo', 'sun', 'Caldo', 'Più di 22°'], ['mite', 'cloud', 'Mite', 'Tra 12° e 22°'], ['freddo', 'snow', 'Freddo', 'Meno di 12°']].map(([k, i, l, d]) => `<button class="${SHEET_T.climate === k ? 'on' : ''}" style="--cc:${CLIM[k][1]}" data-act="tCl" data-v="${k}" aria-pressed="${SHEET_T.climate === k}"><i>${ic(i)}</i><b>${l}</b><small>${d}</small></button>`).join('')}</div></div>
+  ${CONFIG.weather ? `<p class="tf-note">${ic('cloud')}<span>Se il viaggio cade nei prossimi 10 giorni, il clima lo prendo dalle previsioni della meta.</span></p>` : ''}
+  <button class="btn pri full tf-go" data-act="tripSave">${ic('check')}Prepara la lista</button></div>`); }
 let SHEET_T = null;
 /* ---------- azioni ---------- */
 async function markWorn(ids, d = today()) {

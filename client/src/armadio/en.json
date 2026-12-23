@@ -3038,5 +3038,9 @@
 "Seconda mano": "Second-hand",
 "2ª mano": "2nd hand",
 "Elimina il capo": "Delete item",
-"{0} gg": "{0} d"
+"{0} gg": "{0} d",
+"Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare, più gli essenziali.": "Enter destination, dates and climate: I'll prepare the list of items from your wardrobe, without overdoing it, plus the essentials.",
+"Più di 22°": "Above 22°",
+"Tra 12° e 22°": "Between 12° and 22°",
+"Meno di 12°": "Below 12°"
 }

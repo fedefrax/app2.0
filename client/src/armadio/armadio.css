@@ -1091,3 +1091,26 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 .iacts button{display:grid;justify-items:center;gap:6px;padding:12px 6px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}.iacts button:active{transform:scale(.97)}
 .iacts i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--c)}.iacts i .icon{width:19px;height:19px}
 .idel{justify-self:center;min-height:40px;font-size:14px}
+
+/* ---------- nuovo viaggio ---------- */
+.tform{display:grid;gap:16px}
+.tf-hero{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:22px;background:radial-gradient(circle at 0% 50%,color-mix(in srgb,var(--butter) 55%,transparent),transparent 70%),var(--surface);border:1px solid var(--line)}
+.tf-hero p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.tf-ill{flex:none;width:64px;height:58px;display:grid;place-items:center}.tf-ill svg{width:64px;height:58px}
+.tf-l{display:block;margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tf-in{display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.tf-in:focus-within{border-color:var(--clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 18%,transparent)}
+.tf-in .icon{flex:none;width:20px;height:20px;color:var(--clay)}
+.tf-in input{flex:1;min-width:0;border:0;background:none;box-shadow:none;outline:none;padding:0;min-height:54px;font-size:18px;font-family:var(--serif)}
+.tf-dates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;padding:14px;border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+.tf-dates label{display:block;min-width:0}.tf-dates label:last-child .tf-l{text-align:right}
+.tf-dates input{width:100%;min-height:46px;border-radius:14px;font-weight:700;font-size:15px}
+.tf-arrow{width:34px;height:34px;margin-bottom:6px;border-radius:50%;display:grid;place-items:center;background:var(--clay);color:#fff}.tf-arrow .icon{width:17px;height:17px}
+.tf-clim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tf-clim button{display:grid;justify-items:center;gap:3px;padding:14px 6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+.tf-clim button:active{transform:scale(.97)}
+.tf-clim i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 16%,var(--surface));color:var(--cc);margin-bottom:4px}.tf-clim i .icon{width:22px;height:22px}
+.tf-clim b{font-size:15px}.tf-clim small{font-size:11.5px;color:var(--muted)}
+.tf-clim .on{background:color-mix(in srgb,var(--cc) 14%,var(--surface));border-color:var(--cc);box-shadow:0 0 0 1.5px var(--cc) inset}.tf-clim .on i{background:var(--cc);color:#fff}
+.tf-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:16px;background:var(--sunken);font-size:13px;line-height:1.45;color:var(--muted)}.tf-note .icon{flex:none;width:17px;height:17px;margin-top:1px}
+.btn.pri.tf-go{min-height:54px;font-size:16px;border-radius:18px;background:var(--clay);border-color:var(--clay);color:var(--on-accent,#fff);box-shadow:0 8px 18px color-mix(in srgb,var(--clay) 30%,transparent)}

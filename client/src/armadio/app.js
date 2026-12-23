@@ -427,6 +427,7 @@ function render() {
   $('#nav').innerHTML = TABS.map(([id, l, i, full]) => `<button class="${tab === id ? 'on' : ''}" data-act="go" data-to="${id}" aria-label="${full || l}">${ic(i)}${l}</button>`).join('');
   $('#app').innerHTML = VIEWS[r]();
   if (S.goals && S.goals.length) setTimeout(checkGoals, 0);
+  if (S.goals && S.profile) setTimeout(autoGoals, 0);
   if (S.profile) setTimeout(checkLevel, 0);
   if (S.profile) setTimeout(giftCheck, 0);
 }
@@ -951,25 +952,50 @@ function gProg(g) {
 const activeGoals = () => (S.goals || []).filter(g => !g.archived && ['on', 'week'].includes(gProg(g).state));
 const gBar = (pct, st) => `<span class="tr" style="display:block;height:10px;background:var(--sunken);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;border-radius:999px;background:${st === 'broken' ? 'var(--blush)' : st === 'done' || st === 'week' ? 'var(--ink)' : 'var(--sage)'}"></i></span>`;
 const goalMini = g => { const r = gProg(g); return `<div class="row" style="flex-wrap:nowrap;gap:12px">${gIcon(g.type, r.state, true)}<div class="gap8" style="flex:1"><div class="row between" style="flex-wrap:nowrap"><b class="sm">${esc(GT[g.type].lab(g))}</b><span class="num sm">${esc(r.shown)}</span></div>${gBar(r.pct, r.state)}</div></div>`; };
+/* obiettivi automatici: quando uno finisce (e la ricompensa è ritirata) ne parte un altro dello stesso tipo */
+const GAUTO = ['revive', 'plan', 'outfits', 'wear'];
+const gAutoOn = () => !!(S.profile && S.profile.goalsAuto !== false);
+let gAutoBusy = false;
+async function autoGoals() {
+  if (gAutoBusy || !gAutoOn() || !S.goals || (S.items || []).length < 3) return;
+  gAutoBusy = true; let made = 0;
+  try {
+    const skip = S.profile.gSkip || {}, t = today();
+    for (const type of GAUTO) {
+      if (skip[type] && skip[type] > t) continue;
+      const mine = S.goals.filter(g => g.type === type && !g.archived);
+      if (mine.some(g => !g.auto || ['on', 'week'].includes(gProg(g).state) || g.claimed === false || (g.wkPend || []).length)) continue;
+      for (const g of mine) { g.archived = true; await saveRec('goals', g); }
+      const g = await addGoal(type); g.auto = true; await saveRec('goals', g); made++;
+    }
+  } finally { gAutoBusy = false; }
+  if (made) render();
+}
+function shRewards() { openSheet(() => `${shTop('Livello e medaglie')}${rewardsCard()}`); }
 function vObiettivi() {
-  const all = S.goals || [], live = all.filter(g => !g.archived), arch = all.filter(g => g.archived);
-  const card = g => { const r = gProg(g), T = GT[g.type];
-    const tag = {on: r.left != null ? (r.left === 0 ? 'Ultimo giorno' : `${r.left} giorni rimasti`) : 'In corso', done: 'Raggiunto', week: 'Fatto questa settimana', expired: 'Scaduto', broken: 'Interrotto'}[r.state];
-    return `<div class="card gap16"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${gIcon(g.type, r.state)}<div style="flex:1"><p class="over">${esc(T.t)} · ${tag}</p><h3 style="margin-top:4px">${esc(T.lab(g))}</h3></div><b class="num" style="flex:none;font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.1">${esc(r.shown)}</b></div>
-    ${gBar(r.pct, r.state)}${r.note ? `<p class="muted sm">${esc(r.note)}</p>` : ''}${goalVerifyNote(g, r)}
-    <div class="row">${g.type === 'custom' && r.state === 'on' ? `<button class="btn ib" data-act="gDec" data-id="${g.id}" aria-label="Meno uno">${ic('minus')}</button><button class="btn pri" data-act="gInc" data-id="${g.id}">${ic('plus')}Segna un passo</button>` : ''}
-    ${['broken', 'expired'].includes(r.state) ? `<button class="btn pri" data-act="gRestart" data-id="${g.id}">Ricomincia da oggi</button>` : ''}
-    ${r.state === 'done' || r.state === 'week' ? `<button class="btn pri" data-act="rwCeleb" data-id="${g.id}">${ic('trophy')}Bilancio e condivisione</button>` : ''}
-    ${['done', 'broken', 'expired'].includes(r.state) ? `<button class="btn" data-act="gArch" data-id="${g.id}">Archivia</button>` : ''}
-    ${g.type === 'revive' && r.state === 'on' ? `<button class="btn" data-act="go" data-to="stats">Vedi i dimenticati</button>` : ''}
-    <button class="btn ghost danger" data-act="gDel" data-id="${g.id}">${DELC === g.id ? 'Conferma eliminazione' : 'Elimina'}</button></div></div>`; };
-  const sug = ['revive', 'nobuy', 'wear', 'plan'].filter(k => !live.some(g => g.type === k));
-  return `<div class="stack">${backBtn('profilo')}<div class="top"><div><p class="over">Usa di più, compra meno</p><h1>Obiettivi</h1></div><button class="btn pri" data-act="gForm">${ic('plus')}Nuovo</button></div>
-  ${starterCard()}
-  ${rewardsCard()}
-  ${live.length ? live.map(card).join('') : `<div class="empty"><h3>Nessun obiettivo ancora</h3><p>Scegline uno: il progresso si aggiorna da solo quando segni cosa indossi, cosa compri e cosa pianifichi.</p></div>`}
-  ${sug.length ? `<div class="gap8"><p class="over">Da provare</p><div class="tools">${sug.map(k => `<button class="tool" style="background:var(--surface);border:1px solid var(--line);color:var(--ink)" data-act="gQuick" data-v="${k}">${gIcon(k, 'on', true)}<div><b>${esc(GT[k].lab({...GT[k], target: GT[k].def, days: GT[k].days}))}</b><br><span>${esc(GT[k].d)}</span></div></button>`).join('')}</div></div>` : ''}
-  ${arch.length ? `<div class="gap8"><p class="over">Archivio</p><div class="card" style="padding:4px 16px">${arch.map(g => { const r = gProg(g); return `<div class="li">${gIcon(g.type, g.doneAt ? 'done' : r.state, true)}<span class="gr"><b class="sm">${esc(GT[g.type].lab(g))}</b><div class="muted xs">${r.state === 'done' || g.doneAt ? 'Raggiunto' : r.state === 'broken' ? 'Interrotto' : 'Non completato'} · iniziato il ${esc(fmtDay(g.start, {day: 'numeric', month: 'short'}))}</div></span><button class="btn ib" data-act="gDel" data-id="${g.id}" aria-label="Elimina">${ic(DELC === g.id ? 'check' : 'x')}</button></div>`; }).join('')}</div></div>` : ''}</div>`;
+  const all = S.goals || [], live = all.filter(g => !g.archived), arch = all.filter(g => g.archived), lv = levelInfo(), st = streakInfo();
+  const medals = Object.keys(MEDALS).filter(k => wonCount(k)).length, auto = gAutoOn();
+  const card = g => { const r = gProg(g), T = GT[g.type], ok = r.state === 'done' || r.state === 'week', off = r.state === 'broken' || r.state === 'expired';
+    const tag = {on: r.left != null ? (r.left === 0 ? 'Ultimo giorno' : `Ancora ${r.left} ${r.left === 1 ? 'giorno' : 'giorni'}`) : 'In corso', done: 'Raggiunto', week: 'Fatto questa settimana', expired: 'Scaduto', broken: 'Interrotto'}[r.state];
+    const act = g.type === 'custom' && r.state === 'on' ? `<button class="btn ib" data-act="gDec" data-id="${g.id}" aria-label="Meno uno">${ic('minus')}</button><button class="btn pri" data-act="gInc" data-id="${g.id}">${ic('plus')}Segna un passo</button>`
+      : off ? `<button class="btn pri" data-act="gRestart" data-id="${g.id}">${ic('refresh')}Ricomincia da oggi</button>`
+      : ok ? `<button class="btn pri" data-act="rwCeleb" data-id="${g.id}">${ic('trophy')}Bilancio e condivisione</button>`
+      : g.type === 'revive' ? `<button class="btn" data-act="go" data-to="stats">Vedi i dimenticati</button>` : '';
+    return `<div class="gcard ${ok ? 'ok' : ''} ${off ? 'off' : ''}"><div class="gc-top">${gIcon(g.type, r.state)}<div class="gr"><p class="gc-tag">${g.auto ? `<span class="gauto">${ic('refresh')}Automatico</span>` : ''}${esc(tag)}</p><h3>${esc(T.lab(g))}</h3></div><b class="gc-num">${esc(r.shown)}</b></div>
+    ${gBar(r.pct, r.state)}${goalVerifyNote(g, r)}
+    <div class="gc-act">${r.note ? `<p class="muted sm gc-note">${esc(r.note)}</p>` : ''}${act}${['done', 'broken', 'expired'].includes(r.state) ? `<button class="btn ghost" data-act="gArch" data-id="${g.id}">Archivia</button>` : ''}<button class="btn ghost danger gc-del" data-act="gDel" data-id="${g.id}" aria-label="${DELC === g.id ? 'Conferma eliminazione' : 'Elimina obiettivo'}">${DELC === g.id ? 'Conferma' : ic('trash')}</button></div></div>`; };
+  const extra = ['nobuy', 'second', 'cpw', 'outfits', 'wear', 'revive', 'plan'].filter(k => !live.some(g => g.type === k && ['on', 'week'].includes(gProg(g).state)));
+  const s = starterInfo();
+  return `<div class="stack gpage">${backBtn('profilo')}<div class="top" style="padding-top:0"><div><p class="over">Usa di più, compra meno</p><h1>Obiettivi</h1></div><button class="btn pri" data-act="gForm">${ic('plus')}Nuovo</button></div>
+  <button class="glv" data-act="rwOpen" style="--g1:${LVCOL[lv.n - 1][0]};--g2:${LVCOL[lv.n - 1][1]}"><span class="lvbadge" style="background:${lvGrad(lv.n)}">${ic(LVICO[lv.n - 1])}<b>${lv.n}</b></span>
+    <span class="gr"><span class="glv-t"><b>${esc(lv.name)}</b><span class="muted xs">${lv.p} punti</span></span><span class="lvbar"><i style="width:${lv.pct}%;background:${lvGrad(lv.n)}"></i></span>
+    <span class="glv-c"><span class="${st.cur ? 'on' : ''}">${ic('flame')}${st.cur} ${st.cur === 1 ? 'giorno' : 'giorni'} di fila</span><span>${ic('trophy')}${medals} di ${Object.keys(MEDALS).length} medaglie</span></span></span>${ic('right')}</button>
+  ${s.all || (S.profile && S.profile.starterHide) ? '' : starterCard()}
+  <div class="gap8"><p class="over">${live.length ? `In corso · ${live.length}` : 'In corso'}</p>
+  ${live.length ? `<div class="glist">${live.map(card).join('')}</div>` : `<div class="empty"><h3>${auto && S.items.length < 3 ? 'Partono da soli' : 'Nessun obiettivo in corso'}</h3><p>${auto && S.items.length < 3 ? 'Aggiungi almeno 3 capi: poi gli obiettivi si avviano in automatico e si aggiornano mentre usi l’app.' : 'Scegline uno qui sotto: il progresso si aggiorna da solo quando segni cosa indossi, compri e pianifichi.'}</p></div>`}</div>
+  <div class="gautobox"><span class="gr"><b>Obiettivi automatici</b><span class="muted xs" style="display:block">${auto ? 'Ne tengo sempre attivi quattro. Quando uno finisce, ne parte un altro.' : 'Spenti: scegli tu quali obiettivi iniziare.'}</span></span><button class="gsw ${auto ? 'on' : ''}" role="switch" aria-checked="${auto}" aria-label="Obiettivi automatici" data-act="gAuto"><i></i></button></div>
+  ${extra.length ? `<div class="gap8"><p class="over">Aggiungi un obiettivo</p><div class="gadd">${extra.map(k => `<button class="gadd-b" data-act="gQuick" data-v="${k}">${gIcon(k, 'on', true)}<span><b>${esc(GT[k].t)}</b><span class="muted xs">${esc(GT[k].d)}</span></span></button>`).join('')}<button class="gadd-b" data-act="gForm" data-v="custom">${gIcon('custom', 'on', true)}<span><b>${esc(GT.custom.t)}</b><span class="muted xs">${esc(GT.custom.d)}</span></span></button></div></div>` : ''}
+  ${arch.length ? `<details class="garch"><summary>Archivio · ${arch.length}</summary><div class="card" style="padding:4px 16px;margin-top:8px">${arch.map(g => { const r = gProg(g); return `<div class="li">${gIcon(g.type, g.doneAt ? 'done' : r.state, true)}<span class="gr"><b class="sm">${esc(GT[g.type].lab(g))}</b><div class="muted xs">${r.state === 'done' || g.doneAt ? 'Raggiunto' : r.state === 'broken' ? 'Interrotto' : 'Non completato'} · iniziato il ${esc(fmtDay(g.start, {day: 'numeric', month: 'short'}))}</div></span><button class="btn ib" data-act="gDel" data-id="${g.id}" aria-label="Elimina">${ic(DELC === g.id ? 'check' : 'x')}</button></div>`; }).join('')}</div></details>` : ''}</div>`;
 }
 let GF = null;
 function shGoal(type) {
@@ -2346,6 +2372,8 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  rwOpen: () => shRewards(),
+  gAuto: async () => { S.profile.goalsAuto = !gAutoOn(); if (gAutoOn()) S.profile.gSkip = {}; await saveProfile(); render(); toast(gAutoOn() ? 'Obiettivi automatici attivi' : 'Obiettivi automatici spenti'); if (gAutoOn()) autoGoals(); },
   fMore: () => { F.more = !F.more; reSheet(); },
   aiPrivOpen: () => shAiPriv(),
   aiPrivToggle: async () => { if (aiConsented()) { await aiSetConsent(false); reSheet(); toast('Permesso revocato: le funzioni AI sono spente'); } else { try { await aiGate(); reSheet(); toast('Funzioni AI attive'); } catch {} } },
@@ -2756,14 +2784,16 @@ const A = {
 
   recWish: async e => { const r = RX[e.dataset.k]; if (!r || wished(r)) return toast('È già nella tua wishlist'); await saveRec('wish', {id: uid(), name: r.name, sub: r.sub, color: r.color, price: 0, link: '', note: r.why || '', created: today()}); render(); reSheet(); toast('Aggiunto alla wishlist'); },
   recHide: async e => { const k = e.dataset.k; S.profile.hiddenRecs = [...hidden(), k].slice(-200); closeSheet(); render(); await saveProfile(); toast('Ok, non te lo propongo più'); },
-  gForm: () => shGoal(), gType: e => { GF.type = e.dataset.v; GF.target = ''; GF.days = ''; reSheet(); },
+  gForm: e => shGoal(e && e.dataset && e.dataset.v), gType: e => { GF.type = e.dataset.v; GF.target = ''; GF.days = ''; reSheet(); },
   gSave: async () => { if (GF.type === 'custom' && !GF.text.trim()) return toast('Scrivi il tuo obiettivo'); await addGoal(GF.type, GF.target, GF.days, GF.text); closeSheet(); go('obiettivi'); toast('Obiettivo iniziato'); },
   gQuick: async e => { await addGoal(e.dataset.v); render(); toast('Obiettivo iniziato'); },
   gInc: async e => { const g = S.goals.find(x => x.id === e.dataset.id); g.count = (g.count || 0) + 1; render(); await saveRec('goals', g); checkGoals(); },
   gDec: async e => { const g = S.goals.find(x => x.id === e.dataset.id); g.count = Math.max(0, (g.count || 0) - 1); render(); await saveRec('goals', g); },
   gRestart: async e => { const g = S.goals.find(x => x.id === e.dataset.id); Object.assign(g, {start: today(), createdAt: new Date().toISOString(), count: 0, doneAt: null}); render(); await saveRec('goals', g); },
   gArch: async e => { const g = S.goals.find(x => x.id === e.dataset.id); g.archived = true; render(); await saveRec('goals', g); },
-  gDel: async e => { const id = e.dataset.id; if (DELC !== id) { DELC = id; return render(); } DELC = null; await delRec('goals', id); render(); }
+  gDel: async e => { const id = e.dataset.id; if (DELC !== id) { DELC = id; return render(); } DELC = null; const g = (S.goals || []).find(x => x.id === id);
+    if (g && g.auto && !g.archived && S.profile) { S.profile.gSkip = {...(S.profile.gSkip || {}), [g.type]: addDays(today(), 30)}; await saveProfile(); }
+    await delRec('goals', id); render(); }
 };
 
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-act]'); if (!e || !A[e.dataset.act]) return; if (e.dataset.act === 'scrim') return A.scrim(e, ev); ev.preventDefault(); A[e.dataset.act](e, ev); try { trackAct(e); } catch {} });

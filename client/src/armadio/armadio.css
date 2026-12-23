@@ -976,3 +976,8 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 @keyframes rwtip{0%{opacity:0;transform:translate(-50%,-6px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 .calm .rwfab,.calm .rwring,.calm .rwcoin::after,.calm .rwcoin svg,.calm .rwsp{animation:none}.calm .rwtip{animation:rwtip 5s ease .3s both}
 .rwon #app{padding-top:82px}
+
+.vdone{display:grid;gap:8px;justify-items:center}.vdone .btn{min-height:52px;font-size:16px}.vdone p{display:flex;align-items:center;gap:5px;margin:0;text-align:center}.vdone p .icon{width:14px;height:14px;color:var(--sage)}
+.vsaved{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 156px);z-index:30;display:inline-flex;align-items:center;gap:6px;margin:0;padding:8px 14px 8px 10px;border-radius:99px;background:color-mix(in srgb,var(--sage) 30%,var(--surface));border:1px solid var(--sage);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(26,23,20,.16);opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.vsaved .icon{width:16px;height:16px;padding:2px;border-radius:50%;background:var(--sage);color:#1A1714}
+.vsaved.on{opacity:1;transform:translate(-50%,0)}

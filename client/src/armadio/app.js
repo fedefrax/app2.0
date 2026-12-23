@@ -759,6 +759,8 @@ function vValigia() {
       <span class="vbot">${ring(done, tot, 52)}<span class="gr"><b class="sm">${tot && done === tot ? 'Valigia pronta' : `${done} di ${tot} in valigia`}</b><span class="muted xs" style="display:block">${t.items.length} capi${(t.mk || []).filter(mkById).length ? ` · ${(t.mk || []).filter(mkById).length} trucchi` : ''} · ${t.ess.length} essenziali</span></span>${ic('right')}</span></button>`; }).join('')}</div>`
   : `<div class="vempty">${SUITCASE}<h2>Dove si va?</h2><p class="muted">Indica meta, date e clima: preparo la lista dei capi dal tuo armadio, senza esagerare, più gli essenziali da non dimenticare.</p><button class="btn pri" data-act="tripForm">${ic('plus')}Prepara il primo viaggio</button></div>`}</div>`;
 }
+/* conferma breve che la valigia è salvata (si salva a ogni tocco) */
+function vSaved() { const el = $('#vSaved'); if (!el) return; el.innerHTML = `${ic('check')}Salvato`; el.classList.add('on'); clearTimeout(vSaved.t); vSaved.t = setTimeout(() => { const e = $('#vSaved'); if (e) e.classList.remove('on'); }, 1600); }
 function vTrip(t) {
   const chk = (on, label, act, k, extra = '') => `<button class="vck ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${!!on}"><span class="bx">${on ? ic('check') : ''}</span>${extra}<span class="tx">${esc(label)}</span></button>`;
   const {tot, done} = tripCount(t), [ci, cc, cl] = climOf(t.climate), bk = (t.mk || []).filter(mkById), nd = tripDays(t);
@@ -780,7 +782,9 @@ function vTrip(t) {
     ${op ? mkGrid(ids, 'data-act="tripMkTog"') : ids.length ? `<div class="vess">${ids.map(id => chk(t.packed['b_' + id], mkName(mkById(id)), 'pack', 'b_' + id, `<span class="mini mkph" style="width:34px;height:34px;border-radius:8px">${mkPic(mkById(id))}</span>`)).join('')}</div>` : '<p class="muted sm" style="margin:8px 0 0">Ti preparo un beauty essenziale: un trucco per il giorno e uno per la sera.</p>'}</section>`; })() : ''}
   <section class="card vsec">${sec('Essenziali', 'check', t.ess.filter(e => e.done).length, t.ess.length)}<div class="vess">${t.ess.map((e, k) => chk(e.done, e.t, 'ess', k)).join('')}</div>
   <div class="vadd"><input type="text" id="essIn" placeholder="Aggiungi altro…" aria-label="Aggiungi un essenziale"><button class="btn ib" data-act="essAdd" aria-label="Aggiungi">${ic('plus')}</button></div></section>
-  <div class="vacts"><button class="btn" data-act="tripRegen">${ic('shuffle')}Rigenera i capi</button><button class="btn ghost danger" data-act="tripDel">${ic('trash')}Elimina viaggio</button></div></div>`;
+  <div class="vdone"><button class="btn pri full" data-act="tripBack">${ic('check')}Fatto</button><p class="muted xs">${ic('check')}Ogni modifica si salva da sola: puoi tornare quando vuoi.</p></div>
+  <div class="vacts"><button class="btn" data-act="tripRegen">${ic('shuffle')}Rigenera i capi</button><button class="btn ghost danger" data-act="tripDel">${ic('trash')}Elimina viaggio</button></div>
+  <p class="vsaved" id="vSaved" role="status" aria-live="polite"></p></div>`;
 }
 
 let CONS = {photo: null, blob: null, out: ''};
@@ -2727,12 +2731,12 @@ const A = {
             t.climate = avg >= 22 ? 'caldo' : avg <= 10 ? 'freddo' : 'mite'; t.wx = `${loc.name}: previsti da ${mn}° a ${mx}°, pioggia fino al ${rn}% (${days.length} giorni su ${Math.round((parse(t.to) - parse(t.from)) / 864e5) + 1})`;
             if (rn >= 40) t.ess.unshift({t: 'Ombrello', done: false}); } } } catch {} }
     t.items = packList(t); if (beautyOn() && S.makeup.length) t.mk = packMk(t); await saveRec('trips', t); UI.trip = t.id; closeSheet(); render(); },
-  pack: async e => { const t = S.trips.find(x => x.id === UI.trip), k = e.dataset.k; t.packed[k] = !t.packed[k]; render(); await saveRec('trips', t); },
-  ess: async e => { const t = S.trips.find(x => x.id === UI.trip), e2 = t.ess[Number(e.dataset.k)]; e2.done = !e2.done; render(); await saveRec('trips', t); },
-  essAdd: async () => { const v = val('#essIn').trim(); if (!v) return; const t = S.trips.find(x => x.id === UI.trip); t.ess.push({t: v.slice(0, 50), done: false}); render(); await saveRec('trips', t); },
-  tripRegen: async () => { const t = S.trips.find(x => x.id === UI.trip); t.items = packList(t); t.packed = Object.fromEntries(Object.entries(t.packed).filter(([k]) => k.startsWith('b_'))); render(); await saveRec('trips', t); },
-  tripMk: async () => { const t = S.trips.find(x => x.id === UI.trip); t.mk = packMk(t); MKO = ''; render(); await saveRec('trips', t); },
-  tripMkTog: async e => { const t = S.trips.find(x => x.id === UI.trip), id = e.dataset.id; t.mk = (t.mk || []).includes(id) ? t.mk.filter(x => x !== id) : [...(t.mk || []), id]; render(); await saveRec('trips', t); },
+  pack: async e => { const t = S.trips.find(x => x.id === UI.trip), k = e.dataset.k; t.packed[k] = !t.packed[k]; render(); await saveRec('trips', t); vSaved(); },
+  ess: async e => { const t = S.trips.find(x => x.id === UI.trip), e2 = t.ess[Number(e.dataset.k)]; e2.done = !e2.done; render(); await saveRec('trips', t); vSaved(); },
+  essAdd: async () => { const v = val('#essIn').trim(); if (!v) return; const t = S.trips.find(x => x.id === UI.trip); t.ess.push({t: v.slice(0, 50), done: false}); render(); await saveRec('trips', t); vSaved(); },
+  tripRegen: async () => { const t = S.trips.find(x => x.id === UI.trip); t.items = packList(t); t.packed = Object.fromEntries(Object.entries(t.packed).filter(([k]) => k.startsWith('b_'))); render(); await saveRec('trips', t); vSaved(); },
+  tripMk: async () => { const t = S.trips.find(x => x.id === UI.trip); t.mk = packMk(t); MKO = ''; render(); await saveRec('trips', t); vSaved(); },
+  tripMkTog: async e => { const t = S.trips.find(x => x.id === UI.trip), id = e.dataset.id; t.mk = (t.mk || []).includes(id) ? t.mk.filter(x => x !== id) : [...(t.mk || []), id]; render(); await saveRec('trips', t); vSaved(); },
   tripDel: async () => { await delRec('trips', UI.trip); UI.trip = null; render(); },
   consGo: async () => { if (!isPrem()) return goPrem('Il consulente di stile è nel Premium');
     const out = $('#consOut'); out.hidden = false; out.textContent = 'Sto guardando la foto…';

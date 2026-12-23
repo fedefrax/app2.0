@@ -470,41 +470,70 @@ const weekDays = () => { const d = parse(today()), k = (d.getDay() - WK0() + 7) 
 
 /* ---------- viste ---------- */
 const ACCT = USER.name || '';
-const OBS = ['ciao', 'giornate', 'stile', 'priorita', 'colori', 'forma', 'mai', 'trucco', 'pronto'];
-const OB = {name: USER.name || '', form: 'f', styles: [], occ: [], fit: 'Regolare', sample: false, step: 0, edit: false, aim: [], love: [], avoid: [], never: [], temp: 'normale', acc: '1', mk: '', mkt: '10'};
+const OBS = ['ciao', 'stile', 'giornate', 'colori', 'dettagli', 'pronto'];
+const OB = {name: USER.name || '', form: 'n', styles: [], occ: [], fit: 'Regolare', sample: false, step: 0, shown: '', more: false, edit: false, aim: [], love: [], avoid: [], never: [], temp: 'normale', acc: '1', mk: '', mkt: '10'};
 const OBMAX = {styles: 3, aim: 2};
 const obTaste = () => ({aim: OB.aim, love: OB.love, avoid: OB.avoid, never: OB.never, temp: OB.temp, acc: OB.acc, mk: OB.mk, mkt: OB.mkt});
 /* in modifica si saltano nome e armadio di esempio */
 const obSteps = () => OB.edit ? OBS.slice(1, -1) : OBS;
-function obRecap() {
-  const nv = NEVER.filter(x => OB.never.includes(x[0])).map(x => x[1].toLowerCase()), am = AIMS.filter(x => OB.aim.includes(x[0])).map(x => x[1].toLowerCase());
-  return [['Giornate', OB.occ.join(', ')], ['Stile', OB.styles.join(', ')], ['Conta di più', am.join(', ')], ['Colori che ami', OB.love.join(', ')], ['Colori che eviti', OB.avoid.join(', ')], ['Non indossi mai', nv.join(', ')], ['Consigli sul trucco', OB.mk ? MK_LOOKS.find(x => x[0] === OB.mk)[1] : '']].filter(x => x[1]);
+/* un look disegnato per ogni stile: [sopra, sotto, scarpe, accessorio], ognuno [tipo, colore]; con un abito il secondo posto è vuoto */
+const OBLOOK = {
+  Minimal: ['#E4DDD2', ['maglioni', 'bianco'], ['pantaloni', 'nero'], ['sneakers', 'bianco'], ['borse', 'cammello']],
+  Classico: ['#CFD8E3', ['camicie', 'azzurro'], ['pantaloni', 'blu navy'], ['eleganti', 'marrone'], ['orologi', 'cammello']],
+  Elegante: ['#DCC8C6', ['abiti', 'nero'], null, ['eleganti', 'nero'], ['borse', 'bordeaux']],
+  Casual: ['#D5E1EA', ['tshirt', 'bianco'], ['jeans', 'denim'], ['sneakers', 'rosso'], ['cappelli', 'blu navy']],
+  Streetwear: ['#DDDFC9', ['maglioni', 'verde oliva'], ['jeans', 'nero'], ['sneakers', 'arancio'], ['cappelli', 'nero']],
+  Romantico: ['#F3D9DD', ['camicie', 'bianco'], ['gonne', 'rosa'], ['sandali', 'cammello'], ['borse', 'bordeaux']],
+  Sportivo: ['#CFE3D8', ['tshirt', 'verde'], ['shorts', 'nero'], ['sneakers', 'bianco'], ['cappelli', 'grigio']],
+  Boho: ['#EBD6BC', ['abiti', 'arancio'], null, ['stivali', 'marrone'], ['cappelli', 'cammello']],
+  Business: ['#D3D3DA', ['giacche', 'blu navy'], ['pantaloni', 'grigio'], ['eleganti', 'nero'], ['borse', 'marrone']]
+};
+const OBLOOKM = {Elegante: ['#DCC8C6', ['giacche', 'nero'], ['pantaloni', 'nero'], ['eleganti', 'nero'], ['orologi', 'giallo']], Romantico: ['#F3D9DD', ['camicie', 'rosa'], ['pantaloni', 'beige'], ['eleganti', 'cammello'], ['sciarpe', 'bordeaux']], Boho: ['#EBD6BC', ['camicie', 'arancio'], ['pantaloni', 'beige'], ['stivali', 'marrone'], ['cappelli', 'cammello']]};
+const obLook = s => (OB.form === 'm' && OBLOOKM[s]) || OBLOOK[s] || OBLOOK.Casual;
+function obArt(L) {
+  const g = (it, x, y, k, r = 0) => it ? `<path d="${SH[it[0]] || SH.borse}" transform="translate(${x} ${y}) scale(${k}) rotate(${r} 50 50)" fill="${HEX[it[1]]}" stroke="rgba(0,0,0,.2)" stroke-width="1.6" stroke-linejoin="round"/>` : '';
+  const [, top, low, sh, ac] = L;
+  return `<svg viewBox="0 0 120 124" aria-hidden="true">${low ? g(low, 5, 55, .64) + g(top, 3, 2, .66) : g(top, -8, 8, 1.02)}${g(ac, 70, 12, .44, 6)}${g(sh, 68, 72, .47, -6)}</svg>`;
 }
+const OBOCC = {casual: ['#D5E1EA', 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Zm11 1.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2.5M12.5 3v2.5'], lavoro: ['#D3D3DA', 'M4 8h16v11H4Zm5 0V5h6v3M4 13h16'], cena: ['#DCC8C6', 'M7 3h10l-.6 5.5a4.4 4.4 0 0 1-8.8 0ZM12 13v7M8.5 20.5h7'], festa: ['#F2DFA4', 'M12 3l1.9 5.6L19.5 10.5 13.9 12.4 12 18l-1.9-5.6L4.5 10.5l5.6-1.9ZM18.5 16v4M16.5 18h4'], matrimonio: ['#F3D9DD', 'M9 20a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Zm6 0a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11ZM7 6l2-2.5L11 6'], evento: ['#E4DDD2', 'M10 10 4 7v10l6-3Zm4 0 6-3v10l-6-3ZM10 9.5h4v5h-4Z'], sport: ['#CFE3D8', 'M5 8h14v12H5Zm4 0V4.5h6V8M9 12v4M15 12v4']};
+/* palette pronte: un tocco sceglie quattro colori insieme */
+const OBPAL = [['Neutri', ['nero', 'bianco', 'grigio', 'beige']], ['Naturali', ['cammello', 'marrone', 'verde oliva', 'beige']], ['Mare', ['blu navy', 'denim', 'azzurro', 'bianco']], ['Delicati', ['rosa', 'azzurro', 'beige', 'bianco']], ['Vivaci', ['rosso', 'giallo', 'arancio', 'verde']], ['Intensi', ['bordeaux', 'viola', 'blu navy', 'nero']]];
+const obPalOn = cs => cs.every(c => OB.love.includes(c));
+const obDone = k => ({ciao: true, stile: OB.styles.length, giornate: OB.occ.length || OB.aim.length, colori: OB.love.length || OB.avoid.length, dettagli: true, pronto: true})[k];
 function vOnboard() {
-  const steps = obSteps(), n = Math.min(OB.step, steps.length - 1), k = steps[n], last = n === steps.length - 1;
-  const big = (key, list) => `<div class="obl">${list.map(([v, t, d]) => { const on = OB[key].includes(v); return `<button class="obc ${on ? 'on' : ''}" data-act="obT" data-k="${key}" data-v="${esc(v)}" aria-pressed="${on}"><span class="gr"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</span><i>${on ? ic('check') : ''}</i></button>`; }).join('')}</div>`;
+  const steps = obSteps(), n = Math.min(OB.step, steps.length - 1), k = steps[n], last = n === steps.length - 1, fresh = OB.shown !== k; OB.shown = k;
+  const tick = on => `<i class="obk">${on ? ic('check') : ''}</i>`;
   const chips = (key, list) => `<div class="chips wrap">${list.map(([v, t]) => `<button class="chip ${OB[key].includes(v) ? 'on' : ''}" data-act="obT" data-k="${key}" data-v="${esc(v)}" aria-pressed="${OB[key].includes(v)}">${esc(t)}</button>`).join('')}</div>`;
-  const one = (key, list) => `<div class="chips wrap">${list.map(([v, t]) => `<button class="chip ${OB[key] === v ? 'on' : ''}" data-act="obOne" data-k="${key}" data-v="${esc(v)}" aria-pressed="${OB[key] === v}">${esc(t)}</button>`).join('')}</div>`;
+  const one = (key, list) => `<div class="obseg">${list.map(([v, t]) => `<button class="${OB[key] === v ? 'on' : ''}" data-act="obOne" data-k="${key}" data-v="${esc(v)}" aria-pressed="${OB[key] === v}">${esc(t)}</button>`).join('')}</div>`;
+  const more = (t, body) => `<div class="obmore"><button data-act="obMore" aria-expanded="${OB.more}">${t}${ic('right')}</button>${OB.more ? `<div class="stack">${body}</div>` : ''}</div>`;
   const Q = {
-    ciao: () => [({f: 'Benvenuta', m: 'Benvenuto', n: 'Ti diamo il benvenuto'})[OB.form] + ' in Armadio', 'Partiamo da te.', 'Sette domande veloci sui tuoi gusti. Le useremo per proporti outfit che metteresti davvero.',
+    ciao: () => ['Partiamo da te.', 'Quattro domande da toccare, meno di un minuto: così gli outfit ti somigliano.',
       `<label class="f"><span>Come ti chiami?</span><input type="text" id="ob-name" data-ob="name" maxlength="30" value="${esc(OB.name)}" placeholder="Il tuo nome" autocomplete="given-name"></label>
-      <div class="gap8"><p class="over">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']])}</div>`],
-    giornate: () => ['Le tue giornate', 'Per cosa ti serve più spesso un outfit?', 'Scegli tutto quello che fa parte della tua vita.', big('occ', OCC.map(o => [o[1], o[1], ({casual: 'Tutti i giorni, commissioni, amici', lavoro: 'Ufficio, riunioni, colloqui', cena: 'Ristorante, aperitivo, appuntamento', festa: 'Compleanni e serate', matrimonio: 'Invitati e cerimonie', evento: 'Quando serve essere eleganti', sport: 'Movimento, treni, weekend fuori'})[o[0]]]))],
-    stile: () => ['Il tuo stile', 'In quale stile ti riconosci?', 'Scegline fino a 3, anche molto diversi tra loro.', big('styles', STYLES.map(x => [x, x, (STY[x.toLowerCase()] || {d: ''}).d]))],
-    priorita: () => ['La mattina', 'Cosa conta di più quando ti vesti?', 'Scegline fino a 2.', big('aim', AIMS)],
-    colori: () => ['I tuoi colori', 'Quali colori ami e quali eviti?', 'Un tocco se lo ami, due tocchi se lo eviti, tre per toglierlo.', `<div class="obcol">${COLORS.map(([c, h]) => { const st = OB.love.includes(c) ? 'love' : OB.avoid.includes(c) ? 'avoid' : ''; return `<button class="${st}" data-act="obCol" data-v="${c}" aria-label="${c}${st === 'love' ? ': lo ami' : st === 'avoid' ? ': lo eviti' : ''}"><span style="background:${h}">${st ? `<i>${ic(st === 'love' ? 'heart' : 'x')}</i>` : ''}</span>${c}</button>`; }).join('')}</div>`],
-    forma: () => ['Come ti senti bene', 'Come ti piacciono i capi addosso?', 'Così scegliamo volumi, strati e dettagli giusti.', `<div class="gap8"><p class="over">Vestibilità</p>${one('fit', FITS.map(f => [f, f]))}</div>
-      <div class="gap8"><p class="over">Caldo o freddo</p>${one('temp', TEMPS)}</div><div class="gap8"><p class="over">Quanti accessori?</p>${one('acc', ACCS)}</div>`],
-    mai: () => ['Da evitare', 'C’è qualcosa che non indossi mai?', 'Non te lo proporremo. Se non c’è niente, vai avanti.', chips('never', NEVER)],
-    trucco: () => ['Il tocco finale', 'Vuoi consigli anche sul trucco?', 'Useremo solo i prodotti che hai già. Puoi cambiare idea quando vuoi.', `${one('mk', MK_LOOKS)}${OB.mk && OB.mk !== 'no' ? `<div class="gap8"><p class="over">Quanto tempo ci dedichi?</p>${one('mkt', MK_TIMES)}</div>` : ''}`],
-    pronto: () => ['Tutto pronto', OB.name.trim() ? `Ci siamo, ${esc(OB.name.trim())}.` : 'Ci siamo.', 'Useremo queste risposte in Dress me e nello Stylist AI. Puoi cambiarle quando vuoi da Tu.', `${obRecap().length ? `<div class="card obr">${obRecap().map(([a, b]) => `<p><span class="muted sm">${a}</span><b>${esc(b)}</b></p>`).join('')}</div>` : ''}
-      <button class="ck ${OB.sample ? 'on' : ''}" data-act="obS" style="border:0"><span class="bx">${OB.sample ? ic('check') : ''}</span><span>Parti con un armadio di esempio (22 capi, 3 outfit). Potrai cancellarlo quando vuoi.</span></button>`]
+      <div class="gap8"><p class="obq">Come preferisci che l’app ti parli?</p>${one('form', [['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'Neutro']])}</div>`],
+    stile: () => ['Quali look metteresti?', 'Tocca quelli che ti piacciono, fino a 3.',
+      `<div class="obst">${STYLES.map(s => { const on = OB.styles.includes(s), L = obLook(s); return `<button class="${on ? 'on' : ''}" style="--c:${L[0]}" data-act="obT" data-k="styles" data-v="${s}" aria-pressed="${on}"><span>${obArt(L)}${tick(on)}</span><b>${s}</b></button>`; }).join('')}</div>`],
+    giornate: () => ['Per cosa ti vesti di solito?', 'Tocca tutto quello che fa parte della tua vita.',
+      `<div class="oboc">${OCC.map(([id, l]) => { const on = OB.occ.includes(l), [c, d] = OBOCC[id]; return `<button class="${on ? 'on' : ''}" style="--c:${c}" data-act="obT" data-k="occ" data-v="${esc(l)}" aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b>${esc(l)}</b>${tick(on)}</button>`; }).join('')}</div>
+      <div class="gap8"><p class="obq">La mattina, cosa conta di più? <span>Fino a 2</span></p>${chips('aim', AIMS)}</div>`],
+    colori: () => ['Con quali colori stai bene?', 'Scegli una o più palette.',
+      `<div class="obpa">${OBPAL.map(([t, cs], i) => { const on = obPalOn(cs); return `<button class="${on ? 'on' : ''}" data-act="obPal" data-v="${i}" aria-pressed="${on}"><span>${cs.map(c => `<i style="background:${HEX[c]}"></i>`).join('')}</span><b>${t}</b>${tick(on)}</button>`; }).join('')}</div>
+      ${more('Scegli colore per colore', `<p class="muted sm" style="margin:0">Un tocco se lo ami, due tocchi se lo eviti, tre per toglierlo.</p><div class="obcol">${COLORS.map(([c, h]) => { const st = OB.love.includes(c) ? 'love' : OB.avoid.includes(c) ? 'avoid' : ''; return `<button class="${st}" data-act="obCol" data-v="${c}" aria-label="${c}${st === 'love' ? ': lo ami' : st === 'avoid' ? ': lo eviti' : ''}"><span style="background:${h}">${st ? `<i>${ic(st === 'love' ? 'heart' : 'x')}</i>` : ''}</span>${c}</button>`; }).join('')}</div>`)}`],
+    dettagli: () => ['Come ti piacciono i capi?', 'Ultima cosa, poi si parte.',
+      `<div class="obfit">${FITS.map((f, i) => `<button class="${OB.fit === f ? 'on' : ''}" data-act="obOne" data-k="fit" data-v="${f}" aria-pressed="${OB.fit === f}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SH.tshirt}" transform="translate(50 50) scale(${[.62, .8, 1][i]} ${[.82, .86, .96][i]}) translate(-50 -50)"/></svg><b>${f}</b></button>`).join('')}</div>
+      <div class="gap8"><p class="obq">Non indossi mai… <span>Se c’è qualcosa</span></p>${chips('never', NEVER)}</div>
+      ${more('Altri dettagli, se ti va', `<div class="gap8"><p class="obq">Caldo o freddo</p>${one('temp', TEMPS)}</div><div class="gap8"><p class="obq">Quanti accessori?</p>${one('acc', ACCS)}</div>
+      <div class="gap8"><p class="obq">Consigli sul trucco</p><div class="chips wrap">${MK_LOOKS.map(([v, t]) => `<button class="chip ${OB.mk === v ? 'on' : ''}" data-act="obOne" data-k="mk" data-v="${esc(v)}" aria-pressed="${OB.mk === v}">${esc(t)}</button>`).join('')}</div></div>${OB.mk && OB.mk !== 'no' ? `<div class="gap8"><p class="obq">Quanto tempo ci dedichi?</p>${one('mkt', MK_TIMES)}</div>` : ''}`)}`],
+    pronto: () => { const st = OB.styles.length ? OB.styles : ['Casual'], L = obLook(st[0]), pal = (OB.love.length ? OB.love : (STY[st[0].toLowerCase()] || STY.casual).pal).slice(0, 7);
+      return [OB.name.trim() ? `Ci siamo, ${esc(OB.name.trim())}.` : 'Ci siamo.', 'Gli outfit partiranno da qui. Puoi cambiare tutto quando vuoi, da Tu.',
+      `<div class="obfin" style="--c:${L[0]}"><div class="obfl">${st.map(s => obArt(obLook(s))).join('')}</div><div class="obft"><h2>${OB.styles.length ? st.map(esc).join(' · ') : 'Il tuo stile'}</h2><div class="obdots">${pal.map(c => `<i style="background:${HEX[c]}"></i>`).join('')}</div>${OB.occ.length ? `<p>${OB.occ.map(esc).join(', ')}</p>` : ''}</div></div>
+      <button class="ck ${OB.sample ? 'on' : ''}" data-act="obS" aria-pressed="${OB.sample}" style="border:0"><span class="bx">${OB.sample ? ic('check') : ''}</span><span>Parti con un armadio di esempio (22 capi, 3 outfit). Potrai cancellarlo quando vuoi.</span></button>`]; }
   };
-  const [over, h, sub, body] = Q[k]();
-  return `<div class="ob"><div class="obtop"><button class="btn ib ghost" data-act="obBack" aria-label="${OB.edit && !n ? 'Chiudi' : 'Indietro'}" ${!n && !OB.edit ? 'style="visibility:hidden"' : ''}>${ic(OB.edit && !n ? 'x' : 'left')}</button>
-    <div class="obbar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${n + 1}" aria-label="Domanda ${n + 1} di ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><span class="muted xs num">${n + 1}/${steps.length}</span></div>
-  <div class="stack"><div class="gap8"><p class="over">${over}</p><h1>${h}</h1><p class="muted">${sub}</p></div>${body}</div>
-  <div class="obfoot"><button class="btn pri full" data-act="${last ? 'obGo' : 'obNext'}">${last ? (OB.edit ? 'Salva le risposte' : 'Apri il mio armadio') : 'Avanti'}</button></div></div>`;
+  const [h, sub, body] = Q[k]();
+  const hero = k === 'ciao' ? `<div class="obhero" aria-hidden="true">${['Casual', 'Romantico', 'Business'].map(s => `<span style="--c:${obLook(s)[0]}">${obArt(obLook(s))}</span>`).join('')}</div>` : '';
+  return `<div class="ob ob-${k} ${fresh ? 'obin' : ''}"><div class="obtop"><button class="btn ib ghost" data-act="obBack" aria-label="${OB.edit && !n ? 'Chiudi' : 'Indietro'}" ${!n && !OB.edit ? 'style="visibility:hidden"' : ''}>${ic(OB.edit && !n ? 'x' : 'left')}</button>
+    <div class="obbar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${n + 1}" aria-label="Domanda ${n + 1} di ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>${!last && !OB.edit ? `<button class="btn ghost obskip" data-act="obSkip">Salta tutto</button>` : '<span style="width:44px"></span>'}</div>
+  <div class="stack">${hero}<div class="gap8"><h1>${h}</h1><p class="muted" style="margin:0">${sub}</p></div>${body}</div>
+  <div class="obfoot"><button class="btn pri full" data-act="${last ? 'obGo' : 'obNext'}">${last ? (OB.edit ? 'Salva le risposte' : 'Apri il mio armadio') : k === 'ciao' ? 'Iniziamo' : obDone(k) ? 'Avanti' : 'Salta questa'}</button></div></div>`;
 }
 const obName = () => { const e = $('#ob-name'); if (e) OB.name = e.value; };
 
@@ -660,7 +689,7 @@ function vProfilo() {
     <p class="over" style="margin-top:10px">Il tuo profilo</p><h1>${esc(p.name || 'Tu')}</h1>${p.motto ? `<p class="motto">“${esc(p.motto)}”</p>` : ''}
     <div class="tupills"><button class="tupill lv" data-act="go" data-to="obiettivi" style="background:${lvGrad(lv.n)}">${ic(LVICO[lv.n - 1])}Livello ${lv.n} · ${esc(lv.name)}</button><button class="tupill stk" data-act="go" data-to="obiettivi">${ic('flame')}${stk.cur} gg di fila</button></div>
     <div class="tustats"><div><b>${S.items.length}</b><span>capi</span></div><div><b>${S.outfits.length}</b><span>outfit</span></div><div><b>${wornDays().size}</b><span>giorni segnati</span></div><div><b>${Object.keys(MEDALS).filter(k => wonCount(k)).length}</b><span>medaglie</span></div></div></div></div>
-  <button class="card row tastec" data-act="tasteEdit">${filo(40)}<span class="gr"><b>${p.taste ? 'Le tue risposte di stile' : 'Aiutaci a conoscerti meglio'}</b><span class="muted sm">${p.taste ? 'Colori, priorità e capi da evitare: tocca per cambiarli' : 'Sette domande veloci per avere outfit più adatti a te'}</span></span>${ic('right')}</button>
+  <button class="card row tastec" data-act="tasteEdit">${filo(40)}<span class="gr"><b>${p.taste ? 'Le tue risposte di stile' : 'Aiutaci a conoscerti meglio'}</b><span class="muted sm">${p.taste ? 'Colori, priorità e capi da evitare: tocca per cambiarli' : 'Quattro domande veloci per avere outfit più adatti a te'}</span></span>${ic('right')}</button>
   <button class="card tusum" data-act="prefsOpen"><span class="gr"><span class="over">Il tuo stile</span><span class="tusv">${(p.styles || []).length ? (p.styles || []).map(esc).join(' · ') : 'Scegli i tuoi stili'}</span><span class="tusr"><span>${ic('cal')}${(p.occ || []).length ? (p.occ || []).map(esc).join(', ') : 'Occasioni'}</span><span>${ic('ruler')}${esc(p.fit || 'Vestibilità')}</span></span></span><span class="tused">${ic('edit')}</span></button>
   <div class="card tumenu" style="padding:4px 16px">${[['obiettivi', 'flag', 'Obiettivi e medaglie', 'Sfide, punti e livelli', '#E0A22A'], ...premItems(), ['personalizza', 'wear', 'Personalizza profilo', 'Foto, nome, temi e icone', '#E2457E'], ['anno', 'year', `Il tuo ${recapYear()} nell’armadio`, 'Il riepilogo del tuo anno', '#E0A22A'], ['stats', 'stats', 'Statistiche', 'Costo per uso, colori, abitudini', '#3FB37A'], ['wishlist', 'heart', 'Wishlist', 'I capi che desideri', '#F0643A'], ['valigia', 'trip', 'Valigia', 'Liste per i viaggi', '#4F7DF0'], ['armocromia', 'palette', 'Armocromia', 'I colori che ti valorizzano', '#8B5CF6']].map(([to, i, l, d, c]) => `<button class="li" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;text-align:left;min-height:64px" data-act="go" data-to="${to}"><span class="tumi" style="--c:${c}">${cic(i, 28)}</span><span class="gr"><b>${l}</b><span class="muted xs" style="display:block">${d}</span></span>${ic('right')}</button>`).join('')}</div>
   <div class="gap8"><p class="over">Aiuto</p><div class="card tumenu" style="padding:4px 16px"><button class="li tuli" data-act="ntOpen"><span class="tumi" style="--c:#4F7DF0">${ic('bell')}</span><span class="gr"><b>Notifiche</b><span class="muted xs" style="display:block">${ntPrefs().on ? 'Attive · outfit del mattino, eventi e viaggi' : 'Outfit del mattino, eventi e viaggi'}</span></span>${ic('right')}</button><button class="li tuli" data-act="fbOpen"><span class="tumi" style="--c:var(--clay)">${ic('chat')}</span><span class="gr"><b>Scrivici</b><span class="muted xs" style="display:block">Un problema, un’idea, una domanda</span></span>${ic('right')}</button><button class="li tuli" data-act="rateApp"><span class="tumi" style="--c:#E0A22A">${ic('star')}</span><span class="gr"><b>Lascia una recensione</b><span class="muted xs" style="display:block">Ci aiuta tantissimo a farci conoscere</span></span>${ic('right')}</button></div></div>
@@ -2376,9 +2405,12 @@ const A = {
   obOne: e => { obName(); OB[e.dataset.k] = e.dataset.v; render(); },
   obCol: e => { const c = e.dataset.v, no = l => l.filter(x => x !== c); if (OB.love.includes(c)) { OB.love = no(OB.love); OB.avoid = [...OB.avoid, c]; } else if (OB.avoid.includes(c)) OB.avoid = no(OB.avoid); else OB.love = [...OB.love, c]; render(); },
   obS: () => { OB.sample = !OB.sample; render(); },
-  obNext: () => { obName(); OB.step++; render(); window.scrollTo(0, 0); },
-  obBack: () => { obName(); if (OB.step > 0) OB.step--; else OB.edit = false; render(); window.scrollTo(0, 0); },
-  tasteEdit: () => { const p = S.profile, t = p.taste || {}; Object.assign(OB, {edit: true, step: 0, form: p.form || 'f', styles: [...(p.styles || [])], occ: [...(p.occ || [])], fit: p.fit || 'Regolare', aim: [...(t.aim || [])], love: [...(t.love || [])], avoid: [...(t.avoid || [])], never: [...(t.never || [])], temp: t.temp || 'normale', acc: t.acc || '1', mk: t.mk || (p.makeup === false ? 'no' : ''), mkt: t.mkt || '10'}); closeSheet(); render(); window.scrollTo(0, 0); },
+  obMore: () => { OB.more = !OB.more; render(); },
+  obPal: e => { const cs = OBPAL[Number(e.dataset.v)][1]; if (obPalOn(cs)) { const keep = OBPAL.filter(([, x]) => x !== cs && obPalOn(x)).flatMap(x => x[1]); OB.love = OB.love.filter(c => !cs.includes(c) || keep.includes(c)); } else { OB.love = [...new Set([...OB.love, ...cs])]; OB.avoid = OB.avoid.filter(c => !cs.includes(c)); } render(); },
+  obSkip: () => { obName(); OB.step = obSteps().length - 1; OB.more = false; render(); window.scrollTo(0, 0); },
+  obNext: () => { obName(); OB.more = false; OB.step++; render(); window.scrollTo(0, 0); },
+  obBack: () => { obName(); OB.more = false; if (OB.step > 0) OB.step--; else OB.edit = false; render(); window.scrollTo(0, 0); },
+  tasteEdit: () => { const p = S.profile, t = p.taste || {}; Object.assign(OB, {edit: true, step: 0, shown: '', more: false, form: p.form || 'f', styles: [...(p.styles || [])], occ: [...(p.occ || [])], fit: p.fit || 'Regolare', aim: [...(t.aim || [])], love: [...(t.love || [])], avoid: [...(t.avoid || [])], never: [...(t.never || [])], temp: t.temp || 'normale', acc: t.acc || '1', mk: t.mk || (p.makeup === false ? 'no' : ''), mkt: t.mkt || '10'}); closeSheet(); render(); window.scrollTo(0, 0); },
   obGo: async () => {
     if (OB.edit) { OB.edit = false; OB.step = 0; Object.assign(S.profile, {styles: OB.styles, occ: OB.occ, fit: OB.fit, taste: obTaste(), ...(OB.mk ? {makeup: OB.mk !== 'no'} : {})}); TODAY.ids = null; render(); window.scrollTo(0, 0); await saveProfile(); return toast('Fatto: i prossimi outfit seguono le tue risposte'); }
     obName(); OB.name = OB.name.trim();
@@ -2635,7 +2667,7 @@ const A = {
   delAccGo: async () => { try { if (USER.social && !($('#delOk') || {}).checked) return toast('Spunta la conferma per eliminare l’account'); await api('DELETE', '/api/auth/account', USER.social ? {confirm: true} : {password: val('#delPw')}); try { localStorage.removeItem(CKEY()); localStorage.removeItem(QKEY()); localStorage.removeItem('armadio_user'); } catch {} location.href = '/'; } catch (e) { toast(e.message || 'Eliminazione non riuscita'); } },
   wipe: () => openSheet(() => `${shTop('Svuotare l\'armadio?')}<p>Capi, trucchi, outfit, agenda, wishlist, viaggi e obiettivi verranno cancellati. L'account resta. Non si può annullare.</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="wipeGo">${ic('trash')}Sì, elimina tutto</button><button class="btn" data-act="close">Annulla</button></div>`),
   wipeGo: async () => { try { await api('DELETE', '/api/docs'); } catch { return toast('Non riesco a svuotare: riprova'); }
-    Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], makeup: [], recs: null, profile: null}); Object.assign(OB, {step: 0, edit: false}); closeSheet(); render(); window.scrollTo(0, 0); },
+    Object.assign(S, {items: [], outfits: [], plans: {}, wish: [], trips: [], goals: [], makeup: [], recs: null, profile: null}); Object.assign(OB, {step: 0, shown: '', edit: false}); closeSheet(); render(); window.scrollTo(0, 0); },
   wishForm: () => shWish(), wishEdit: e => shWish(S.wish.find(x => x.id === e.dataset.id)), wPhotoDel: () => { WF.photo = null; mkForm(); }, wCol: e => { WF.color = e.dataset.v; reSheet(); },
   wKind: e => { WF.beauty = !!e.dataset.v; mkForm(); }, wShade: e => { WF.shade = e.dataset.v; mkForm(); },
   wishSave: async () => { const b = WF.beauty, name = WF.name.trim() || (b ? mkName({type: WF.type, shade: MK_TYPES[WF.type].noShade ? '' : WF.shade}) : ''); if (!name) return toast('Scrivi cosa desideri');

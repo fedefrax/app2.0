@@ -11,7 +11,7 @@ import { registerInsights, registerInsightsPublic } from "./insights";
 import { registerAsk, registerAskPublic } from "./ask";
 import { setupAuth, requireAuth, currentUserId, createRateLimiter } from "./auth";
 import { askJSON, askText, isImageDataUrl, AiUnavailableError } from "./services/ai";
-import { getForecast, searchPlaces } from "./services/weather";
+import { getForecast, placeNameAt, searchPlaces } from "./services/weather";
 import { SUBCATEGORIES, COLORS, SEASONS, OCCASIONS, STYLES, ARMO_IDS, DOC_KEY } from "@shared/wardrobe";
 import { ASSIST_ACTS, guideFor } from "@shared/assistant";
 import { tasteText } from "@shared/taste";
@@ -269,7 +269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Coordinate non valide" });
     }
     try {
-      res.json(await getForecast(lat, lon));
+      res.json({ ...(await getForecast(lat, lon)), place: placeNameAt(lat, lon) });
     } catch (error) {
       console.error("[Meteo]", error);
       res.status(502).json({ error: "Meteo non disponibile" });

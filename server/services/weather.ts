@@ -79,15 +79,39 @@ export async function searchPlaces(query: string): Promise<Place[]> {
   return out;
 }
 
-/** Fuso orario della città più vicina: serve per dividere le previsioni per giorno. */
-export function timezoneAt(lat: number, lon: number): string {
+/** Città dell'elenco più vicina a un punto: indice e distanza in km (indice -1 se l'elenco è vuoto). */
+function nearest(lat: number, lon: number): { i: number; km: number } {
   const ix = cities(), cl = Math.cos((lat * Math.PI) / 180);
   let best = -1, bd = Infinity;
   for (let i = 0; i < ix.lat.length; i++) {
-    const dx = (ix.lon[i] - lon) * cl, dy = ix.lat[i] - lat, d = dx * dx + dy * dy;
+    const gap = Math.abs(ix.lon[i] - lon), dx = Math.min(gap, 360 - gap) * cl, dy = ix.lat[i] - lat, d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = i; }
   }
-  return best >= 0 ? ix.tzs[ix.tz[best]] || "UTC" : "UTC";
+  return { i: best, km: Math.sqrt(bd) * 111.2 };
+}
+
+/** Fuso orario della città più vicina: serve per dividere le previsioni per giorno. */
+export function timezoneAt(lat: number, lon: number): string {
+  const { i } = nearest(lat, lon), ix = cities();
+  return i >= 0 ? ix.tzs[ix.tz[i]] || "UTC" : "UTC";
+}
+
+/**
+ * Nome del paese o della città in cui ci si trova; null se il più vicino è troppo lontano (es. in mare).
+ * L'elenco contiene anche i quartieri: dentro una grande città (raggio stimato dagli abitanti,
+ * circa 7,5 km per Roma e 6 per Milano) vince la città, altrimenti il paese più vicino.
+ */
+export function placeNameAt(lat: number, lon: number, maxKm = 30): string | null {
+  const { i: near, km } = nearest(lat, lon), ix = cities();
+  if (near < 0 || km > maxKm) return null;
+  const cl = Math.cos((lat * Math.PI) / 180);
+  let best = near;
+  for (let i = 0; i < ix.lat.length; i++) {
+    if (ix.pop[i] < 100000 || ix.pop[i] <= ix.pop[best] || Math.abs(ix.lat[i] - lat) > 0.3) continue;
+    const d = Math.hypot((ix.lon[i] - lon) * cl, ix.lat[i] - lat) * 111.2;
+    if (d <= Math.min(12, 0.005 * Math.sqrt(ix.pop[i]))) best = i;
+  }
+  return ix.name[best];
 }
 
 // ------------------------------------------------------------ previsioni (MET Norway)

@@ -1911,7 +1911,7 @@ function adCard() {
   const msg = can ? `Guarda un breve video e ricevi una creazione in più. Oggi ne puoi guardare ancora <b>${a.left}</b> su ${a.limit}.`
     : a && a.enabled && a.reason === 'email' ? 'Conferma la tua email per guardare i video con ricompensa: trovi il link nella posta, o chiedine un altro da Tu.'
     : a && a.enabled && a.reason === 'limite' ? `Hai guardato i ${a.limit} video di oggi: domani ne puoi guardare altri, oppure passa al Premium.`
-    : 'Dal primo del mese ne hai di nuove, oppure passa al Premium per crearne fino a 20 al giorno.';
+    : 'Dal primo del mese ne hai di nuove, oppure passa al Premium per crearne fino a 30 al giorno.';
   return `<div class="adcard"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start"><span class="adico">${ic(can ? 'play' : 'spark')}</span><div class="gr"><b>Hai usato le creazioni gratuite di questo mese</b><p class="muted sm" style="margin:4px 0 0">${msg}</p></div></div>
     <div class="adbtns">${can ? `<button class="btn pri" data-act="adWatch">${ic('play')}Guarda un video · +1</button>` : ''}<button class="btn" data-act="adPrem">${ic('spark')}Passa a Premium</button></div></div>`;
 }
@@ -3132,7 +3132,7 @@ const fmtD = t => new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'l
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Fino a 20 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Fino a 30 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {

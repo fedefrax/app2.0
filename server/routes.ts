@@ -30,10 +30,10 @@ const STYLIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.STYLIST_FREE_MONTH
 const STYLIST_KEY = "sys_stylist"; // documento protetto: { month, n }
 // Tetti contro gli usi estremi (deciso il 17 dicembre 2026, vedi il foglio "Costi per utenti"):
 // - senza Premium: AI_FREE_MONTHLY richieste IA al mese (predefinito 300) e ASSIST_FREE_MONTHLY domande a Filo (100)
-// - con il Premium: STYLIST_PREMIUM_DAILY outfit dello Stylist al giorno (predefinito 20)
+// - con il Premium: STYLIST_PREMIUM_DAILY outfit dello Stylist al giorno (predefinito 30)
 const AI_FREE_MONTHLY = Math.max(0, parseInt(process.env.AI_FREE_MONTHLY || "300", 10) || 0);
 const ASSIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.ASSIST_FREE_MONTHLY || "100", 10) || 0);
-const STYLIST_PREMIUM_DAILY = Math.max(1, parseInt(process.env.STYLIST_PREMIUM_DAILY || "20", 10) || 20);
+const STYLIST_PREMIUM_DAILY = Math.max(1, parseInt(process.env.STYLIST_PREMIUM_DAILY || "30", 10) || 30);
 /** Contatori protetti (documenti sys_…), salvati dal server: { month, m, day, d }. */
 async function readUse(userId: string, key: string) {
   const v = (await storage.getDocs(userId)).find((x) => x.key === key)?.value as any;

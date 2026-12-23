@@ -42,7 +42,7 @@ Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti au
 | `AI_DAILY_LIMIT` | Richieste AI per utente al giorno (predefinito 20) |
 | `AI_DAILY_LIMIT_PREMIUM` | Richieste AI al giorno con il Premium, solo contro gli abusi (predefinito 60) |
 | `STYLIST_FREE_MONTHLY` | Creazioni dello Stylist AI al mese senza Premium (predefinito 5) |
-| `STYLIST_PREMIUM_DAILY` | Creazioni dello Stylist AI al giorno con il Premium (predefinito 20) |
+| `STYLIST_PREMIUM_DAILY` | Creazioni dello Stylist AI al giorno con il Premium (predefinito 30) |
 | `AI_FREE_MONTHLY` | Richieste AI al mese senza Premium (predefinito 300, oltre alle 20 al giorno) |
 | `ASSIST_FREE_MONTHLY` | Domande a Filo al mese senza Premium (predefinito 100, oltre alle 30 al giorno per tutti) |
 | `PRICE_MONTH_EUR`, `PRICE_YEAR_EUR` | Prezzi mostrati nella pagina Premium (predefiniti 6,99 € e 49,99 €) |

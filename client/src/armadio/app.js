@@ -11,6 +11,7 @@ import { SELL_CONDS, sellPrice, sellTitle, sellText } from '@shared/sell';
 import { ASSIST_ACTS, guideFor, searchGuide } from "@shared/assistant";
 import { AIMS, NEVER, TEMPS, ACCS, neverSubs } from "@shared/taste";
 import { MK_ZONES, MK_TYPES, MK_SHADES, MK_FIN, MK_PAO, MK_LOOKS, MK_TIMES, mkName, mkEnd, mkState, mkOn, suggestMakeup } from "@shared/makeup";
+import { aiMask } from './bgai.js';
 
 let started = false;
 
@@ -1494,9 +1495,21 @@ document.addEventListener('keydown', ev => {
 }, true);
 window.addEventListener('resize', () => zApply());
 
-/* scontorno nel dispositivo: trova lo sfondo partendo dai bordi e lo rende trasparente */
+/* scontorno nel dispositivo: prima con l'AI (bgai.js); se non è disponibile, trova lo sfondo partendo dai bordi */
 const loadImg = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = src; });
-async function cutMask(src, level = 1) {
+let aiLast = {src: null, m: null};
+async function cutMask(src, level = 1, onMsg) {
+  const M = await cutSource(src), m = aiLast.src === src ? aiLast.m : await aiMask(M.c, onMsg);
+  if (!m) return cutMaskColor(src, level);
+  aiLast = {src, m};
+  /* porto la maschera alla misura della foto; la sensibilità decide quanto stringere il bordo */
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', {willReadFrequently: true}); };
+  const s = cv(320, 320), id = s.createImageData(320, 320); for (let i = 0; i < m.length; i++) { id.data[i * 4] = m[i]; id.data[i * 4 + 3] = 255; } s.putImageData(id, 0, 0);
+  const b = cv(M.w, M.h); b.imageSmoothingQuality = 'high'; b.drawImage(s.canvas, 0, 0, M.w, M.h); const q = b.getImageData(0, 0, M.w, M.h).data, lo = [15, 50, 110][level];
+  let n = 0; for (let i = 0; i < M.a.length; i++) { M.a[i] = (q[i * 4] - lo) * 255 / 130; if (M.a[i] > 128) n++; }
+  return n < M.a.length * .01 ? cutMaskColor(src, level) : M;
+}
+async function cutMaskColor(src, level = 1) {
   const img = await loadImg(src);
   const sc = Math.min(1, 640 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1660,7 +1673,7 @@ function ceWand(p) {
 async function runCut() {
   F.orig = F.orig || F.src || F.photo; if (!F.cut) F.before = F.photo;
   F.cutBusy = true; reSheet();
-  try { F.mask = await cutMask(F.orig, F.cutLv ?? 1); F.photo = encodeCut(F.mask); F.cut = true; F.cutFail = false; const tip = cutCheck(F.mask); if (tip) toast(tip); }
+  try { F.mask = await cutMask(F.orig, F.cutLv ?? 1, t => { const e = $('#cutMsg'); if (e) e.textContent = t; }); F.photo = encodeCut(F.mask); F.cut = true; F.cutFail = false; const tip = cutCheck(F.mask); if (tip) toast(tip); }
   catch (e) { F.cutFail = true; toast(e.message === 'nobg' ? 'Sfondo troppo vario: contorna il capo a mano' : e.message === 'allbg' ? 'Il capo si confonde con lo sfondo: contorna il capo a mano' : 'Non riesco a scontornare questa foto: contornala a mano'); }
   if (F) { F.cutBusy = false; reSheet(); }
 }
@@ -1672,7 +1685,7 @@ function shForm(item, fromWish) {
   F = item ? {...item, seasons: [...(item.seasons || [])], groups: [...(item.groups || [])], tags: [...(item.tags || [])], note: item.note || '', tmin: item.tmin ?? '', tmax: item.tmax ?? ''} : {id: null, name: '', cat: 'vestiti', sub: 'tshirt', color: 'nero', seasons: [], tags: [], note: '', tmin: '', tmax: '', groups: UI.cat.startsWith('u:') && ucat(UI.cat.slice(2)) ? [UI.cat.slice(2)] : [], brand: '', price: '', bought: today(), second: false, photo: null};
   F.fromWish = fromWish || null; F.busy = false; F.aiNote = '';
   openSheet(() => `${shTop(F.id ? 'Modifica capo' : 'Nuovo capo')}<div class="gap16">
-  <label class="drop ${F.cut ? 'cut' : ''}" style="aspect-ratio:16/10">${F.cutBusy ? '<span class="cutwork"><i class="spin"></i>Tolgo lo sfondo…</span>' : ''}${F.photo ? `<img src="${esc(F.photo)}" alt="">` : `${ic('cam')}<b>Aggiungi una foto</b><span class="muted sm">${aiOn() ? "L'AI riconosce tipo, colore e stagione" : 'Facoltativa: senza foto usiamo un disegno'}</span>`}<input type="file" accept="image/*" data-file="item"></label>
+  <label class="drop ${F.cut ? 'cut' : ''}" style="aspect-ratio:16/10">${F.cutBusy ? '<span class="cutwork"><i class="spin"></i><span id="cutMsg">Tolgo lo sfondo…</span></span>' : ''}${F.photo ? `<img src="${esc(F.photo)}" alt="">` : `${ic('cam')}<b>Aggiungi una foto</b><span class="muted sm">${aiOn() ? "L'AI riconosce tipo, colore e stagione" : 'Facoltativa: senza foto usiamo un disegno'}</span>`}<input type="file" accept="image/*" data-file="item"></label>
   ${F.id || F.photo ? '' : bvBtn('c')}
   ${F.photo ? `<div class="cutbar"><div class="row" style="gap:8px"><button class="btn" data-act="fCut" ${F.cutBusy ? 'disabled' : ''}>${ic('cut')}${F.cut ? 'Rifai' : 'Rimuovi sfondo'}</button><button class="btn" data-act="fCutEdit" ${F.cutBusy ? 'disabled' : ''}>${ic('edit')}Ritocca a mano</button>${F.cut ? `<button class="btn ghost" data-act="fCutUndo">Annulla</button>` : ''}</div>
   ${F.cut ? `<div class="row" style="gap:8px;align-items:center"><span class="muted sm">Sensibilità</span><div class="chips">${chipsHtml([['0', 'Delicata'], ['1', 'Media'], ['2', 'Forte']], String(F.cutLv ?? 1), 'fCutLv')}</div></div>` : `<p class="muted xs" style="margin:0">Avviene tutto sul tuo dispositivo. Se il risultato non ti convince, con Ritocca a mano puoi contornare il capo con il dito.</p>`}

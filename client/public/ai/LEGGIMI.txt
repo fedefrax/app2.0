@@ -1,0 +1,4 @@
+Scontorno dei capi nel dispositivo (usato da client/src/armadio/bgai.js).
+- silueta.onnx: versione compressa di U²-Net (https://github.com/xuebinqin/U-2-Net, issue 295), licenza Apache 2.0 (LICENSE-U2Net.txt)
+- ort.js e ort-wasm-simd-threaded.*: ONNX Runtime Web 1.22.0, Microsoft, licenza MIT
+Se si cambia uno di questi file, aumentare la versione in CACHE dentro worker.js.

@@ -647,20 +647,33 @@ function vAgenda() {
     : `<div class="agempty">${cic('plan', 40)}<div><b>Niente in programma</b><p class="muted sm" style="margin:4px 0 0">Tocca un giorno del calendario per assegnare un outfit o un evento: la mattina lo trovi già pronto in Oggi.</p></div></div>`}</div></div>`;
 }
 
+/* intestazione di sezione con icona e interruttore, usati nelle pagine rinnovate */
+const secHd = (icn, c, t, d) => `<div class="sh-h"><span class="sh-i" style="--c:${c}">${ic(icn)}</span><span class="gr"><h3>${t}</h3>${d ? `<p class="muted xs">${d}</p>` : ''}</span></div>`;
+const swBtn = (on, act, lab) => `<button class="gsw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${lab}" data-act="${act}"><i></i></button>`;
+const segHtml = (list, cur, act, lab) => `<div class="pzseg" role="radiogroup" aria-label="${lab}">${list.map(([k, l, i]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}" role="radio" aria-checked="${cur === k}">${i ? ic(i) : ''}<span>${l}</span></button>`).join('')}</div>`;
 function vPersonalizza() {
-  const p = S.profile || {};
-  return `<div class="stack">${backBtn('profilo')}<div><p class="over">Il tuo profilo</p><h1>Personalizza profilo</h1><p class="muted">Come ti chiami, come ti parla l’app e come appare.</p></div>
-  <div class="gap8"><div class="row between"><p class="over">Foto o avatar</p></div><div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center">${avatarHtml(84)}<div class="gap8" style="flex:1">
-    <div class="chips">${chipsHtml([['initial', 'Iniziale'], ['icon', 'Icona'], ['photo', 'Foto']], avOf().type, 'avType')}</div>
-    ${avOf().type === 'photo' ? `<div class="row" style="gap:8px"><label class="btn" style="cursor:pointer">${ic('cam')}${avOf().photo ? 'Cambia foto' : 'Scegli una foto'}<input type="file" accept="image/*" data-file="avatar" hidden></label>${avOf().photo ? `<button class="btn ghost" data-act="avDel">Togli</button>` : ''}</div><p class="muted xs" style="margin:0">Visibile solo a te. Viene ritagliata al centro.</p>` : ''}</div></div>
-    ${avOf().type === 'icon' ? `<div class="avpick">${AVI.map(n => `<button class="${avOf().icon === n ? 'on' : ''}" data-act="avIcon" data-v="${n}" aria-label="Icona ${n}">${cic(n, 30)}</button>`).join('')}</div>` : ''}
-    ${avOf().type !== 'photo' ? `<div class="avcol">${AVC.map(([k, h]) => `<button class="${avOf().color === k ? 'on' : ''}" style="background:${h}" data-act="avColor" data-v="${k}" aria-label="Colore ${k}"></button>`).join('')}</div>` : ''}</div>
-  <label class="f"><span>Nome</span><input type="text" data-in="pname" value="${esc(p.name || '')}"></label>
-  <label class="f"><span>Il tuo motto di stile · facoltativo</span><input type="text" data-in="pmotto" maxlength="60" value="${esc(p.motto || '')}" placeholder="Es. Meno ma meglio"></label>
-  <label class="f"><span>Nome del tuo assistente</span><input type="text" data-in="pbot" maxlength="${BOTMAX}" value="${esc((S.profile || {}).botName || '')}" placeholder="${BOT}" autocomplete="off"></label>
-  <div class="gap8"><p class="over">Come ti parla l’app</p><div class="chips">${chipsHtml([['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'In modo neutro']], p.form || 'f', 'pForm')}</div></div>
-  <div class="gap8"><p class="over">Il tuo compleanno · facoltativo</p><div class="row" style="flex-wrap:nowrap;gap:8px"><select data-in="bdD" aria-label="Giorno">${['', ...Array.from({length: 31}, (_, i) => String(i + 1).padStart(2, '0'))].map(v => `<option value="${v}" ${(p.bday || '').slice(3) === v ? 'selected' : ''}>${v ? +v : 'Giorno'}</option>`).join('')}</select><select data-in="bdM" aria-label="Mese">${['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'].map((m, i) => `<option value="${i ? String(i).padStart(2, '0') : ''}" ${i && (p.bday || '').slice(0, 2) === String(i).padStart(2, '0') ? 'selected' : ''}>${m || 'Mese'}</option>`).join('')}</select></div><p class="muted xs" style="margin:0">Solo giorno e mese, per farti gli auguri.</p></div>
-  <div class="gap8"><p class="over">Tema dell’app</p><div class="accents">${THEMES.map(([k, l, a, g]) => `<button class="acc ${accentNow() === k ? 'on' : ''}" data-act="pAccent" data-v="${k}" aria-pressed="${accentNow() === k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b>${thTag(k)}</button>`).join('')}
+  const p = S.profile || {}, av = avOf();
+  const MESI = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  return `<div class="stack pz">${backBtn('profilo')}<div><p class="over">Il tuo profilo</p><h1>Personalizza</h1><p class="muted">Come ti chiami, come ti parla l’app e come appare.</p></div>
+  <section class="pzhero">
+    <div class="pzav"><div class="pzav-in">${avatarHtml(96)}</div></div>
+    <div class="pzwho"><b>${esc(p.name || 'Il tuo nome')}</b><span>${p.motto ? `“${esc(p.motto)}”` : 'Scegli come apparire nell’app'}</span></div>
+    ${segHtml([['initial', 'Iniziale', 'user'], ['icon', 'Icona', 'heart'], ['photo', 'Foto', 'cam']], av.type, 'avType', 'Foto o avatar')}
+    ${av.type === 'photo' ? `<div class="pzrow"><label class="btn" style="cursor:pointer">${ic('cam')}${av.photo ? 'Cambia foto' : 'Scegli una foto'}<input type="file" accept="image/*" data-file="avatar" hidden></label>${av.photo ? `<button class="btn ghost" data-act="avDel">Togli</button>` : ''}</div><p class="muted xs" style="margin:0">Visibile solo a te. Viene ritagliata al centro.</p>` : ''}
+    ${av.type === 'icon' ? `<div class="avpick">${AVI.map(n => `<button class="${av.icon === n ? 'on' : ''}" data-act="avIcon" data-v="${n}" aria-label="Icona ${n}">${cic(n, 30)}</button>`).join('')}</div>` : ''}
+    ${av.type !== 'photo' ? `<div class="avcol">${AVC.map(([k, h]) => `<button class="${av.color === k ? 'on' : ''}" style="background:${h}" data-act="avColor" data-v="${k}" aria-label="Colore ${k}"></button>`).join('')}</div>` : ''}
+  </section>
+  <section class="card scard">${secHd('user', '#E2457E', 'Chi sei', 'Nome, motto e compleanno')}
+    <label class="f"><span>Nome</span><input type="text" data-in="pname" value="${esc(p.name || '')}"></label>
+    <label class="f"><span>Il tuo motto di stile · facoltativo</span><input type="text" data-in="pmotto" maxlength="60" value="${esc(p.motto || '')}" placeholder="Es. Meno ma meglio"></label>
+    <div class="f"><span>Il tuo compleanno · facoltativo</span><div class="pzbd"><select data-in="bdD" aria-label="Giorno">${['', ...Array.from({length: 31}, (_, i) => String(i + 1).padStart(2, '0'))].map(v => `<option value="${v}" ${(p.bday || '').slice(3) === v ? 'selected' : ''}>${v ? +v : 'Giorno'}</option>`).join('')}</select><select data-in="bdM" aria-label="Mese">${MESI.map((m, i) => `<option value="${i ? String(i).padStart(2, '0') : ''}" ${i && (p.bday || '').slice(0, 2) === String(i).padStart(2, '0') ? 'selected' : ''}>${m || 'Mese'}</option>`).join('')}</select></div><p class="muted xs" style="margin:6px 0 0">Solo giorno e mese, per farti gli auguri.</p></div>
+  </section>
+  <section class="card scard">${secHd('chat', '#4F7DF0', 'Come ti parla l’app', 'Le frasi dell’app si adattano a te')}
+    ${segHtml([['f', 'Al femminile'], ['m', 'Al maschile'], ['n', 'Neutro']], p.form || 'f', 'pForm', 'Come ti parla l’app')}
+    <label class="f"><span>Nome del tuo assistente</span><input type="text" data-in="pbot" maxlength="${BOTMAX}" value="${esc(p.botName || '')}" placeholder="${BOT}" autocomplete="off"></label>
+  </section>
+  <section class="card scard">${secHd('drop', '#C8643E', 'Tema dell’app', 'Il colore di pulsanti e dettagli. Funzionano anche in modalità scura.')}
+    <div class="accents">${THEMES.map(([k, l, a, g]) => `<button class="acc ${accentNow() === k ? 'on' : ''}" data-act="pAccent" data-v="${k}" aria-pressed="${accentNow() === k}"><span class="accp" style="background:${g}"><i style="background:${a}"></i><i></i><i></i></span><b>${l}</b>${thTag(k)}</button>`).join('')}
     ${(() => { const A = armo(), on = accentNow() === 'armo', x = A ? armoAccent() : null;
       return `<button class="acc armo-t ${on ? 'on' : ''}" data-act="pAccent" data-v="armo" aria-pressed="${on}">
       <span class="armo-bg" style="background:${A ? `linear-gradient(120deg,${A.pal.slice(0, 6).map(c => c[1]).join(',')})` : 'linear-gradient(120deg,#F2A27A,#E58FA8,#8FB0D6,#A9B89A,#C49A6C)'}"></span>
@@ -668,17 +681,22 @@ function vPersonalizza() {
       <span class="armo-tx"><b>La mia armocromia</b><span class="xs">${A ? esc(A.l) : 'Scopri prima la tua stagione'}</span>
       ${A ? `<span class="armo-dots">${A.pal.slice(0, 8).map(c => `<i style="background:${c[1]}"></i>`).join('')}</span>` : ''}</span>
       ${thTag('armo')}</span></button>`; })()}</div>
-    <p class="muted xs" style="margin:0">${armo() ? `Il tema “La mia armocromia” usa la palette ${esc(armo().l)}.` : 'Per il tema “La mia armocromia” scopri prima la tua armocromia.'} <span>Funzionano anche in modalità scura.</span></p></div>
-    ${armo() ? `<div class="row between" style="flex-wrap:nowrap;gap:10px;margin-top:4px"><span class="gr"><b class="sm">Intensità del tema “La mia armocromia”</b><span class="muted xs" style="display:block">${armoInt() === 'sobria' ? 'Toni profondi: blu, verdi, cammello. Rosa e fucsia solo nei dettagli.' : 'Tutti i colori della tua palette, pieni e luminosi.'}</span></span><div class="chips" style="flex:none;flex-wrap:nowrap">${[['vivace', 'Vivace'], ['sobria', 'Sobria']].map(([k, l]) => `<button class="chip ${armoInt() === k ? 'on' : ''}" data-act="armoInt" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
-  <div class="gap8"><p class="over">Stile delle icone</p><div class="themes">${[['soft', 'Morbide', 'Linee e colori pieni'], ['glass', 'Vetro', 'Trasparenze e sfumature'], ['pixel', 'Pixel', 'Stile 8 bit']].map(([k, l, d]) => `<button class="thm ${iconStyle() === k ? 'on' : ''}${icLocked(k) ? ' lk' : ''}" data-act="iconStyle" data-v="${k}" aria-pressed="${iconStyle() === k}"><span class="row" style="gap:6px;flex-wrap:nowrap">${['heart', 'stats', 'trip'].map(n => k === 'glass' ? glSvg(n, 30) : k === 'pixel' ? pxSvg(n, 32) : `<svg class="cic" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n]}</svg>`).join('')}</span><b>${l}</b><span class="xs muted">${d}</span>${icTag(k)}</button>`).join('')}</div></div>
-  <div class="gap8"><p class="over">Aspetto</p><div class="row between ck" style="border:0;cursor:default;padding:0"><span class="gr"><b>Frase del giorno</b><span class="muted sm" style="display:block">Un pensiero di stile sotto il saluto, in Oggi</span></span><button class="chip ${p.noQuote ? '' : 'on'}" data-act="qToggle">${p.noQuote ? 'Spenta' : 'Attiva'}</button></div>
-  ${p.noQuote ? '' : hasLv(3) ? `<div class="chips">${QSETS.map(([k, l]) => `<button class="chip ${qSet() === k ? 'on' : ''}" data-act="qSet" data-v="${k}">${l}</button>`).join('')}</div>` : `<p class="muted xs" style="margin:0">${ic('lock')} Al livello 3 si sbloccano i consigli pratici e le curiosità di moda.</p>`}<div class="themes" role="radiogroup" aria-label="Aspetto">${[['auto', 'Automatico', 'Come il telefono'], ['light', 'Chiaro', 'Sempre chiaro'], ['dark', 'Scuro', 'Sempre scuro']].map(([k, l, d]) => `<button class="thm ${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}" role="radio" aria-checked="${themeNow() === k}"><span class="thp ${k}"><i></i><i></i></span><b>${l}</b><span class="xs muted">${d}</span></button>`).join('')}</div></div>
-  <div class="gap8" data-notr><p class="over">Lingua · Language</p><div class="chips">${[['it', 'Italiano'], ['en', 'English']].map(([k, l]) => `<button class="chip ${LANG === k ? 'on' : ''}" data-act="setLang" data-v="${k}">${l}</button>`).join('')}</div></div>
-  <div class="gap8"><p class="over">Lettura e movimento</p>
-    <div class="card gap8 prefs">
-      <div class="gap8"><b>Dimensione del testo</b><div class="chips">${chipsHtml([['n', 'Normale'], ['l', 'Grande'], ['xl', 'Molto grande']], p.textSize || 'n', 'pText')}</div></div>
-      <div class="row between" style="flex-wrap:nowrap"><span><b>Riduci le animazioni</b><span class="muted sm" style="display:block">Niente coriandoli, rotazioni e transizioni</span></span><button class="chip ${p.calm ? 'on' : ''}" data-act="pCalm">${p.calm ? 'Attivo' : 'Spento'}</button></div>
-    </div></div>
+    ${armo() ? `<div class="pzline"><span class="gr"><b class="sm">Intensità di “La mia armocromia”</b><span class="muted xs" style="display:block">${armoInt() === 'sobria' ? 'Toni profondi: blu, verdi, cammello. Rosa e fucsia solo nei dettagli.' : 'Tutti i colori della tua palette, pieni e luminosi.'}</span></span></div>${segHtml([['vivace', 'Vivace'], ['sobria', 'Sobria']], armoInt(), 'armoInt', 'Intensità del tema')}` : `<p class="muted xs" style="margin:0">Per il tema “La mia armocromia” scopri prima la tua armocromia.</p>`}
+  </section>
+  <section class="card scard">${secHd('moon', '#8B5CF6', 'Chiaro o scuro', '')}
+    <div class="themes" role="radiogroup" aria-label="Aspetto">${[['auto', 'Automatico', 'Come il telefono'], ['light', 'Chiaro', 'Sempre chiaro'], ['dark', 'Scuro', 'Sempre scuro']].map(([k, l, d]) => `<button class="thm ${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}" role="radio" aria-checked="${themeNow() === k}"><span class="thp ${k}"><i></i><i></i></span><b>${l}</b><span class="xs muted">${d}</span></button>`).join('')}</div>
+  </section>
+  <section class="card scard">${secHd('spark', '#E0A22A', 'Stile delle icone', '')}
+    <div class="themes">${[['soft', 'Morbide', 'Linee e colori pieni'], ['glass', 'Vetro', 'Trasparenze e sfumature'], ['pixel', 'Pixel', 'Stile 8 bit']].map(([k, l, d]) => `<button class="thm ${iconStyle() === k ? 'on' : ''}${icLocked(k) ? ' lk' : ''}" data-act="iconStyle" data-v="${k}" aria-pressed="${iconStyle() === k}"><span class="row" style="gap:6px;flex-wrap:nowrap">${['heart', 'stats', 'trip'].map(n => k === 'glass' ? glSvg(n, 30) : k === 'pixel' ? pxSvg(n, 32) : `<svg class="cic" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n]}</svg>`).join('')}</span><b>${l}</b><span class="xs muted">${d}</span>${icTag(k)}</button>`).join('')}</div>
+  </section>
+  <section class="card scard"><div class="pzline">${secHd('sun', '#E0A22A', 'Frase del giorno', 'Un pensiero di stile sotto il saluto, in Oggi')}${swBtn(!p.noQuote, 'qToggle', 'Frase del giorno')}</div>
+    ${p.noQuote ? '' : hasLv(3) ? `<div class="chips">${QSETS.map(([k, l]) => `<button class="chip ${qSet() === k ? 'on' : ''}" data-act="qSet" data-v="${k}">${l}</button>`).join('')}</div>` : `<p class="muted xs pzlock">${ic('lock')}Al livello 3 si sbloccano i consigli pratici e le curiosità di moda.</p>`}
+  </section>
+  <section class="card scard" data-notr>${secHd('flag', '#3FB37A', 'Lingua · Language', '')}${segHtml([['it', 'Italiano'], ['en', 'English']], LANG, 'setLang', 'Lingua')}</section>
+  <section class="card scard">${secHd('eye', '#0F8B8D', 'Lettura e movimento', '')}
+    <div class="gap8"><b class="sm">Dimensione del testo</b>${segHtml([['n', 'Normale'], ['l', 'Grande'], ['xl', 'Molto grande']], p.textSize || 'n', 'pText', 'Dimensione del testo')}</div>
+    <div class="pzline"><span class="gr"><b class="sm">Riduci le animazioni</b><span class="muted xs" style="display:block">Niente coriandoli, rotazioni e transizioni</span></span>${swBtn(!!p.calm, 'pCalm', 'Riduci le animazioni')}</div>
+  </section>
   </div>`;
 }
 function vProfilo() {
@@ -1465,19 +1483,19 @@ function vArmo() {
       <p class="sm" style="margin:2px 0 0">${esc(a.d)}</p>
       <div class="atraits">${a.c.map(x => `<span>${ic(cicon[x] || 'drop')}${esc(x)}</span>`).join('')}</div></div></div>
   ${AR.why && a.src === 'foto' ? `<p class="note">${esc(AR.why)}</p>${aiFlag('armocromia', AR.why)}` : ''}
-  <div class="card gap16"><div><p class="over">La tua palette</p><h3>I colori che ti illuminano</h3></div>
+  <div class="card gap16">${secHd('drop', '#E2457E', 'I colori che ti illuminano', 'La tua palette: portali vicino al viso')}
     <div class="achips">${a.pal.map(([n, h]) => `<div><span style="--c:${h}"></span><small>${esc(n)}</small></div>`).join('')}</div>
     <div class="aside"><div><p class="over">Neutri</p><div class="aneu">${a.neu.map(n => `<span><i style="background:${neuHex(n)}"></i>${esc(n)}</span>`).join('')}</div></div>
       <div><p class="over">Metalli</p><span class="ametal" style="background:${metalGrad(a.met)}">${esc(a.met)}</span></div></div></div>
-  <div class="card gap16"><div><p class="over">Da usare lontano dal viso</p><h3>Colori che ti spengono</h3></div>
+  <div class="card gap16">${secHd('eyeoff', '#8A8079', 'Colori che ti spengono', 'Meglio lontano dal viso')}
     <div class="achips no">${a.av.map(([n, h]) => `<div><span style="--c:${h}"></span><small>${esc(n)}</small></div>`).join('')}</div>
     <p class="muted sm" style="margin:0">Non devi buttarli: usali per pantaloni, gonne, scarpe e borse.</p></div>
-  <div class="card gap16"><div><p class="over">Consigli</p><h3>Come usarla ogni giorno</h3></div>
+  <div class="card gap16">${secHd('spark', '#E0A22A', 'Come usarla ogni giorno', 'Tre consigli pratici')}
     <ol class="atips">${a.tips.map((t, k) => `<li><b>${k + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol></div>
   <div class="card gap16"><div class="row" style="flex-wrap:nowrap;gap:16px;align-items:center"><span class="aring" style="--p:${pct};--c:${a.pal[0][1]}"><b>${pct}%</b></span><div><p class="over">Il tuo armadio</p><h3 style="margin-top:2px">Nei tuoi colori</h3><p class="muted sm" style="margin:4px 0 0">${its.length ? `${good.length} dei ${its.length} capi che porti vicino al viso ti valorizzano.` : 'Aggiungi qualche capo per vedere quanto il tuo armadio è nei tuoi colori.'}</p></div></div>
     ${good.length ? `<p class="over">Ti valorizzano</p><div class="grid c4">${good.slice(0, 12).map(i => tileItem(i)).join('')}</div>` : ''}
     ${bad.length ? `<p class="over">Meglio lontano dal viso</p><div class="grid c4">${bad.slice(0, 12).map(i => tileItem(i)).join('')}</div><p class="muted xs" style="margin:0">Se li indossi, aggiungi vicino al viso una sciarpa, un colletto o un gioiello nei tuoi colori.</p>` : ''}
-    <div class="ck" style="border:0;border-top:1px solid var(--line);border-radius:0;cursor:default;padding:14px 0 0"><span class="gr"><b>Usala negli abbinamenti</b><span class="muted sm" style="display:block">Dress me e Stylist AI preferiscono i tuoi colori vicino al viso</span></span><button class="chip ${a.on ? 'on' : ''}" data-act="armoToggle">${a.on ? 'Attiva' : 'Spenta'}</button></div></div>
+    <div class="ck" style="border:0;border-top:1px solid var(--line);border-radius:0;cursor:default;padding:14px 0 0"><span class="gr"><b>Usala negli abbinamenti</b><span class="muted sm" style="display:block">Dress me e Stylist AI preferiscono i tuoi colori vicino al viso</span></span>${swBtn(a.on, 'armoToggle', 'Usala negli abbinamenti')}</div></div>
   <details class="card aredo"><summary><span class="ag sm" style="background:linear-gradient(135deg,${a.pal[0][1]},${a.pal[2][1]})">${ic('refresh')}</span><span class="gr"><b>Rifai o cambia stagione</b><span class="muted xs" style="display:block">Con un nuovo selfie o scegliendola tu</span></span>${ic('right')}</summary><div class="gap16" style="margin-top:14px">${ways}</div></details>
   <p class="muted xs">L’armocromia è un’indicazione di stile, non una regola: se un colore ti piace e ti fa sentire bene, indossalo.</p></div>`;
 }
@@ -2105,16 +2123,23 @@ function vTrucchi() {
   if (MKZ && !live.some(m => zoneOf(m) === MKZ)) MKZ = '';
   const list = live.filter(m => !MKZ || zoneOf(m) === MKZ), old = live.filter(m => mkState(m) === 'oltre').length, soon = live.filter(m => mkState(m) === 'presto').length;
   const plan = looksOf(today())[0], ids = plan ? lookIds(plan) : TODAY.ids || [];
+  const ZC = {viso: '#E2457E', occhi: '#8B5CF6', labbra: '#C8643E', unghie: '#3FB37A'};
   const tile = m => { const st = mkState(m); return `<button class="tile" data-act="mkOpen" data-id="${m.id}"><div class="ph">${mkPic(m)}${st !== 'ok' ? `<span class="badge ${st}">${st === 'oltre' ? 'Da sostituire' : 'Entro un mese'}</span>` : ''}</div><div class="nm">${esc(mkName(m))}</div><div class="mt">${esc(m.brand || MK_FIN[m.fin] || (MK_ZONES.find(z => z[0] === zoneOf(m)) || [, ''])[1])}</div></button>`; };
-  return `<div class="stack"><div class="top"><div><p class="over">Il tuo beauty case</p><h1>Trucchi</h1></div>${live.length ? `<button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi</button>` : ''}</div>
+  return `<div class="stack mkpage"><div class="top"><div><p class="over">Il tuo beauty case</p><h1>Trucchi</h1></div>${live.length ? `<button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi</button>` : ''}</div>
   ${mkTabs('trucchi')}
-  ${old || soon ? `<div class="washbar mkwarn"><b>${old ? `${old} ${old === 1 ? 'prodotto aperto' : 'prodotti aperti'} da troppo tempo` : `${soon} ${soon === 1 ? 'prodotto' : 'prodotti'} da usare entro un mese`}</b></div>` : ''}
-  ${live.length ? `<div class="chips">${chipsHtml([['', 'Tutti'], ...MK_ZONES.filter(z => live.some(m => zoneOf(m) === z[0]))], MKZ, 'mkZone')}</div>
-  <div class="grid c3 mkgrid">${list.map(tile).join('')}</div>` : `<div class="empty"><h3>Il beauty case è vuoto</h3><p>Aggiungi i prodotti che usi davvero: sotto ogni outfit troverai quali abbinare.</p><button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi un trucco</button></div>`}
-  ${live.length && ids.length && beautyOn() ? `<div class="card"><p class="over" style="margin:0 0 8px">Con il look di oggi</p>${collage(ids)}${plan ? mkLook(today(), plan) : mkPanel(ids, TODAY.occ, todayMk(), 'today')}</div>` : ''}
-  ${done.length ? `<div class="gap8"><p class="over">Finiti</p><div class="card" style="padding:0 16px">${done.map(m => `<div class="li"><div class="mini">${mkPic(m)}</div><div class="gr"><b>${esc(mkName(m))}</b><div class="muted sm">${esc([m.brand, m.code].filter(Boolean).join(' · ') || mkSub(m))}</div></div><button class="btn sm" data-act="mkRebuy" data-id="${m.id}">Ricomprato</button></div>`).join('')}</div></div>` : ''}
-  ${live.length ? `<div class="card mkprem"><h3>Con il Premium</h3><ul><li>Trucco scelto in base alla tua armocromia</li><li>Outfit e trucco insieme dallo Stylist AI</li><li>Beauty già pronto in valigia</li></ul>${isPrem() ? '<p class="muted sm">Sono attivi nel tuo Premium.</p>' : '<button class="btn full" data-act="go" data-to="premium">Scopri il Premium</button>'}</div>` : ''}
-  <div class="row between" style="flex-wrap:nowrap"><span class="gr"><b>Trucco negli outfit</b><span class="muted sm" style="display:block">${beautyOn() ? 'L’abbinamento compare sotto i look' : 'I look non mostrano l’abbinamento'}</span></span><button class="chip ${beautyOn() ? 'on' : ''}" data-act="mkToggle" aria-pressed="${beautyOn()}">${beautyOn() ? 'Attivo' : 'Spento'}</button></div></div>`;
+  ${live.length ? `<section class="mkhero">
+    <div class="mkh-top"><span class="mkh-i">${cic('lips', 34)}</span><span class="gr"><b>${live.length} ${live.length === 1 ? 'prodotto' : 'prodotti'} nel beauty case</b>
+      <span class="mkh-st ${old ? 'bad' : soon ? 'warn' : 'ok'}">${ic(old || soon ? 'temp' : 'check')}${old ? `${old} ${old === 1 ? 'prodotto aperto' : 'prodotti aperti'} da troppo tempo` : soon ? `${soon} da usare entro un mese` : 'Tutti in regola con le scadenze'}</span></span></div>
+    <div class="mkzones" role="group" aria-label="Filtra per zona">${MK_ZONES.map(([z, l]) => { const n = live.filter(m => zoneOf(m) === z).length; return `<button class="${MKZ === z ? 'on' : ''}" data-act="mkZone" data-v="${MKZ === z ? '' : z}" aria-pressed="${MKZ === z}" ${n ? '' : 'disabled'} style="--zc:${ZC[z]}"><b>${n}</b><span>${l}</span></button>`; }).join('')}</div>
+  </section>
+  ${MKZ ? `<div class="row between"><p class="over" style="margin:0">${esc((MK_ZONES.find(z => z[0] === MKZ) || [, ''])[1])} · ${list.length}</p><button class="btn ghost sm" data-act="mkZone" data-v="">Mostra tutti</button></div>` : ''}
+  <div class="grid c3 mkgrid">${list.map(tile).join('')}</div>` : `<div class="mkempty">${cic('lips', 60)}<h3>Il beauty case è vuoto</h3><p class="muted sm">Aggiungi i prodotti che usi davvero: sotto ogni outfit troverai quali abbinare, e ti avviso quando è ora di sostituirli.</p><button class="btn pri" data-act="mkNew">${ic('plus')}Aggiungi un trucco</button></div>`}
+  ${live.length && ids.length && beautyOn() ? `<section class="card scard">${secHd('spark', '#E2457E', 'Con il look di oggi', 'Il trucco che si abbina all’outfit')}${collage(ids)}${plan ? mkLook(today(), plan) : mkPanel(ids, TODAY.occ, todayMk(), 'today')}</section>` : ''}
+  ${done.length ? `<section class="card scard">${secHd('check', '#3FB37A', 'Finiti', 'Toccali quando li ricompri')}<div>${done.map(m => `<div class="li"><div class="mini">${mkPic(m)}</div><div class="gr"><b>${esc(mkName(m))}</b><div class="muted sm">${esc([m.brand, m.code].filter(Boolean).join(' · ') || mkSub(m))}</div></div><button class="btn sm" data-act="mkRebuy" data-id="${m.id}">Ricomprato</button></div>`).join('')}</div></section>` : ''}
+  ${live.length ? `<section class="mkprem2"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="mkp-i">${ic('spark')}</span><span class="gr mkp-t"><span class="over">Premium</span><b>Il trucco giusto, ogni giorno</b></span></div>
+    <ul>${['Trucco scelto in base alla tua armocromia', 'Outfit e trucco insieme dallo Stylist AI', 'Beauty già pronto in valigia'].map(t => `<li>${ic('check')}<span>${t}</span></li>`).join('')}</ul>
+    ${isPrem() ? '<p class="xs" style="margin:0">Sono attivi nel tuo Premium.</p>' : '<button class="btn pri full" data-act="go" data-to="premium">Scopri il Premium</button>'}</section>` : ''}
+  <section class="card"><div class="pzline">${secHd('layers', '#C8643E', 'Trucco negli outfit', beautyOn() ? 'L’abbinamento compare sotto i look' : 'I look non mostrano l’abbinamento')}${swBtn(beautyOn(), 'mkToggle', 'Trucco negli outfit')}</div></section></div>`;
 }
 function shMkItem(id) { DELC = null; openSheet(() => { const m = mkById(id); if (!m) return shTop('Trucco eliminato');
   return `${shTop(esc(mkName(m)), esc((MK_TYPES[m.type] || {l: ''}).l))}<div class="big" style="max-height:240px">${mkPic(m)}</div>
@@ -3045,9 +3070,16 @@ function yearRecap(y) {
   return C;
 }
 function vAnno() {
-  const y = recapYear(), C = yearRecap(y);
-  return `<div class="stack">${backBtn('oggi')}<div><p class="over">Il riepilogo</p><h1>Il tuo ${y} nell’armadio</h1><p class="muted">Scorri le card e condividi quelle che ti piacciono.</p></div>
-  ${C ? `<div class="recap">${C.map((c, k) => `<div class="rc9" style="--rc:${c.color}"><span class="over">${esc(c.over)}</span>${c.big ? `<b class="rbig">${esc(c.big)}</b>` : c.item ? `<span class="rpic">${pic(itemById(c.item))}</span>` : c.outfit ? `<span class="rpic">${collage((S.outfits.find(o => o.id === c.outfit) || {}).items || [])}</span>` : `<span class="rdot"></span>`}<h3>${esc(c.title)}</h3><p>${esc(c.sub)}</p><button class="btn" data-act="recapShare" data-k="${k}">${ic('share')}Condividi</button></div>`).join('')}</div>` : `<div class="empty"><h3>Ancora niente da raccontare</h3><p>Segna cosa indossi: a fine anno qui trovi il tuo riepilogo.</p></div>`}</div>`;
+  const y = recapYear(), C = yearRecap(y), Y = String(y);
+  if (!C) return `<div class="stack">${backBtn('oggi')}<section class="yhero"><span class="yy" aria-hidden="true">${y}</span><p class="over">Il riepilogo</p><h1>Il tuo ${y} nell’armadio</h1></section>
+  <div class="mkempty">${cic('year', 60)}<h3>Ancora niente da raccontare</h3><p class="muted sm">Segna cosa indossi: a fine anno qui trovi il tuo riepilogo, con il capo e il colore dell’anno.</p><button class="btn pri" data-act="go" data-to="armadio">${ic('hanger')}Vai all’armadio</button></div></div>`;
+  const worn = S.items.filter(i => (i.wears || []).some(d => d.slice(0, 4) === Y)).length, lv = levelInfo();
+  return `<div class="stack">${backBtn('oggi')}
+  <section class="yhero"><span class="yy" aria-hidden="true">${y}</span><p class="over">Il riepilogo</p><h1>Il tuo ${y} nell’armadio</h1>
+    <div class="ykpi"><span><b>${esc(C[0].big)}</b><small>giorni vestiti</small></span><span><b>${worn}</b><small>capi indossati</small></span><span><b>${lv.n}</b><small>livello · ${esc(lv.name)}</small></span></div></section>
+  <div class="row between"><p class="over" style="margin:0">Le tue card · ${C.length}</p><span class="muted xs yhint">Scorri ${ic('right')}</span></div>
+  <div class="recap">${C.map((c, k) => `<div class="rc9" style="--rc:${c.color}"><div class="row between" style="flex-wrap:nowrap"><span class="over">${esc(c.over)}</span><em class="rcn">${k + 1}/${C.length}</em></div>${c.big ? `<b class="rbig">${esc(c.big)}</b>` : c.item ? `<span class="rpic">${pic(itemById(c.item))}</span>` : c.outfit ? `<span class="rpic">${collage((S.outfits.find(o => o.id === c.outfit) || {}).items || [])}</span>` : c.icon ? `<span class="ricon">${ic(c.icon)}</span>` : `<span class="rdot"></span>`}<h3>${esc(c.title)}</h3><p>${esc(c.sub)}</p><button class="btn" data-act="recapShare" data-k="${k}">${ic('share')}Condividi</button></div>`).join('')}</div>
+  <p class="muted xs" style="text-align:center;margin:0">Le card si aggiornano ogni volta che segni cosa indossi, fino a fine anno.</p></div>`;
 }
 function recapBanner() { const t = today(), md = t.slice(5); if (!(md >= '12-01' || md <= '01-15')) return ''; const y = recapYear(); if (!yearRecap(y) || (S.profile && S.profile.recapHide === String(y))) return '';
   return `<button class="card row recapb" data-act="go" data-to="anno">${cic('year', 34)}<span class="gr"><b>Il tuo ${y} nell’armadio è pronto</b><span class="muted sm" style="display:block">Capo dell’anno, colore dell’anno e molto altro</span></span>${ic('right')}</button>`; }

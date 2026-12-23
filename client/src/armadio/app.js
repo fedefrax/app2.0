@@ -3448,14 +3448,15 @@ if (!window.__armNt) { window.__armNt = 1; document.addEventListener('change', e
 const rwPending = () => { const out = [];
   for (const g of S.goals || []) { if (g.archived || !GT[g.type]) continue; if (g.claimed === false) out.push({g, w: ''}); for (const w of g.wkPend || []) out.push({g, w}); }
   return out; };
+const RWGIFT = `<svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 10c-1.6-3.8-6.4-5.6-7.4-3.2C7.8 8.8 11.4 10 16 10Zm0 0c1.6-3.8 6.4-5.6 7.4-3.2.8 2-2.8 3.2-7.4 3.2Z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><rect x="6" y="14.5" width="20" height="13" rx="2.6" fill="#fff"/><rect x="4" y="10" width="24" height="6" rx="2.2" fill="#fff"/><rect x="14.3" y="10" width="3.4" height="17.5" fill="#E07A3A"/><path d="M6 17h20" stroke="rgba(0,0,0,.08)" stroke-width="1.4"/></svg>`;
 function rwBar() {
   let el = document.getElementById('rwbar');
   if (!el) { el = document.createElement('div'); el.id = 'rwbar'; el.className = 'rwwrap'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   const list = S.profile && !OB.edit ? rwPending() : [];
   document.body.classList.toggle('rwon', !!list.length);
   if (!list.length) { el.hidden = true; el.innerHTML = ''; return; }
-  const {g, w} = list[0], gain = w ? 30 : g.type === 'custom' ? 60 : 100;
-  const html = `<button class="rwbar" data-act="rwClaim" data-id="${g.id}" data-w="${w}"><span class="rwic">${ic('trophy')}</span><span class="gr"><b>${w ? 'Settimana pianificata!' : 'Obiettivo raggiunto!'}</b><span class="rwsub">${esc(GT[g.type].lab(g))}${list.length > 1 ? ` · e altre ${list.length - 1}` : ''}</span></span><span class="rwgo">Riscatta<br><b>+${gain}</b></span></button>`;
+  const {g, w} = list[0], gain = w ? 30 : g.type === 'custom' ? 60 : 100, tot = list.reduce((n, x) => n + (x.w ? 30 : x.g.type === 'custom' ? 60 : 100), 0);
+  const html = `<button class="rwfab" data-act="rwClaim" data-id="${g.id}" data-w="${w}" aria-label="Riscatta ${gain} punti: ${esc(w ? 'settimana pianificata' : 'obiettivo raggiunto')}, ${esc(GT[g.type].lab(g))}${list.length > 1 ? `. In tutto ${tot} punti da riscattare` : ''}"><span class="rwring" aria-hidden="true"></span><span class="rwcoin" aria-hidden="true">${RWGIFT}</span><i class="rwsp s1" aria-hidden="true"></i><i class="rwsp s2" aria-hidden="true"></i><i class="rwsp s3" aria-hidden="true"></i><span class="rwpts" aria-hidden="true">+${gain}</span>${list.length > 1 ? `<span class="rwn" aria-hidden="true">${list.length}</span>` : ''}<span class="rwtip" aria-hidden="true">${w ? 'Settimana pianificata!' : 'Obiettivo raggiunto!'}<b>Tocca per riscattare</b></span></button>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   el.hidden = false;
 }

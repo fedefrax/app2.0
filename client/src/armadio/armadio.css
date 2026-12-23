@@ -812,7 +812,6 @@ input[type=time]{min-height:46px;width:100%;padding:10px 14px;font-size:16px;bor
 @keyframes rwin{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
 @keyframes rwpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .calm .rwbar,.calm .rwic{animation:none}
-.rwon #app{padding-top:78px}
 
 /* ---------- senza connessione ---------- */
 .offbar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:34;padding:7px 14px;border-radius:99px;background:#1A1714;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap}
@@ -950,3 +949,30 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 .gadd-b{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;color:inherit;font:inherit}
 .gadd-b>span:last-child{display:grid;gap:1px;min-width:0}.gadd-b b{font-size:14px}
 .garch summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+
+/* ricompensa da riscattare: icona regalo in alto */
+.rwwrap{width:auto}
+.rwfab{position:relative;display:grid;place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:rwdrop .7s cubic-bezier(.2,1.5,.4,1) both,rwbob 3.2s ease-in-out .7s infinite}
+.rwfab:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.rwfab:active .rwcoin{transform:scale(.92)}
+.rwring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FFE9A8,#F2A93B,var(--clay),#FFD36B,#FFE9A8);animation:rwspin 3.5s linear infinite;box-shadow:0 0 0 6px color-mix(in srgb,#F2A93B 18%,transparent),0 10px 28px color-mix(in srgb,var(--clay) 40%,transparent)}
+.rwring::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:var(--ground)}
+.rwcoin{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFE596,#F4B04A 52%,var(--clay) 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,0,0,.12);transition:transform .15s;overflow:hidden}
+.rwcoin::after{content:"";position:absolute;top:-20%;left:-60%;width:40%;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:rotate(20deg);animation:rwshine 2.8s ease-in-out 1s infinite}
+.rwcoin svg{position:relative;filter:drop-shadow(0 1px 1px rgba(120,50,10,.35));animation:rwwig 2.8s ease-in-out 1s infinite;transform-origin:50% 80%}
+.rwpts{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);padding:2px 9px;border-radius:99px;background:var(--surface);border:1px solid color-mix(in srgb,var(--clay) 30%,var(--line));color:var(--clay);font-size:12.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;box-shadow:0 3px 10px rgba(26,23,20,.14)}
+.rwn{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;display:grid;place-items:center;background:var(--ink);color:var(--on-ink);font-size:11px;font-weight:800;border:2px solid var(--ground)}
+.rwsp{position:absolute;width:10px;height:10px;background:#F4B04A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:rwtw 1.9s ease-in-out infinite}
+.rwsp.s1{top:-4px;left:2px}.rwsp.s2{top:10px;right:-12px;width:8px;height:8px;animation-delay:.6s}.rwsp.s3{bottom:6px;left:-12px;width:7px;height:7px;animation-delay:1.2s;background:var(--clay)}
+.rwtip{position:absolute;left:50%;top:calc(100% + 20px);justify-items:center;display:grid;gap:1px;padding:8px 12px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:13px;font-weight:700;white-space:nowrap;text-align:center;pointer-events:none;box-shadow:0 8px 22px rgba(26,23,20,.22);animation:rwtip 5s ease .8s both}
+.rwtip b{font-size:11.5px;font-weight:600;opacity:.75}
+.rwtip::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;background:var(--ink);transform:rotate(45deg)}
+@keyframes rwdrop{from{transform:translateY(-140%) scale(.4);opacity:0}}
+@keyframes rwbob{50%{transform:translateY(-4px)}}
+@keyframes rwspin{to{transform:rotate(360deg)}}
+@keyframes rwshine{0%,55%{left:-60%}100%{left:130%}}
+@keyframes rwwig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-10deg)}82%{transform:rotate(9deg)}88%{transform:rotate(-6deg)}94%{transform:rotate(3deg)}}
+@keyframes rwtw{0%,100%{transform:scale(.4) rotate(0);opacity:.3}50%{transform:scale(1) rotate(45deg);opacity:1}}
+@keyframes rwtip{0%{opacity:0;transform:translate(-50%,-6px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+.calm .rwfab,.calm .rwring,.calm .rwcoin::after,.calm .rwcoin svg,.calm .rwsp{animation:none}.calm .rwtip{animation:rwtip 5s ease .3s both}
+.rwon #app{padding-top:82px}

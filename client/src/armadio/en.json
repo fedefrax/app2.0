@@ -3019,5 +3019,11 @@
 "Aggiungi un desiderio": "Add a wish",
 "Non ne hai": "You have none",
 "Ne hai già {0}": "You already have {0}",
-"ultimo {0} giorni fa": "last {0} days ago"
+"ultimo {0} giorni fa": "last {0} days ago",
+"Scorri le righe · {0} blocca": "Swipe the rows · {0} lock",
+"Scorri le righe ·": "Swipe the rows ·",
+"blocca": "lock",
+"Capo precedente: {0}": "Previous item: {0}",
+"Capo successivo: {0}": "Next item: {0}",
+"{0} capo nel look": "{0} item in the look"
 }

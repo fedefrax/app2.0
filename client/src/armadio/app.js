@@ -1845,8 +1845,8 @@ function drawComposer() {
   const z = $('#composer'); if (!z || !CP) return;
   const rows = cpRows(), lays = [[2, 'Abito e scarpe'], [3, 'Sopra, sotto e scarpe'], [4, 'Con capospalla']];
   const nf = (CP.f.sea ? 1 : 0) + (CP.f.cat ? 1 : 0) + (CP.f.clean ? 0 : 1);
-  z.innerHTML = `<div class="cp-top"><button class="zb2" data-act="cpClose" aria-label="Chiudi">${ic('x')}</button><div class="cp-tt"><b>${CP.o ? 'Modifica outfit' : 'Crea outfit'}</b><span class="xs muted">${Object.values(CP.sel).filter(Boolean).length + (CP.extra || []).length} capi nel look</span></div><span style="width:44px"></span></div>
-  <div class="cp-bar"><button class="cp-f ${nf || CP.fopen ? 'on' : ''}" data-act="cpFilter" aria-expanded="${CP.fopen}" aria-label="Filtri">${ic('filter')}${nf ? `<span>${nf}</span>` : ''}</button><span class="muted xs">Scorri ogni riga · ${ic('pin')} blocca un capo</span><button class="btn pri" data-act="cpSave">Salva</button></div>
+  z.innerHTML = `<div class="cp-top"><button class="zb2" data-act="cpClose" aria-label="Chiudi">${ic('x')}</button><div class="cp-tt"><b>${CP.o ? 'Modifica outfit' : 'Crea outfit'}</b><span class="xs muted" id="cpCount"></span></div><span class="cp-look" id="cpLook" aria-hidden="true"></span></div>
+  <div class="cp-bar"><button class="cp-f ${nf || CP.fopen ? 'on' : ''}" data-act="cpFilter" aria-expanded="${CP.fopen}" aria-label="Filtri">${ic('filter')}${nf ? `<span>${nf}</span>` : ''}</button><span class="cp-hint">Scorri le righe · ${ic('pin')} blocca</span><button class="btn pri" data-act="cpSave">${ic('check')}Salva</button></div>
   ${CP.fopen ? `<div class="cp-fp"><div class="chips">${chipsHtml([['', 'Tutte le stagioni'], ...SEASONS.map(x => [x, x])], CP.f.sea, 'cpSea')}</div>
     ${ucats().length ? `<div class="chips">${chipsHtml([['', 'Tutte le categorie'], ...ucats().map(c => [c.id, c.n])], CP.f.cat, 'cpCat')}</div>` : ''}
     <div class="chips"><button class="chip ${CP.f.clean ? 'on' : ''}" data-act="cpClean">Nascondi i capi da lavare</button></div></div>` : ''}
@@ -1855,21 +1855,28 @@ function drawComposer() {
       ...list.map(i => `<div class="cpit ${CP.sel[r] === i.id ? 'cur' : ''}" data-id="${i.id}"><button class="cpph" style="--tint:${HEX[i.color] || 'transparent'}" data-act="cpTap" data-r="${r}" data-id="${i.id}" aria-label="${esc(i.name)}">${pic(i)}${isDirty(i) ? `<span class="wbadge">${ic('wash')}</span>` : ''}</button><button class="cppin ${CP.pin[r] && CP.sel[r] === i.id ? 'on' : ''}" data-act="cpPin" data-r="${r}" aria-label="${CP.pin[r] ? 'Sblocca' : 'Blocca'} ${esc(i.name)}">${ic('pin')}</button><span class="cpnm">${esc(i.name)}</span></div>`)];
     const lab = (r === 'top' || r === 'dress') && CP.layers ? (r === 'top' ? 'Sopra · base' : 'Abito · base') : R.l;
     const ctl = (r === 'top' || r === 'dress') && (CP.layers || 0) < 2 ? `<button class="cpadd" data-act="cpLayer">${ic('plus')}strato</button>` : (r === 'top2' && CP.layers === 1) || r === 'top3' ? `<button class="cpadd" data-act="cpLayerDel" aria-label="Togli questo strato">${ic('x')}</button>` : '';
-    return `<section class="cprow" data-r="${r}"><span class="cplab"><i style="background:${({top: '#4F7DF0', top2: '#8B5CF6', top3: '#E2457E', dress: '#E2457E', bottom: '#3FB37A', shoes: '#8B5E3C', outer: '#E0A22A', acc: '#F0643A'})[r] || 'var(--clay)'}"></i>${lab}${ctl}</span>${list.length || R.opt ? `<div class="cpcar" data-r="${r}">${cards.join('')}</div>` : `<div class="cpempty">Nessun capo qui${nf ? ' con questi filtri' : ''}${r === 'dress' ? ': prova la vista con 3 righe' : ''}.</div>`}</section>`; }).join('')}</div>
+    const col = ({top: '#4F7DF0', top2: '#8B5CF6', top3: '#E2457E', dress: '#E2457E', bottom: '#3FB37A', shoes: '#8B5E3C', outer: '#E0A22A', acc: '#F0643A'})[r] || 'var(--clay)', sil = ({top: 'tshirt', top2: 'maglioni', top3: 'camicie', dress: 'abiti', bottom: 'pantaloni', shoes: 'sneakers', outer: 'giacche', acc: 'borse'})[r] || 'tshirt';
+    const arr = list.length + (R.opt ? 1 : 0) > 1 ? `<button class="cparr l" data-act="cpStep" data-r="${r}" data-d="-1" aria-label="Capo precedente: ${esc(lab)}">${ic('left')}</button><button class="cparr r" data-act="cpStep" data-r="${r}" data-d="1" aria-label="Capo successivo: ${esc(lab)}">${ic('right')}</button>` : '';
+    return `<section class="cprow" data-r="${r}" style="--rc:${col}"><span class="cplab"><i>${miniSil(sil)}</i>${lab}<em>${list.length}</em>${ctl}</span>${list.length || R.opt ? `<div class="cpcar" data-r="${r}">${cards.join('')}</div>${arr}` : `<div class="cpempty">Nessun capo qui${nf ? ' con questi filtri' : ''}${r === 'dress' ? ': prova la vista con 3 righe' : ''}.</div>`}</section>`; }).join('')}</div>
   <div class="cp-mk" id="cpmk"></div>
   <div class="cp-dock"><div class="cp-seg" role="group" aria-label="Righe">${[[2, 'Abito', 'abiti', 'Abito e scarpe'], [3, 'Base', 'tshirt', 'Sopra, sotto e scarpe'], [4, 'Strati', 'giacche', 'Con capospalla']].map(([n, l, sub, t]) => `<button class="cp-l ${CP.lay === n ? 'on' : ''}" data-act="cpLay" data-v="${n}" aria-pressed="${CP.lay === n}" title="${t}">${miniSil(sub)}<span>${l}</span></button>`).join('')}</div><button class="cp-l cp-acc ${CP.acc ? 'on' : ''}" data-act="cpAcc" aria-pressed="${CP.acc}" title="Aggiungi la riga degli accessori">${miniSil('borse')}<span>Accessori</span></button><button class="cp-mix" data-act="cpDice">${ic('shuffle')}<span>Mescola</span></button></div>`;
-  drawCpMk();
+  drawCpMk(); cpLookPrev();
   z.querySelectorAll('.cpcar').forEach(car => { const cur = car.querySelector('.cpit.cur') || car.querySelector('.cpit'); if (cur) { car.scrollLeft = cur.offsetLeft - (car.clientWidth - cur.offsetWidth) / 2; if (!cur.classList.contains('cur')) cpPick(car); }
     let tm; car.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => cpPick(car), 90); }, {passive: true}); });
 }
 const miniSil = sub => `<svg viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="${SH[sub]}" fill="currentColor"/></svg>`;
 const layGlyph = n => { const h = 16 / n; let r = ''; for (let k = 0; k < n; k++) r += `<rect x="3" y="${4 + k * h + .8}" width="18" height="${h - 1.6}" rx="1.5"/>`; return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${r}</svg>`; };
+/* anteprima del look in alto: i capi scelti in piccolo, uno sopra l'altro */
+function cpLookPrev() {
+  const ids = cpIds(), el = $('#cpLook'), n = $('#cpCount'); if (n) n.textContent = `${ids.length} ${ids.length === 1 ? 'capo' : 'capi'} nel look`;
+  if (el) el.innerHTML = ids.slice(0, 4).map(id => { const i = itemById(id); return i ? `<span>${pic(i)}</span>` : ''; }).join('') + (ids.length > 4 ? `<span class="more">+${ids.length - 4}</span>` : '');
+}
 function cpPick(car) {
   const mid = car.scrollLeft + car.clientWidth / 2; let best = null, bd = 1e9;
   car.querySelectorAll('.cpit').forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = el; } });
   if (!best) return; const r = car.dataset.r, id = best.dataset.id || null;
   if (CP.sel[r] !== id && CP.pin[r]) CP.pin[r] = false;
-  const chg = CP.sel[r] !== id; CP.sel[r] = id; if (chg) drawCpMk(); car.querySelectorAll('.cpit').forEach(el => el.classList.toggle('cur', el === best));
+  const chg = CP.sel[r] !== id; CP.sel[r] = id; if (chg) { drawCpMk(); cpLookPrev(); } car.querySelectorAll('.cpit').forEach(el => el.classList.toggle('cur', el === best));
   car.querySelectorAll('.cppin').forEach(b => b.classList.toggle('on', !!CP.pin[r] && b.closest('.cpit') === best));
 }
 function cpScrollTo(r, id, smooth = true) {
@@ -2387,6 +2394,7 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  cpStep: e => { const car = document.querySelector(`.cpcar[data-r="${e.dataset.r}"]`); if (!car) return; const its = [...car.querySelectorAll('.cpit')], k = its.findIndex(x => x.classList.contains('cur')), t = its[Math.max(0, Math.min(its.length - 1, k + Number(e.dataset.d)))]; if (t) car.scrollTo({left: t.offsetLeft - (car.clientWidth - t.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); },
   rwOpen: () => shRewards(),
   gAuto: async () => { S.profile.goalsAuto = !gAutoOn(); if (gAutoOn()) S.profile.gSkip = {}; await saveProfile(); render(); toast(gAutoOn() ? 'Obiettivi automatici attivi' : 'Obiettivi automatici spenti'); if (gAutoOn()) autoGoals(); },
   fMore: () => { F.more = !F.more; reSheet(); },

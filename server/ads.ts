@@ -20,7 +20,7 @@ import crypto from "crypto";
 import { storage } from "./storage";
 import { currentUserId } from "./auth";
 import { premiumOf } from "./billing";
-import { dayOf } from "./rewards";
+import { dayOf, stylistGoalBonus } from "./rewards";
 
 export const ADS_KEY = "sys_ads"; // documento protetto: { day, n, tx: [ultimi id delle transazioni AdMob] }
 const STYLIST_KEY = "sys_stylist";
@@ -40,7 +40,7 @@ async function stylistUse(userId: string) {
   const month = dayOf(Date.now()).slice(0, 7);
   const d = (await storage.getDocs(userId)).find((x) => x.key === STYLIST_KEY)?.value as { month?: string; n?: number } | undefined;
   const used = d?.month === month ? Number(d.n) || 0 : 0;
-  return { month, used, left: Math.max(0, STYLIST_FREE_MONTHLY() - used) };
+  return { month, used, left: Math.max(0, STYLIST_FREE_MONTHLY() + (await stylistGoalBonus(userId)) - used) };
 }
 
 /** Chi può guardare un video adesso, e perché no. */

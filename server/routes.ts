@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import { storage } from "./storage";
-import { recordDoc, verify, dayOf } from "./rewards";
+import { recordDoc, verify, dayOf, stylistGoalBonus } from "./rewards";
 import { registerImages, extractImages, inlineImages, gcLater } from "./images";
 import { registerBilling, premiumOf, requirePremium, countAiCall, paymentsOn } from "./billing";
 import { registerAds, registerAdsCallback } from "./ads";
@@ -81,7 +81,8 @@ async function stylistQuota(userId: string) {
   const month = dayOf(Date.now()).slice(0, 7);
   const d = (await storage.getDocs(userId)).find((x) => x.key === STYLIST_KEY)?.value as { month?: string; n: number } | undefined;
   const used = d?.month === month ? d.n : 0;
-  return { month, used, left: Math.max(0, STYLIST_FREE_MONTHLY - used), limit: STYLIST_FREE_MONTHLY };
+  const bonus = await stylistGoalBonus(userId), limit = STYLIST_FREE_MONTHLY + bonus; // +1 per ogni obiettivo raggiunto nel mese
+  return { month, used, left: Math.max(0, limit - used), limit, bonus };
 }
 
 function aiError(res: Response, error: unknown) {

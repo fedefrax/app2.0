@@ -877,6 +877,7 @@ const CI = {
   plan: `<rect x="5" y="7" width="22" height="20" rx="3" fill="${CK.w}"/><path d="M5 10a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v3H5Z" fill="${CK.c}"/><path d="M11 4.5v5M21 4.5v5"/><path d="M11 20l3 3 6.5-6.5" stroke="${CK.s}" stroke-width="2.6"/>`,
   coin: `<circle cx="16" cy="16" r="11" fill="${CK.b}"/><circle cx="16" cy="16" r="7.8" stroke-opacity=".35"/><path d="M19.5 12.2a4.2 4.2 0 1 0 0 7.6M10.8 14.8h6.4M10.8 17.4h6.4"/>`,
   year: `<path d="M11 19l-3.5 9.5 4.2-1.4 2.6 3.6 2.4-8.4" fill="${CK.c}"/><path d="M21 19l3.5 9.5-4.2-1.4-2.6 3.6-2.4-8.4" fill="${CK.p}"/><circle cx="16" cy="13" r="9" fill="${CK.b}"/><path d="M16 8.3l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="${CK.c}"/>`,
+  flame: `<path d="M16 28.5c-5.2 0-8.8-3.4-8.8-8.2 0-4.8 3.6-7.4 5.2-11.8 1.2 2.3 2.6 3.5 3.9 4C16.8 8.6 18.4 5.5 21.2 4c-.4 4.1 3.1 7.2 3.7 10.9.4 2.4.1 3.9-.3 5.5-1.1 4.7-4.4 8.1-8.6 8.1Z" fill="${CK.c}"/><path d="M16 27.3c-2.3 0-3.9-1.6-3.9-3.9 0-2.5 2.1-3.7 3.2-6 1.4 2.1 4.6 3.4 4.6 6.1 0 2.2-1.6 3.8-3.9 3.8Z" fill="${CK.b}"/>`,
   flag: `<path d="M8 28V4.5"/><path d="M8 6h15.5l-3.6 5 3.6 5H8Z" fill="${CK.c}"/><circle cx="8" cy="28" r="1.4" fill="#1A1714"/>`
 };
 const PXP = {"k": "#2B211B", "c": "#E0703F", "C": "#A8442A", "s": "#B5C4A4", "S": "#6E8460", "b": "#F5DC8C", "B": "#D9A73A", "p": "#F2C9BD", "P": "#D98C99", "w": "#FFFDFA", "g": "#D9D2C8", "G": "#A39A8E", "l": "#D3C2EC", "L": "#9B83C4", "d": "#8FB0D6", "D": "#4E6E9A", "h": "#FFFFFF", "o": "#F29A4A"};
@@ -941,8 +942,8 @@ function glSvg(n, s) {
 }
 const iconStyle = () => (isPrem() && S.profile && S.profile.icons) || 'soft';
 const cic = (n, s = 28) => iconStyle() === 'glass' && GLI[n] ? glSvg(n, Math.round(s * 1.15)) : iconStyle() === 'pixel' && PXI[n] ? pxSvg(n, Math.max(16, Math.round(s / 16) * 16)) : `<svg class="cic" viewBox="0 0 32 32" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n] || ''}</svg>`;
-const GCI = {wear: 'wear', revive: 'revive', nobuy: 'nobuy', second: 'second', outfits: 'layers', plan: 'plan', cpw: 'coin', custom: 'flag'};
-const GI = {wear: ['hanger', 'sage'], revive: ['recycle', 'butter'], nobuy: ['nobag', 'blush'], second: ['tag', 'sage'], outfits: ['layers', 'clay'], plan: ['calcheck', 'butter'], cpw: ['coin', 'sage'], custom: ['flag', 'blush']};
+const GCI = {wear: 'wear', revive: 'revive', nobuy: 'nobuy', second: 'second', outfits: 'layers', plan: 'plan', cpw: 'coin', custom: 'flag', streak: 'flame'};
+const GI = {wear: ['hanger', 'sage'], revive: ['recycle', 'butter'], nobuy: ['nobag', 'blush'], second: ['tag', 'sage'], outfits: ['layers', 'clay'], plan: ['calcheck', 'butter'], cpw: ['coin', 'sage'], custom: ['flag', 'blush'], streak: ['flame', 'clay']};
 const gIcon = (type, st, small) => { const [i, c] = GI[type] || GI.custom, done = st === 'done' || st === 'week';
   return `<span class="gi ${small ? 's' : ''}" style="background:color-mix(in srgb,var(--${c}) 45%,var(--surface))${st === 'broken' || st === 'expired' ? ';opacity:.55' : ''}">${cic(GCI[type] || 'flag', small ? 22 : 30)}${done ? `<span class="ok">${ic('check')}</span>` : ''}</span>`; };
 const lastBefore = (it, d) => (it.wears || []).filter(x => x < d).sort().pop();
@@ -1033,11 +1034,15 @@ const MEDALS = {
   wear: ['Armadio vivo', 'Indossa una buona parte dei tuoi capi'], revive: ['Riscoperta', 'Rimetti in circolo i capi dimenticati'],
   nobuy: ['Mano ferma', 'Completa una pausa acquisti'], second: ['Seconda vita', 'Compra solo di seconda mano per un periodo'],
   outfits: ['Mix & match', 'Crea nuovi outfit con quello che hai'], plan: ['Regia', 'Pianifica la settimana'],
-  cpw: ['Buon investimento', 'Abbassa il costo per utilizzo'], custom: ['Parola data', 'Completa un obiettivo tuo']
+  cpw: ['Buon investimento', 'Abbassa il costo per utilizzo'], custom: ['Parola data', 'Completa un obiettivo tuo'],
+  streak: ['Costanza', 'Segna cosa indossi per tanti giorni di fila']
 };
 const TIERS = [[1, 'Bronzo', '#C98B5A'], [3, 'Argento', '#AEB4BB'], [5, 'Oro', '#E2B649']];
 const LEVELS = [[0, 'Curiosità'], [150, 'Scoperta'], [400, 'Passione'], [800, 'Stile'], [1500, 'Musa']];
-const wonCount = type => (S.goals || []).reduce((n, g) => n + (g.type !== type ? 0 : RS ? (type === 'plan' ? RS.weeks[g.id] || 0 : RS.goals[g.id] && RS.goals[g.id].ok ? 1 : 0) : type === 'plan' ? (g.weeks || []).length : g.doneAt ? 1 : 0), 0);
+/* serie di giorni: traguardi e punti extra (uguali a server/rewards.ts) */
+const STK_MS = [[7, 20], [30, 75], [100, 200]], STKD = STK_MS.map(x => x[0]);
+const stkBonus = best => STK_MS.reduce((s, [d, p]) => s + (best >= d ? p : 0), 0);
+const wonCount = type => type === 'streak' ? (b => b >= 100 ? 5 : b >= 30 ? 3 : b >= 7 ? 1 : 0)(streakInfo().best) : (S.goals || []).reduce((n, g) => n + (g.type !== type ? 0 : RS ? (type === 'plan' ? RS.weeks[g.id] || 0 : RS.goals[g.id] && RS.goals[g.id].ok ? 1 : 0) : type === 'plan' ? (g.weeks || []).length : g.doneAt ? 1 : 0), 0);
 const tierOf = n => { let t = null; for (const x of TIERS) if (n >= x[0]) t = x; return t; };
 const nextTier = n => TIERS.find(x => n < x[0]);
 function wornDays() { const D = new Set(); for (const i of S.items) for (const d of i.wears || []) D.add(d); for (const [d, p] of Object.entries(S.plans || {})) if (p && p.worn) D.add(d); return D; }
@@ -1061,7 +1066,7 @@ const goalVerifyNote = (g, r) => { if (!RS || !['done', 'week'].includes(r.state
 function points() {
   if (RS) return RS.points;
   let p = 0; for (const g of S.goals || []) { if (g.type === 'plan') p += (g.weeks || []).length * 30; else if (g.doneAt) p += g.type === 'custom' ? 60 : 100; }
-  return p + wornDays().size * 2 + starterPts();
+  return p + wornDays().size * 2 + starterPts() + stkBonus(streakInfo().best);
 }
 function levelInfo() { const p = points(); let i = 0; LEVELS.forEach((l, k) => { if (p >= l[0]) i = k; });
   const nx = LEVELS[i + 1]; return {p, n: i + 1, name: LEVELS[i][1], next: nx ? nx[0] : null, nextName: nx ? nx[1] : '', pct: nx ? (p - LEVELS[i][0]) / (nx[0] - LEVELS[i][0]) * 100 : 100}; }
@@ -1098,27 +1103,37 @@ function rewardsCard() {
     <div class="gap8"><div class="lvbar"><i style="width:${lv.pct}%;background:linear-gradient(90deg,${curC[1]},${nextC[1]})"></i></div>
       <p class="muted xs" style="margin:0">${lv.next ? `Ancora <b style="color:var(--ink)">${lv.next - lv.p} punti</b> per ${esc(lv.nextName)}` : 'Hai raggiunto il livello massimo'}</p></div>
     <div class="lvpath">${LEVELS.map((l, k) => { const n = k + 1, st2 = n < lv.n ? 'done' : n === lv.n ? 'cur' : ''; return `<div class="lvn ${st2}"><span style="${n <= lv.n ? `background:${lvGrad(n)}` : ''}">${n <= lv.n ? ic(LVICO[k]) : `<small>${n}</small>`}</span><em>${esc(l[1])}</em></div>`; }).join('')}</div>
-    <div class="streak2"><span class="flm ${st.cur ? 'on' : ''}">${ic('flame')}</span><div class="gr"><b>${st.cur} ${st.cur === 1 ? 'giorno' : 'giorni'} di fila</b><span class="muted xs" style="display:block">${st.today ? 'Oggi è segnato.' : st.cur ? 'Segna cosa indossi oggi per continuare.' : 'Segna cosa indossi per iniziare una serie.'} Record: ${st.best}</span>
+    <div class="streak2"><span class="flm ${st.cur ? 'on' : ''}">${ic('flame')}</span><div class="gr"><b>${st.cur} ${st.cur === 1 ? 'giorno' : 'giorni'} di fila</b><span class="muted xs" style="display:block">${st.today ? 'Oggi è segnato.' : st.cur ? 'Segna cosa indossi oggi per continuare.' : 'Segna cosa indossi per iniziare una serie.'} Record: ${st.best}${(m => m ? `. Prossimo traguardo: ${m[0]} giorni (+${m[1]} punti)` : '')(STK_MS.find(x => st.best < x[0]))}</span>
       <div class="wk">${week.map(d => `<span class="${D.has(d) ? 'on' : ''} ${d === t ? 'td' : ''}"><i>${D.has(d) ? ic('check') : ''}</i><small>${parse(d).toLocaleDateString(LOC, {weekday: 'narrow'})}</small></span>`).join('')}</div></div></div>
     <div class="gap8"><div class="row between"><p class="over">Medaglie</p><span class="muted xs">${Object.keys(MEDALS).filter(k => wonCount(k)).length} di ${Object.keys(MEDALS).length}</span></div><div class="medals">${Object.keys(MEDALS).map(k => { const n = wonCount(k), tr = tierOf(n); return `<button class="mdl" data-act="rwMedal" data-v="${k}">${medalSvg(k, tr, 52)}<span>${esc(MEDALS[k][0])}</span></button>`; }).join('')}</div></div>
     ${lvRewardsHtml()}
     <div class="gap8"><p class="over">Come guadagni punti</p><div class="ptchips">
       <span style="--c:#3FB37A">${ic('check')}<b>+10</b> primo passo</span><span style="--c:#E0A22A">${ic('trophy')}<b>+100</b> obiettivo</span>
-      <span style="--c:#4F7DF0">${ic('calcheck')}<b>+30</b> settimana pianificata</span><span style="--c:#F0643A">${ic('hanger')}<b>+2</b> al giorno, se segni cosa indossi</span></div></div></div>`;
+      <span style="--c:#4F7DF0">${ic('calcheck')}<b>+30</b> settimana pianificata</span><span style="--c:#F0643A">${ic('hanger')}<b>+2</b> al giorno, se segni cosa indossi</span>
+      <span style="--c:#E0A22A">${ic('flame')}<b>+20 · +75 · +200</b> serie di 7, 30 e 100 giorni</span>${isPrem() ? '' : `<span style="--c:#8B5CF6">${ic('spark')}<b>+1</b> Stylist AI per ogni obiettivo</span>`}</div></div></div>`;
 }
 function shMedal(type) { openSheet(() => { const n = wonCount(type), t = tierOf(n), nx = nextTier(n), [name, how] = MEDALS[type];
   return `${shTop(esc(name), t ? 'Medaglia · ' + t[1] : 'Medaglia da conquistare')}<div class="gap16" style="text-align:center"><div style="display:grid;place-items:center">${medalSvg(type, t, 120)}</div>
-  <p class="muted" style="margin:0">${esc(how)}. ${type === 'plan' ? `Settimane completate: ${n}` : `Obiettivi raggiunti: ${n}`}.</p>
-  <div class="tiers">${TIERS.map(x => `<span class="${n >= x[0] ? 'on' : ''}" style="--mc:${x[2]}"><i></i>${x[1]} · ${x[0]}</span>`).join('')}</div>
-  ${nx ? `<p class="sm" style="margin:0">Ancora ${nx[0] - n} per il ${nx[1].toLowerCase()}.</p>` : `<p class="sm" style="margin:0">Hai la medaglia d’oro. ${G('Bravissima', 'Bravissimo', 'Ottimo lavoro')}!</p>`}
-  ${t ? `<button class="btn pri full" data-act="rwShareMedal" data-v="${type}">${ic('share')}Condividi nelle storie</button>` : `<button class="btn pri full" data-act="gQuick" data-v="${type}">Inizia un obiettivo</button>`}</div>`; }); }
+  <p class="muted" style="margin:0">${esc(how)}. ${type === 'streak' ? `Il tuo record: ${streakInfo().best} giorni di fila` : type === 'plan' ? `Settimane completate: ${n}` : `Obiettivi raggiunti: ${n}`}.</p>
+  <div class="tiers">${TIERS.map(x => `<span class="${n >= x[0] ? 'on' : ''}" style="--mc:${x[2]}"><i></i>${x[1]} · ${type === 'streak' ? STKD[TIERS.indexOf(x)] + ' giorni' : x[0]}</span>`).join('')}</div>
+  ${nx ? `<p class="sm" style="margin:0">${type === 'streak' ? `Ancora ${STKD[TIERS.indexOf(nx)] - streakInfo().best} giorni di fila per il ${nx[1].toLowerCase()}.` : `Ancora ${nx[0] - n} per il ${nx[1].toLowerCase()}.`}</p>` : `<p class="sm" style="margin:0">Hai la medaglia d’oro. ${G('Bravissima', 'Bravissimo', 'Ottimo lavoro')}!</p>`}
+  ${t ? `<button class="btn pri full" data-act="rwShareMedal" data-v="${type}">${ic('share')}Condividi nelle storie</button>` : type === 'streak' ? `<button class="btn pri full" data-act="go" data-to="oggi">Segna cosa indossi oggi</button>` : `<button class="btn pri full" data-act="gQuick" data-v="${type}">Inizia un obiettivo</button>`}</div>`; }); }
 function shCelebrate(id) { const g = (S.goals || []).find(x => x.id === id); if (!g) return; const n = wonCount(g.type), t = tierOf(n), lv = levelInfo(), gain = g.type === 'plan' ? 30 : g.type === 'custom' ? 60 : 100;
   openSheet(() => `${shTop('Obiettivo raggiunto!', esc(GT[g.type].t))}<div class="gap16 celeb"><div class="confetti" aria-hidden="true">${[...Array(18)].map((_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 6) * .12}s;--c:var(--${['clay', 'sage', 'butter', 'blush'][k % 4]})"></i>`).join('')}</div>
   <div style="display:grid;place-items:center">${medalSvg(g.type, t || TIERS[0], 110)}</div>
   <h3 style="text-align:center;margin:0">${esc(GT[g.type].lab(g))}</h3>
   <p style="text-align:center;margin:0" class="sm"><b>+${gain} punti</b> · ${t ? `medaglia ${esc(MEDALS[g.type][0])} (${t[1].toLowerCase()})` : esc(MEDALS[g.type][0])} · livello ${lv.n}, ${esc(lv.name)}</p>
+  ${!isPrem() && g.type !== 'plan' ? `<p class="rwbonus">${ic('spark')}<span><b>+1 Stylist AI</b> in regalo questo mese</span></p>` : ''}
   <div class="card gap8"><p class="over">Il tuo bilancio</p><ul class="tips" style="margin:0">${goalImpact(g).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
   <button class="btn pri full" data-act="rwShareGoal" data-id="${g.id}">${ic('share')}Condividi nelle storie</button><button class="btn full" data-act="close">Continua</button></div>`); }
+
+function shStkCelebrate(s) { const m = STK_MS.find(x => x[0] === s) || [s, 0], nx = STK_MS.find(x => x[0] > s), t = tierOf(wonCount('streak')) || TIERS[0], lv = levelInfo();
+  openSheet(() => `${shTop(`${s} giorni di fila!`, 'Serie da record')}<div class="gap16 celeb"><div class="confetti" aria-hidden="true">${[...Array(18)].map((_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 6) * .12}s;--c:var(--${['clay', 'sage', 'butter', 'blush'][k % 4]})"></i>`).join('')}</div>
+  <div style="display:grid;place-items:center">${medalSvg('streak', t, 110)}</div>
+  <h3 style="text-align:center;margin:0">Hai segnato cosa indossi per ${s} giorni di fila</h3>
+  <p style="text-align:center;margin:0" class="sm"><b>+${m[1]} punti</b> · medaglia Costanza (${t[1].toLowerCase()}) · livello ${lv.n}, ${esc(lv.name)}</p>
+  <p class="muted sm" style="text-align:center;margin:0">${nx ? `Prossimo traguardo: ${nx[0]} giorni di fila, +${nx[1]} punti.` : 'Hai raggiunto il traguardo più alto. Continua così!'}</p>
+  <button class="btn pri full" data-act="rwShareMedal" data-v="streak">${ic('share')}Condividi nelle storie</button><button class="btn full" data-act="close">Continua</button></div>`); }
 
 /* card 1080x1920 per le storie */
 async function storyCard(o) {
@@ -2419,7 +2434,9 @@ const A = {
     RST.busy = false; closeSheet();
     toast(RST.err ? `Ripristinati ${RST.done - RST.err} elementi, ${RST.err} non riusciti` : `Ripristino fatto: ${RST.done} elementi`);
     setTimeout(() => location.reload(), 1600); },
-  rwClaim: async e => { const g = (S.goals || []).find(x => x.id === e.dataset.id); if (!g) return; const w = e.dataset.w;
+  rwClaim: async e => { const s = Number(e.dataset.s) || 0;
+    if (s) { S.profile.stkClaim = Math.max(S.profile.stkClaim || 0, s); rwBar(); shStkCelebrate(s); await saveProfile(); return; }
+    const g = (S.goals || []).find(x => x.id === e.dataset.id); if (!g) return; const w = e.dataset.w;
     if (w) g.wkPend = (g.wkPend || []).filter(x => x !== w); else g.claimed = true;
     rwBar(); shCelebrate(g.id); await saveRec('goals', g); if (!w) setTimeout(() => reviewMaybe('goal'), 4000); },
   ntOpen: () => shNotif(),
@@ -3159,7 +3176,7 @@ const fmtD = t => new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'l
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese', 'Fino a 30 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {
@@ -3474,6 +3491,8 @@ if (!window.__armNt) { window.__armNt = 1; document.addEventListener('change', e
 /* ---------- ricompense da riscattare: compaiono in alto quando un obiettivo è completato ---------- */
 const rwPending = () => { const out = [];
   for (const g of S.goals || []) { if (g.archived || !GT[g.type]) continue; if (g.claimed === false) out.push({g, w: ''}); for (const w of g.wkPend || []) out.push({g, w}); }
+  const sc = (S.profile && S.profile.stkClaim) || 0, best = streakInfo().best;
+  for (const [d, p] of STK_MS) if (best >= d && sc < d) out.push({s: d, p});
   return out; };
 const RWGIFT = `<svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 10c-1.6-3.8-6.4-5.6-7.4-3.2C7.8 8.8 11.4 10 16 10Zm0 0c1.6-3.8 6.4-5.6 7.4-3.2.8 2-2.8 3.2-7.4 3.2Z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><rect x="6" y="14.5" width="20" height="13" rx="2.6" fill="#fff"/><rect x="4" y="10" width="24" height="6" rx="2.2" fill="#fff"/><rect x="14.3" y="10" width="3.4" height="17.5" fill="#E07A3A"/><path d="M6 17h20" stroke="rgba(0,0,0,.08)" stroke-width="1.4"/></svg>`;
 function rwBar() {
@@ -3482,8 +3501,8 @@ function rwBar() {
   const list = S.profile && !OB.edit ? rwPending() : [];
   document.body.classList.toggle('rwon', !!list.length);
   if (!list.length) { el.hidden = true; el.innerHTML = ''; return; }
-  const {g, w} = list[0], gain = w ? 30 : g.type === 'custom' ? 60 : 100, tot = list.reduce((n, x) => n + (x.w ? 30 : x.g.type === 'custom' ? 60 : 100), 0);
-  const html = `<button class="rwfab" data-act="rwClaim" data-id="${g.id}" data-w="${w}" aria-label="Riscatta ${gain} punti: ${esc(w ? 'settimana pianificata' : 'obiettivo raggiunto')}, ${esc(GT[g.type].lab(g))}${list.length > 1 ? `. In tutto ${tot} punti da riscattare` : ''}"><span class="rwring" aria-hidden="true"></span><span class="rwcoin" aria-hidden="true">${RWGIFT}</span><i class="rwsp s1" aria-hidden="true"></i><i class="rwsp s2" aria-hidden="true"></i><i class="rwsp s3" aria-hidden="true"></i><span class="rwpts" aria-hidden="true">+${gain}</span>${list.length > 1 ? `<span class="rwn" aria-hidden="true">${list.length}</span>` : ''}<span class="rwtip" aria-hidden="true">${w ? 'Settimana pianificata!' : 'Obiettivo raggiunto!'}<b>Tocca per riscattare</b></span></button>`;
+  const gainOf = x => x.s ? x.p : x.w ? 30 : x.g.type === 'custom' ? 60 : 100, {g, w, s} = list[0], gain = gainOf(list[0]), tot = list.reduce((n, x) => n + gainOf(x), 0);
+  const html = `<button class="rwfab" data-act="rwClaim" data-id="${g ? g.id : ''}" data-w="${w || ''}" data-s="${s || ''}" aria-label="Riscatta ${gain} punti: ${s ? `serie di ${s} giorni` : esc((w ? 'settimana pianificata' : 'obiettivo raggiunto') + ', ' + GT[g.type].lab(g))}${list.length > 1 ? `. In tutto ${tot} punti da riscattare` : ''}"><span class="rwring" aria-hidden="true"></span><span class="rwcoin" aria-hidden="true">${RWGIFT}</span><i class="rwsp s1" aria-hidden="true"></i><i class="rwsp s2" aria-hidden="true"></i><i class="rwsp s3" aria-hidden="true"></i><span class="rwpts" aria-hidden="true">+${gain}</span>${list.length > 1 ? `<span class="rwn" aria-hidden="true">${list.length}</span>` : ''}<span class="rwtip" aria-hidden="true">${s ? `${s} giorni di fila!` : w ? 'Settimana pianificata!' : 'Obiettivo raggiunto!'}<b>Tocca per riscattare</b></span></button>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   el.hidden = false;
 }

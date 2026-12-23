@@ -15,6 +15,8 @@ const GOALS_PER_30D = 4; // obiettivi che danno punti in 30 giorni
 const CUSTOM_PER_30D = 1; // di cui obiettivi liberi
 const OUTFITS_PER_DAY = 3; // outfit nuovi che contano in un giorno
 export const LEVEL_PTS = [0, 150, 400, 800, 1500];
+// Traguardi della serie di giorni segnati (uguali a STK_MS nell'app): giorni di fila -> punti extra
+export const STREAK_PTS: [number, number][] = [[7, 20], [30, 75], [100, 200]];
 
 type Ledger = {
   v: 1;
@@ -71,6 +73,33 @@ export function recordDoc(userId: string, key: string, value: any) {
     }
     if (changed) await save(userId, l);
   });
+}
+
+/** Serie più lunga di giorni segnati. Come nell'app: un giorno saltato a settimana non la interrompe. */
+export function bestStreak(D: Set<string>, today: string) {
+  if (!D.size) return 0;
+  const run = (from: string, back: boolean) => {
+    let d = from, n = 0; const grace = new Set<string>();
+    for (let k = 0; k < 4000; k++) {
+      if (D.has(d)) n++;
+      else { const w = monday(d); if (n === 0 || grace.has(w)) break; grace.add(w); }
+      d = addDays(d, back ? -1 : 1);
+      if (!back && d > today) break;
+    }
+    return n;
+  };
+  const cur = run(D.has(today) ? today : addDays(today, -1), true);
+  const days = Array.from(D).sort(); let best = 0;
+  const gap = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+  for (let i = 0; i < days.length; i++) if (i === 0 || gap(days[i - 1], days[i]) > 1) best = Math.max(best, run(days[i], false));
+  return Math.max(best, cur);
+}
+export const streakPoints = (best: number) => STREAK_PTS.reduce((s, [d, p]) => s + (best >= d ? p : 0), 0);
+
+/** Stylist AI senza Premium: una creazione in più per ogni obiettivo confermato in questo mese (al massimo GOALS_PER_30D). */
+export async function stylistGoalBonus(userId: string) {
+  const l = await load(userId), month = dayOf(Date.now()).slice(0, 7);
+  return Math.min(GOALS_PER_30D, Object.values(l.done).filter((t) => dayOf(t).slice(0, 7) === month).length);
 }
 
 type GoalCheck = { ok: boolean; why?: "presto" | "limite" | "incompleto" };
@@ -167,10 +196,12 @@ export function verify(userId: string) {
 
     let points = wornDays.size * 2 + allWeeks.size * 30 + stepsDone * 10 + (stepsDone === steps.length ? 50 : 0);
     for (const g of goals) if (g.type !== "plan" && L.done[g._id]) points += g.type === "custom" ? 60 : 100;
+    const streak = bestStreak(wornDays, today);
+    points += streakPoints(streak);
     let level = 1;
     LEVEL_PTS.forEach((p, k) => { if (points >= p) level = k + 1; });
 
     if (changed) await save(userId, L);
-    return { points, level, goals: result, weeks: weeksBy, limits: { goalsPer30d: GOALS_PER_30D, customPer30d: CUSTOM_PER_30D } };
+    return { points, level, streak, goals: result, weeks: weeksBy, limits: { goalsPer30d: GOALS_PER_30D, customPer30d: CUSTOM_PER_30D } };
   });
 }

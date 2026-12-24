@@ -589,6 +589,7 @@ function vArmadio() {
   <p class="over">Bucato</p><div class="chips">${chipsHtml([['', 'Tutti'], ['puliti', 'Puliti'], ['sporchi', 'Da lavare']], UI.fw, 'fWash')}</div>
   <div class="row between"><button class="chip ${UI.fn ? 'on' : ''}" data-act="fNote">${ic('note')}Solo capi con note</button>${nf ? `<button class="btn ghost" style="min-height:34px;padding:0 6px;font-size:14px;text-decoration:underline" data-act="fReset">Azzera filtri</button>` : ''}</div>
   <p class="muted xs" style="margin:0">Se un capo non ha stagioni indicate, le deduciamo dal tipo: puoi correggerle da Modifica.</p></div>` : ''}
+  ${S.items.length < 20 && !uc && !q && !nf ? `<button class="bulkband" data-act="batch" data-v="c"><span class="bb-i">${ic('cam')}</span><span class="gr"><b>Carica tanti capi in una volta</b><span>Scegli fino a 15 foto: lo sfondo si toglie da solo</span><span class="bb-bar"><i style="width:${Math.min(100, S.items.length / 20 * 100)}%"></i></span><span class="xs">${S.items.length} di 20 capi · con 20 gli outfit diventano molto più vari</span></span>${ic('right')}</button>` : ''}
   <div class="row between" style="gap:8px"><div class="row" style="gap:8px"><button class="btn fbtn ${nf ? 'on' : ''}" data-act="fToggle" aria-expanded="${UI.fopen}">${ic('filter')}Filtri${nf ? ' · ' + nf : ''}</button><span class="muted sm">${list.length} ${list.length === 1 ? 'capo' : 'capi'}</span></div><div class="row" style="gap:8px">${gridSeg()}<select style="width:auto;min-height:38px;padding:6px 12px;font-size:14px" data-in="sort" aria-label="Ordina">${[['recenti', 'Aggiunti di recente'], ['piu', 'Più indossati'], ['meno', 'Meno indossati'], ['ultimo', 'Indossati da più tempo'], ['cpw', 'Costo per uso più basso']].map(([v, l]) => `<option value="${v}" ${UI.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>
   ${list.length ? `<div class="grid c${UI.cols}">${list.map(i => tileItem(i)).join('')}</div>` : uc && !q ? `<div class="empty"><h3>${esc(uc.n)} è ancora vuota</h3><p>Scegli quali capi metterci: restano anche nelle loro categorie normali.</p><button class="btn pri" data-act="editCat" data-id="${uc.id}">${ic('plus')}Aggiungi capi</button></div>` : `<div class="empty"><h3>Qui è ancora vuoto</h3><p>Fotografa un capo: l'AI lo riconosce e compila i dettagli.</p><button class="btn pri" data-act="addItem">${ic('cam')}Aggiungi un capo</button></div>`}</div>`;
 }
@@ -2226,7 +2227,7 @@ const bvMk = it => it.kind[0] === 'm';
 const bvSame = it => { const k = it.kind.slice(2); return bvMk(it) ? S.makeup.some(m => !m.done && m.type === k && (MK_TYPES[k].noShade ? it.code && m.code === it.code : m.shade === it.shade)) : S.items.some(i => i.sub === k && i.color === it.color); };
 function bvCard(it) {
   const mk = bvMk(it), T = mk && MK_TYPES[it.kind.slice(2)], sw = mk ? (T.noShade ? '' : (MK_SHADES[it.shade] || {}).h) : HEX[it.color];
-  return `<div class="bvc ${it.on ? 'on' : ''}"><div class="bvp"><button data-act="bvTog" data-n="${it.n}" aria-pressed="${it.on}" aria-label="${it.on ? 'Non aggiungere' : 'Aggiungi'} ${esc(it.name || 'questo')}"><img src="${it.photo}" alt=""><span class="bx">${it.on ? ic('check') : ''}</span></button>${it.box ? `<button class="bvz" data-act="bvCrop" data-n="${it.n}">${it.full ? 'Ritaglia' : 'Foto intera'}</button>` : ''}</div>
+  return `<div class="bvc ${it.on ? 'on' : ''} ${it.cut ? 'cut' : ''}" data-n="${it.n}"><div class="bvp"><button data-act="bvTog" data-n="${it.n}" aria-pressed="${it.on}" aria-label="${it.on ? 'Non aggiungere' : 'Aggiungi'} ${esc(it.name || 'questo')}"><img src="${it.photo}" alt=""><span class="bx">${it.on ? ic('check') : ''}</span>${it.cutting ? '<span class="bvcut"><i class="spin"></i>Tolgo lo sfondo</span>' : it.cut ? `<span class="bvok">${ic('cut')}Scontornato</span>` : ''}</button>${it.box ? `<button class="bvz" data-act="bvCrop" data-n="${it.n}">${it.full ? 'Ritaglia' : 'Foto intera'}</button>` : ''}</div>
   <div class="bvf"><input type="text" data-bv="${it.n}:name" maxlength="60" value="${esc(it.name)}" placeholder="Nome" aria-label="Nome">${bvSelect(it)}
   ${mk && T.noShade ? `<input type="text" data-bv="${it.n}:code" maxlength="30" value="${esc(it.code || '')}" placeholder="Codice tonalità" aria-label="Codice tonalità">` : `<div class="bvcol"><i style="background:${sw || 'transparent'}"></i><select data-bv="${it.n}:${mk ? 'shade' : 'color'}" aria-label="${mk ? 'Tonalità' : 'Colore'}">${(mk ? Object.entries(MK_SHADES).map(([k, s]) => [k, s.l]) : COLORS.map(c => [c[0], c[0]])).map(([k, l]) => `<option value="${k}" ${(mk ? it.shade : it.color) === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`}
   ${it.on && bvSame(it) ? '<p class="xs" style="color:var(--danger);margin:0">Forse ce l’hai già: controlla</p>' : ''}</div></div>`;
@@ -2240,9 +2241,10 @@ function shBatch(from) {
     if (BV.step === 'busy') return `${shTop('Un momento…')}<div class="bvbusy"><i class="spin"></i><h3>${esc(BV.msg)}</h3><div class="obbar"><i class="on" style="flex:${Math.max(.03, BV.pct || 0)}"></i><i style="flex:${1.001 - (BV.pct || 0)}"></i></div><p class="muted sm">Tieni aperta questa pagina.</p><button class="btn" data-act="bvStop">Annulla</button></div>`;
     if (BV.step === 'list') return `${shTop(!BV.found ? 'Scegli cosa aggiungere' : BV.found === 1 ? 'Ho trovato 1 cosa' : `Ho trovato ${BV.found} cose`, 'Controlla prima di aggiungere')}<p class="muted sm" style="margin:8px 0 12px">${esc(BV.msg || 'Tocca una foto per escluderla. Nome, tipo e colore si possono correggere.')}</p><div class="bvl">${BV.items.map(bvCard).join('')}</div>
     <div class="bvfoot"><button class="btn pri full" data-act="bvSave" ${n && !BV.saving ? '' : 'disabled'}>${BV.saving ? 'Salvo…' : n ? `Aggiungi ${n} ${n === 1 ? 'elemento' : 'elementi'}` : 'Scegli cosa aggiungere'}</button></div>`;
-    return `${shTop('Aggiungi più cose insieme')}<div class="gap16"><p class="muted" style="margin:8px 0 0">Riprendi ${BV.from === 'm' ? 'i trucchi' : 'i capi'} uno dopo l’altro: ${aiOn() ? 'l’AI li riconosce e tu confermi quali aggiungere.' : 'scegli i fotogrammi migliori e completa i dettagli.'}</p>
+    return `${shTop('Aggiungi più cose insieme')}<div class="gap16"><p class="muted" style="margin:8px 0 0">Fotografa ${BV.from === 'm' ? 'i trucchi' : 'i capi'} uno alla volta, poi caricali qui tutti insieme: ${aiOn() ? 'l’AI li riconosce e tu confermi quali aggiungere.' : 'tu controlli tipo e colore e li aggiungi.'}</p>
     ${BV.msg ? `<p class="note" id="bverr">${esc(BV.msg)}</p>` : ''}
-    <div class="bvsrc">${BV.q && !BV.q.left ? `<div class="bvoff" id="bvoff">${ic('play')}<b>Video</b><span>Hai usato i ${BV.q.limit} di questo mese. Tornano il ${esc(fmtDay(nextMonth(), {day: 'numeric', month: 'long'}))}</span></div>` : `<label>${ic('play')}<b>Video</b><span>Registralo ora o sceglilo. Massimo 2 minuti</span><b id="bvq" class="xs">${BV.q ? bvLeft(BV.q) : ''}</b><input type="file" accept="video/*" data-file="bvideo"></label>`}<label>${ic('cam')}<b>Più foto</b><span>Fino a 15 insieme</span><input type="file" accept="image/*" multiple data-file="bphotos"></label></div>
+    <label class="bvbig"><span class="bvbig-i">${ic('cam')}</span><span class="gr"><b>Scegli più foto dalla galleria</b><span>Fino a 15 insieme. ${BV.from === 'm' ? '' : 'Lo sfondo si toglie da solo, '}${aiOn() ? 'l’AI riconosce tipo e colore' : 'il colore lo indovino io'}.</span></span><input type="file" accept="image/*" multiple data-file="bphotos"></label>
+    <div class="bvsrc one">${BV.q && !BV.q.left ? `<div class="bvoff" id="bvoff">${ic('play')}<b>Video</b><span>Hai usato i ${BV.q.limit} di questo mese. Tornano il ${esc(fmtDay(nextMonth(), {day: 'numeric', month: 'long'}))}</span></div>` : `<label>${ic('play')}<b>Video</b><span>Registralo ora o sceglilo. Massimo 2 minuti</span><b id="bvq" class="xs">${BV.q ? bvLeft(BV.q) : ''}</b><input type="file" accept="video/*" data-file="bvideo"></label>`}</div>
     <div class="card gap8"><p class="over">Per un buon risultato</p><ul class="bvtips"><li>Un elemento alla volta, fermo circa 2 secondi</li><li>Luce naturale e sfondo semplice</li><li>Capi stesi o su una gruccia, trucchi con l’etichetta visibile</li><li>Meglio se non ci sono persone nell’inquadratura</li></ul></div>
     <p class="muted xs">Il video resta sul tuo dispositivo${aiOn() ? ': all’AI arrivano solo alcuni fotogrammi' : ''}.</p></div>`; });
 }
@@ -2266,7 +2268,7 @@ async function bvStart(files, video) {
       try {
         const part = frames.slice(j * k, (j + 1) * k), r = await api('POST', '/api/ai/batch', {images: part.map(f => f.data), known: B.items.map(i => [i.name, i.kind.slice(2), bvMk(i) ? i.shade || i.code : i.color].join(', ').slice(0, 90)), video, ...(video ? {upload: B.id} : {})});
         if (stop()) return;
-        for (const x of r.items) { const f = part[x.frame]; if (!f) continue; B.items.push({...x, n: B.items.length, on: true, f, full: false, photo: await cropFrame(f, x.box)}); }
+        for (const x of r.items) { const f = part[x.frame]; if (!f) continue; B.items.push({...x, n: B.items.length, on: true, f, full: false, aiColor: true, photo: await cropFrame(f, x.box)}); }
       } catch (e) { if (stop()) return; err = (e && e.message) || 'L’AI non ha risposto'; left = frames.slice(j * k); break; }
     }
   } else left = frames;
@@ -2275,8 +2277,9 @@ async function bvStart(files, video) {
   for (const f of left) B.items.push({n: B.items.length, on: false, f, box: null, full: true, name: '', kind: B.from === 'm' ? 'm:rossetto' : 'c:tshirt', color: 'nero', shade: 'nuderosa', code: '', brand: '', seasons: [], fin: '', pao: 0, photo: await cropFrame(f, null)});
   if (stop()) return;
   if (!B.items.length) { B.step = 'start'; B.msg = 'Non riconosco capi o trucchi: riprova inquadrando un elemento alla volta.'; return mkForm(); }
-  B.msg = err ? `${err} Qui sotto trovi i fotogrammi rimasti: scegli quelli che vuoi e completa tu i dettagli.` : !aiOn() ? 'Tocca le foto da aggiungere e completa nome, tipo e colore.' : skipped ? `${skipped} foto non ${skipped === 1 ? 'è leggibile ed è stata saltata' : 'sono leggibili e sono state saltate'}. Controlla il resto.` : '';
+  B.msg = err ? `${err} Qui sotto trovi i fotogrammi rimasti: scegli quelli che vuoi e completa tu i dettagli.` : !aiOn() ? 'Tolgo lo sfondo e indovino il colore: tu controlla tipo e colore, poi aggiungi.' : skipped ? `${skipped} foto non ${skipped === 1 ? 'è leggibile ed è stata saltata' : 'sono leggibili e sono state saltate'}. Controlla il resto.` : '';
   B.step = 'list'; mkForm(); const sh = $('.sheet'); if (sh) sh.scrollTop = 0;
+  bvAutoCut(B);
 }
 async function bvSave() {
   const B = BV, pick = B.items.filter(i => i.on); if (!pick.length || B.saving) return;
@@ -2288,7 +2291,36 @@ async function bvSave() {
   if (nc && !nm) go('armadio'); else if (nm && !nc) go('trucchi'); else render();
   toast(`Aggiunti: ${[nc ? `${nc} ${nc === 1 ? 'capo' : 'capi'}` : '', nm ? `${nm} ${nm === 1 ? 'trucco' : 'trucchi'}` : ''].filter(Boolean).join(' e ')}`);
 }
-const bvBtn = k => `<button class="btn full" data-act="batch" data-v="${k}">${ic('play')}Aggiungine più di uno con un video o più foto</button>`;
+const bvBtn = k => `<button class="btn full bvopen" data-act="batch" data-v="${k}">${ic('cam')}<span class="gr"><b>Ne hai tanti? Caricali insieme</b><span class="xs muted">Fino a 15 foto alla volta, o un video</span></span>${ic('right')}</button>`;
+/* più foto: tolgo lo sfondo a ogni capo, uno alla volta, sul dispositivo, e indovino il colore */
+const BVPAL = COLORS.filter(c => /^#[0-9a-f]{6}$/i.test(c[1])).map(([n, h]) => [n, parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+function bvColor(M) {
+  const {a, px} = M, votes = {}; let n = 0;
+  for (let i = 0; i < a.length; i += 3) { if (a[i] < 170) continue; const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2]; let bk = '', bv = 1e12;
+    for (const [nm, R, G, B] of BVPAL) { const v = 2 * (r - R) ** 2 + 4 * (g - G) ** 2 + 3 * (b - B) ** 2; if (v < bv) { bv = v; bk = nm; } }
+    votes[bk] = (votes[bk] || 0) + 1; n++; }
+  return n > 40 ? Object.entries(votes).sort((x, y) => y[1] - x[1])[0][0] : null;
+}
+function bvPaint(it) {
+  const el = document.querySelector(`.bvc[data-n="${it.n}"]`); if (!el) return;
+  if (el.contains(document.activeElement)) { const im = el.querySelector('.bvp img'); if (im) im.src = it.photo; return; }
+  el.outerHTML = bvCard(it);
+}
+async function bvAutoCut(B) {
+  if (B.cutRun) return; B.cutRun = true;
+  try {
+    for (const it of B.items) {
+      if (BV !== B || B.step !== 'list') return;
+      if (bvMk(it) || it.cut || it.cutTried === it.photo) continue;
+      it.cutTried = it.photo; it.cutting = true; bvPaint(it);
+      try { const M = await cutMask(it.photo, 1); const out = encodeCut(M); if (BV !== B) return; it.photo = out; it.cut = true; it.cutTried = out;
+        if (!it.aiColor) { const c = bvColor(M); if (c) it.color = c; }
+        if (it.full && !it.on && !aiOn()) it.on = true; } catch {}
+      it.cutting = false; if (BV === B) bvPaint(it);
+    }
+  } finally { B.cutRun = false; }
+  if (BV === B && B.step === 'list') { const btn = $('[data-act=bvSave]'); const n = B.items.filter(i => i.on).length; if (btn && !B.saving) { btn.disabled = !n; btn.textContent = n ? `Aggiungi ${n} ${n === 1 ? 'elemento' : 'elementi'}` : 'Scegli cosa aggiungere'; } }
+}
 
 /* assistente: guida pronta per le domande frequenti, AI per quelle scritte */
 let AS = {msgs: [], txt: '', busy: false, open: false, ren: false};
@@ -2808,7 +2840,7 @@ const A = {
   batch: e => shBatch(e.dataset.v),
   bvStop: () => { const f = BV.from; shBatch(f); },
   bvTog: e => { const it = BV.items[e.dataset.n]; it.on = !it.on; mkForm(); },
-  bvCrop: async e => { const B = BV, it = B.items[e.dataset.n]; it.full = !it.full; it.photo = await cropFrame(it.f, it.full ? null : it.box); if (BV === B) mkForm(); },
+  bvCrop: async e => { const B = BV, it = B.items[e.dataset.n]; it.full = !it.full; it.cut = false; it.photo = await cropFrame(it.f, it.full ? null : it.box); if (BV === B) { mkForm(); bvAutoCut(B); } },
   bvSave: () => bvSave(),
   mkNew: () => shMk(), mkOpen: e => shMkItem(e.dataset.id), mkEdit: e => shMk(mkById(e.dataset.id)),
   mkMore: e => { const d = e.dataset, ids = d.k.split(','), r = mkNext(ids, d.o || undefined, {items: d.m.split(',')}); return r ? mkStore(d.src, ids, {items: r.ids, why: r.why}) : null; },

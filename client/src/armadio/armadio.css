@@ -1274,3 +1274,8 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 .wpr{display:grid;gap:10px;padding:12px;border-radius:22px;border:1.5px solid var(--line);background:var(--surface)}.wpr:not(.on){opacity:.55}.wpr.on{border-color:color-mix(in srgb,var(--clay) 45%,var(--line))}
 .wpr-h{display:flex;align-items:center;gap:10px}.wpr-h .gr{flex:1;min-width:0;display:grid;gap:2px}.wpr-h b{font-size:15px}.wpr-h .xs{display:inline-flex;align-items:center;gap:4px}.wpr-h .xs .icon{width:14px;height:14px}
 .wpwhy{margin:0;color:var(--muted)}
+
+/* icone Adesivi */
+.themes.ic4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.thm .cic.st{width:30px;height:30px}
+.cic.st{overflow:visible}

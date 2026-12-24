@@ -677,7 +677,7 @@ function vPersonalizza() {
     <div class="themes" role="radiogroup" aria-label="Aspetto">${[['auto', 'Automatico', 'Come il telefono'], ['light', 'Chiaro', 'Sempre chiaro'], ['dark', 'Scuro', 'Sempre scuro']].map(([k, l, d]) => `<button class="thm ${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}" role="radio" aria-checked="${themeNow() === k}"><span class="thp ${k}"><i></i><i></i></span><b>${l}</b><span class="xs muted">${d}</span></button>`).join('')}</div>
   </section>
   <section class="card scard">${secHd('spark', '#E0A22A', 'Stile delle icone', '')}
-    <div class="themes">${[['soft', 'Morbide', 'Linee e colori pieni'], ['glass', 'Vetro', 'Trasparenze e sfumature'], ['pixel', 'Pixel', 'Stile 8 bit']].map(([k, l, d]) => `<button class="thm ${iconStyle() === k ? 'on' : ''}${icLocked(k) ? ' lk' : ''}" data-act="iconStyle" data-v="${k}" aria-pressed="${iconStyle() === k}"><span class="row" style="gap:6px;flex-wrap:nowrap">${['heart', 'stats', 'trip'].map(n => k === 'glass' ? glSvg(n, 30) : k === 'pixel' ? pxSvg(n, 32) : `<svg class="cic" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n]}</svg>`).join('')}</span><b>${l}</b><span class="xs muted">${d}</span>${icTag(k)}</button>`).join('')}</div>
+    <div class="themes ic4">${[['soft', 'Morbide', 'Linee e colori pieni'], ['glass', 'Vetro', 'Trasparenze e sfumature'], ['pixel', 'Pixel', 'Stile 8 bit'], ['sticker', 'Adesivi', 'Bordo bianco e ombra']].map(([k, l, d]) => `<button class="thm ${iconStyle() === k ? 'on' : ''}${icLocked(k) ? ' lk' : ''}" data-act="iconStyle" data-v="${k}" aria-pressed="${iconStyle() === k}"><span class="row" style="gap:6px;flex-wrap:nowrap">${['heart', 'stats', 'trip'].map(n => k === 'glass' ? glSvg(n, 30) : k === 'pixel' ? pxSvg(n, 32) : k === 'sticker' ? stSvg(n, 32) : `<svg class="cic" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n]}</svg>`).join('')}</span><b>${l}</b><span class="xs muted">${d}</span>${icTag(k)}</button>`).join('')}</div>
   </section>
   <section class="card scard"><div class="pzline">${secHd('sun', '#E0A22A', 'Frase del giorno', 'Un pensiero di stile sotto il saluto, in Oggi')}${swBtn(!p.noQuote, 'qToggle', 'Frase del giorno')}</div>
     ${p.noQuote ? '' : hasLv(3) ? `<div class="chips">${QSETS.map(([k, l]) => `<button class="chip ${qSet() === k ? 'on' : ''}" data-act="qSet" data-v="${k}">${l}</button>`).join('')}</div>` : `<p class="muted xs pzlock">${ic('lock')}Al livello 3 si sbloccano i consigli pratici e le curiosità di moda.</p>`}
@@ -948,8 +948,12 @@ function glSvg(n, s) {
     <g clip-path="url(#${u}c)"><g filter="url(#${u}b)">${back}</g></g>
     <g fill="url(#${u}w)" stroke="#fff" stroke-opacity=".9" stroke-width=".8">${front}</g>${glyph}</svg>`;
 }
+/* icone Adesivi (Premium): le icone morbide con bordo bianco, ombra e una leggera inclinazione */
+let STN = 0;
+function stSvg(n, s) { const p = CI[n]; if (!p) return ''; const u = 'st' + (++STN), r = [-5, 4, -3, 5, -4, 3][n.length % 6];
+  return `<svg class="cic st" viewBox="-5 -5 42 42" width="${s}" height="${s}" aria-hidden="true"><defs><filter id="${u}" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="1.3" flood-color="#1A1714" flood-opacity=".42"/></filter></defs><g transform="rotate(${r} 16 16)"><g filter="url(#${u})"><g fill="#FFFDFA" stroke="#FFFDFA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">${p.replace(/fill="[^"]*"/g, '')}</g></g><g fill="none" stroke="#1A1714" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${p}</g></g></svg>`; }
 const iconStyle = () => (isPrem() && S.profile && S.profile.icons) || 'soft';
-const cic = (n, s = 28) => iconStyle() === 'glass' && GLI[n] ? glSvg(n, Math.round(s * 1.15)) : iconStyle() === 'pixel' && PXI[n] ? pxSvg(n, Math.max(16, Math.round(s / 16) * 16)) : `<svg class="cic" viewBox="0 0 32 32" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n] || ''}</svg>`;
+const cic = (n, s = 28) => iconStyle() === 'sticker' && CI[n] ? stSvg(n, Math.round(s * 1.12)) : iconStyle() === 'glass' && GLI[n] ? glSvg(n, Math.round(s * 1.15)) : iconStyle() === 'pixel' && PXI[n] ? pxSvg(n, Math.max(16, Math.round(s / 16) * 16)) : `<svg class="cic" viewBox="0 0 32 32" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="#1A1714" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${CI[n] || ''}</svg>`;
 const GCI = {wear: 'wear', revive: 'revive', nobuy: 'nobuy', second: 'second', outfits: 'layers', plan: 'plan', cpw: 'coin', custom: 'flag', streak: 'flame'};
 const GI = {wear: ['hanger', 'sage'], revive: ['recycle', 'butter'], nobuy: ['nobag', 'blush'], second: ['tag', 'sage'], outfits: ['layers', 'clay'], plan: ['calcheck', 'butter'], cpw: ['coin', 'sage'], custom: ['flag', 'blush'], streak: ['flame', 'clay']};
 const gIcon = (type, st, small) => { const [i, c] = GI[type] || GI.custom, done = st === 'done' || st === 'week';
@@ -2644,7 +2648,7 @@ const A = {
   swapDone: async e => { S.profile.swapDone = [...(S.profile.swapDone || []), e.dataset.k]; closeSheet(); render(); toast('Cambio armadio fatto: buona nuova stagione!'); await saveProfile(); },
   recapShare: e => { const c = yearRecap(recapYear())[Number(e.dataset.k)]; shareStory({over: c.over, big: c.big, icon: c.big ? null : (c.icon || null), color: c.color, title: c.title, sub: c.sub}, `armadio-${recapYear()}-${Number(e.dataset.k) + 1}.png`); },
   bdayCard: () => shareStory({over: 'Oggi è il mio compleanno', icon: 'heart', color: '#EBC4B8', title: `Buon compleanno${uName() ? ', ' + uName() : ''}!`, sub: 'Oggi indosso il capo che amo di più.'}, 'armadio-compleanno.png'),
-  iconStyle: async e => { const v = e.dataset.v; if (v !== 'soft' && !isPrem()) return goPrem('Le icone Vetro e Pixel sono nel Premium'); S.profile.icons = v; render(); await saveProfile(); },
+  iconStyle: async e => { const v = e.dataset.v; if (v !== 'soft' && !isPrem()) return goPrem('Le icone Vetro, Pixel e Adesivi sono nel Premium'); S.profile.icons = v; render(); await saveProfile(); },
   valToggle: async () => { S.profile.hideValue = !S.profile.hideValue; render(); toast(S.profile.hideValue ? 'Prezzi e valore nascosti' : 'Prezzi e valore visibili'); await saveProfile(); },
   avType: async e => { S.profile.av = {...avOf(), type: e.dataset.v, icon: avOf().icon || 'heart'}; render(); await saveProfile(); },
   avIcon: async e => { S.profile.av = {...avOf(), type: 'icon', icon: e.dataset.v}; render(); await saveProfile(); },
@@ -3280,7 +3284,7 @@ document.addEventListener('click', ev => { const t = ev.target.closest('.ptag');
 const PRV = {plan: 'year', busy: false};
 const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Settimana pianificata dall’AI, con meteo e impegni', 0, 1], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
-  ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
+  ['Consulente di stile con foto', 0, 1], ['Icone Vetro, Pixel e Adesivi', 0, 1]];
 function vPremium() {
   const P = PREM || {prices: {month: 6.99, year: 49.99}, trialDays: 7}, pr = P.prices, save = Math.round((1 - pr.year / (pr.month * 12)) * 100);
   const on = isPrem(), sub = P.sub, src = on ? (P.premium ? P.source : 'regalo') : null;

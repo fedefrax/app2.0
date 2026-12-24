@@ -1198,3 +1198,43 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 .memo .memrow{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
 .memo .memrow .mini{width:68px;height:68px;flex:none;padding:4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;overflow:hidden}
 .memgo{justify-self:start}
+
+/* ===== Oggi: veste nuova ===== */
+.oggi{gap:22px}
+.oggi .ohero{padding:22px 18px 22px;border-radius:30px;box-shadow:0 14px 34px -22px rgba(26,23,20,.45)}
+.oggi .ohero::after{content:"";position:absolute;z-index:-1;width:170px;height:170px;right:-50px;bottom:-70px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--clay) 30%,transparent),transparent 70%);pointer-events:none}
+.oggi .ohero h1{font-size:38px;line-height:1.04;letter-spacing:-.01em;margin:4px 0 0}
+.oggi .ohero .greet{font-size:14px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.oggi .ohero .quote{margin-top:12px;padding:10px 14px;border-left:0;border-radius:16px;background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:16.5px;color:var(--ink);max-width:none}
+.oggi .ohero .avtop{padding:3px;border-radius:50%;background:conic-gradient(from 210deg,var(--clay),#E0A22A,#E2457E,#8B5CF6,var(--clay))}
+.oggi .ohero .avtop>*{border:2px solid var(--surface);border-radius:50%}
+/* look di oggi */
+.tcard{position:relative;overflow:hidden;gap:14px;padding:18px;border-radius:28px;border:1px solid color-mix(in srgb,var(--clay) 18%,var(--line));background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--clay) 10%,var(--surface)),var(--surface) 60%);box-shadow:0 18px 40px -28px color-mix(in srgb,var(--clay) 70%,#000)}
+.tcard.dmcard::before{height:4px}
+.tc-tag{display:inline-flex;align-items:center;gap:6px;margin:0;padding:4px 11px 4px 7px;border-radius:99px;background:color-mix(in srgb,var(--clay) 14%,var(--surface));color:color-mix(in srgb,var(--clay) 85%,var(--ink));font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tc-tag .icon{width:14px;height:14px}
+.tc-t{font-size:30px!important;line-height:1.08;margin:8px 0 0!important}
+.tc-stage{position:relative;padding:14px;border-radius:24px;background:radial-gradient(70% 60% at 50% 35%,color-mix(in srgb,var(--surface) 92%,#fff),transparent 75%),linear-gradient(170deg,color-mix(in srgb,var(--butter) 30%,var(--sunken)),color-mix(in srgb,var(--blush) 28%,var(--sunken)))}
+.tc-stage::after{content:"";position:absolute;left:18%;right:18%;bottom:8px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.14),transparent);pointer-events:none}
+.tc-stage .collage{background:transparent;padding:0;gap:10px}
+.tc-stage .collage>div{background:var(--surface);border-radius:18px;box-shadow:0 8px 20px -12px rgba(26,23,20,.35),inset 0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent);transition:transform .25s}
+.tc-stage .collage>div:nth-child(odd){transform:rotate(-1.2deg)}.tc-stage .collage>div:nth-child(even){transform:rotate(1.2deg)}
+.calm .tc-stage .collage>div{transform:none}
+.tc-acts{display:grid;grid-template-columns:1fr auto;gap:8px}
+.tc-acts .btn{min-height:52px;font-size:15px}
+.tc-acts .btn.pri{background:var(--clay);border-color:var(--clay);color:var(--on-accent,#fff);box-shadow:0 10px 22px -12px var(--clay)}
+.tc-acts.three{grid-template-columns:1fr 1fr}.tc-acts.three .btn.pri{grid-column:1/-1}
+.tc-done{background:color-mix(in srgb,var(--sage) 30%,var(--surface));border-color:transparent;color:var(--ink)}
+.tc-opts{gap:6px}.tc-opts .over{margin:4px 0 0}
+.tc-opts .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 2px;scrollbar-width:none}.tc-opts .chips::-webkit-scrollbar{display:none}.tc-opts .chip{flex:none}
+/* settimana */
+.oggi .week{gap:5px}
+.oggi .week .day{border-radius:18px;min-height:76px;background:var(--surface);box-shadow:0 2px 8px -6px rgba(0,0,0,.25)}
+.oggi .week .day.past{opacity:.55;background:transparent;box-shadow:none}
+.oggi .week .day.today{transform:translateY(-3px) scale(1.04);box-shadow:0 12px 22px -10px var(--clay)}
+/* per te, obiettivi, strumenti */
+.oggi .perte>.pt>*{border-radius:24px}
+.oggi .qt>span{border-radius:22px;box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}
+.oggi .qt:hover>span{transform:translateY(-2px)}.oggi .qt>span{transition:transform .2s}
+.oggi .week .day.today{background:linear-gradient(160deg,var(--clay),color-mix(in srgb,var(--clay) 65%,#1A1714));color:var(--on-accent,#fff);border-color:transparent}
+.tc-stage .collage>div{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)),var(--paper2)}

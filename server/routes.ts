@@ -51,12 +51,14 @@ const assistDaily = createRateLimiter(ASSIST_DAILY_LIMIT, 24 * 60 * 60 * 1000);
 const assistBurst = createRateLimiter(6, 60 * 1000);
 // Video con più capi: pochi al mese, perché ogni video invia all'AI molte immagini ad alta qualità.
 const VIDEO_MONTHLY_LIMIT = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_LIMIT || "3", 10) || 0);
+const VIDEO_MONTHLY_PREMIUM = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_PREMIUM || "15", 10) || 0); // con il Premium
 const VIDEO_KEY = "sys_video"; // documento protetto: { month, uploads: { id del caricamento: richieste fatte } }
 async function videoUse(userId: string) {
   const month = dayOf(Date.now()).slice(0, 7);
   const d = (await storage.getDocs(userId)).find((x) => x.key === VIDEO_KEY)?.value as { month: string; uploads: Record<string, number> } | undefined;
   const uploads = d?.month === month ? d.uploads : {};
-  return { month, uploads, left: Math.max(0, VIDEO_MONTHLY_LIMIT - Object.keys(uploads).length) };
+  const limit = (await premiumOf(userId)).premium ? VIDEO_MONTHLY_PREMIUM : VIDEO_MONTHLY_LIMIT;
+  return { month, uploads, limit, left: Math.max(0, limit - Object.keys(uploads).length) };
 }
 const MAX_DOCS = 5000;
 const MAX_DOC_BYTES = 300_000; // una foto ridotta sta ampiamente sotto
@@ -320,16 +322,16 @@ brand: la marca solo se leggibile, altrimenti "".`,
   // Più cose insieme: riconosce capi e trucchi in alcuni fotogrammi di un video o in più foto
   const batchSchema = z.object({ images: z.array(z.string()).min(1).max(5), known: z.array(z.string().max(100)).max(80).optional(), video: z.boolean().optional(), upload: z.string().regex(/^[a-z0-9]{6,20}$/).optional() });
   app.get("/api/ai/video-quota", async (req, res) => {
-    res.json({ left: (await videoUse(currentUserId(req))).left, limit: VIDEO_MONTHLY_LIMIT });
+    const u = await videoUse(currentUserId(req)); res.json({ left: u.left, limit: u.limit });
   });
   // Il limite dei video si controlla prima di quello giornaliero, così un rifiuto non consuma richieste
   const videoLimit = async (req: Request, res: Response, next: NextFunction) => {
     if (!req.body?.video) return next();
     const id = String(req.body.upload ?? "");
     if (!/^[a-z0-9]{6,20}$/.test(id)) return res.status(400).json({ error: "Richiesta non valida" });
-    const { uploads, left } = await videoUse(currentUserId(req));
+    const { uploads, left, limit } = await videoUse(currentUserId(req));
     // Le richieste successive dello stesso video non contano come un video nuovo
-    if (Object.hasOwn(uploads, id) ? uploads[id] >= 15 : left <= 0) return res.status(429).json({ error: `Hai già usato i ${VIDEO_MONTHLY_LIMIT} video di questo mese.` });
+    if (Object.hasOwn(uploads, id) ? uploads[id] >= 15 : left <= 0) return res.status(429).json({ error: limit < VIDEO_MONTHLY_PREMIUM ? `Hai già usato i ${limit} video gratis di questo mese: con il Premium arrivi a ${VIDEO_MONTHLY_PREMIUM}.` : `Hai già usato i ${limit} video di questo mese.` });
     next();
   };
   app.post("/api/ai/batch", videoLimit, aiLimit, async (req, res) => {

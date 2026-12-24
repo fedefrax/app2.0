@@ -56,6 +56,7 @@ Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti au
 | `ADS_DEV_REWARDS` | Solo prove in locale: `1` fa dare la ricompensa a un finto video (ignorato in produzione) |
 | `FIXED_COSTS_MONTHLY`, `AI_COST_PER_CALL`, `VAT_RATE`, `STORE_FEE_RATE`, `PARTNERS` | Stime per il conto del pannello Incassi (predefiniti 53 €, 0,002 €, 0,22, 0,15, 2) |
 | `VIDEO_MONTHLY_LIMIT` | Video con più capi riconosciuti dall'AI, per utente al mese (predefinito 3) |
+| `VIDEO_MONTHLY_PREMIUM` | Video con più capi al mese con il Premium (predefinito 15) |
 | `GOOGLE_CLIENT_IDS`, `GOOGLE_WEB_CLIENT_ID` | Accedi con Google: id cliente OAuth (web, iOS, Android) separati da virgola; quello web per il sito. Senza, il pulsante non compare |
 | `APPLE_CLIENT_IDS`, `APPLE_WEB_CLIENT_ID` | Accedi con Apple: bundle id dell'app ed eventuale Services ID per il sito. Senza, il pulsante non compare |
 | `STATS_SECRET` | Chiave per i codici pseudonimi delle statistiche d'uso (se vuota si usa `SESSION_SECRET`) |

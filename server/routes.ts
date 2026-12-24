@@ -28,6 +28,7 @@ const aiDailyPrem = createRateLimiter(AI_DAILY_LIMIT_PREMIUM, 24 * 60 * 60 * 100
 // Stylist AI senza Premium: STYLIST_FREE_MONTHLY creazioni al mese (predefinito 5), contate dal server.
 const STYLIST_FREE_MONTHLY = Math.max(0, parseInt(process.env.STYLIST_FREE_MONTHLY || "5", 10) || 0);
 const STYLIST_KEY = "sys_stylist"; // documento protetto: { month, n }
+const WEEKPLAN_DAILY = Number(process.env.WEEKPLAN_DAILY ?? 5); // settimane pianificate dall'AI al giorno (Premium)
 // Tetti contro gli usi estremi (deciso il 17 dicembre 2026, vedi il foglio "Costi per utenti"):
 // - senza Premium: AI_FREE_MONTHLY richieste IA al mese (predefinito 300) e ASSIST_FREE_MONTHLY domande a Filo (100)
 // - con il Premium: STYLIST_PREMIUM_DAILY outfit dello Stylist al giorno (predefinito 30)
@@ -471,6 +472,60 @@ ${exclude?.length ? "Proponi qualcosa di diverso da: " + exclude.join(", ") : ""
       if (quota) await storage.putDoc(userId, STYLIST_KEY, { month: quota.month, n: quota.used + 1 });
       if (pday) await addUse(userId, pday);
       res.json({ ...(quota ? { left: quota.left - 1 } : {}), name: String(r.name ?? "").slice(0, 50), items: chosen, why: String(r.why ?? "").slice(0, 600), ...(mk.length ? { makeup: { items: mk, why: String(r.makeup?.why ?? "").slice(0, 300) } } : {}) });
+    } catch (error) {
+      aiError(res, error);
+    }
+  });
+
+  // Settimana pianificata dall'AI (Premium): un outfit per ogni giorno scelto, con meteo e impegni.
+  // Una sola richiesta per tutta la settimana; al massimo WEEKPLAN_DAILY richieste al giorno.
+  const weekSchema = z.object({
+    days: z.array(z.object({
+      d: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      label: z.string().max(40),
+      temp: z.number().min(-40).max(55),
+      cond: z.string().max(40),
+      rain: z.number().min(0).max(100).optional(),
+      occ: z.string().max(20),
+      note: z.string().max(120).optional(),
+    })).min(1).max(7),
+  });
+  app.post("/api/ai/week", requirePremium, aiLimit, async (req, res) => {
+    const parsed = weekSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Richiesta non valida" });
+    const userId = currentUserId(req);
+    const use = await readUse(userId, "sys_weekplan");
+    if (use.d >= WEEKPLAN_DAILY) return res.status(429).json({ error: `Oggi hai già preparato ${WEEKPLAN_DAILY} settimane: domani puoi rifarla.` });
+    const { items, profile } = await userData(userId);
+    if (items.length < 4) return res.status(400).json({ error: "Aggiungi almeno 4 capi per pianificare la settimana." });
+    const days = parsed.data.days;
+    try {
+      const r = await askJSON<any>(
+        "Sei uno stylist personale italiano, concreto e di buon gusto.",
+        `Prepara gli outfit per i giorni elencati in fondo, UNO per giorno, usando SOLO capi dell'armadio qui sotto.
+
+Regole per ogni outfit: una parte sopra (o un abito), una parte sotto se non c'è un abito, un paio di scarpe, un capospalla se fa fresco, da 0 a 2 accessori solo se completano il look. Rispetta il meteo e l'occasione di quel giorno, le note personali e le temperature indicate per ogni capo.
+Regole per la settimana: varia il più possibile; non ripetere la stessa parte sopra; la stessa parte sotto al massimo 2 volte; le scarpe si possono ripetere. Preferisci i capi poco usati quando funzionano.
+JSON: {"days": [{"d": "AAAA-MM-GG", "name": "nome evocativo, max 4 parole", "items": ["id", ...], "why": "1 frase in italiano: perché va bene per quel giorno"}]}
+
+ARMADIO (formato: id | nome | tipo | colore | utilizzi):
+${inventory(items, true)}
+
+${armoLine(profile)}${tasteText(profile.taste)}Stile della persona: ${(profile.styles ?? []).join(", ") || "non indicato"}; vestibilità preferita: ${profile.fit || "regolare"}
+
+GIORNI
+${days.map((x) => `${x.d} (${x.label}): ${OCCASIONS[x.occ] ?? "Casual"}; ${x.temp}°C, ${x.cond}${x.rain ? ", pioggia " + x.rain + "%" : ""}${x.note ? "; impegno: " + x.note : ""}`).join("\n")}`,
+      );
+      const ids = new Set(items.map((i) => i.id)), want = new Set(days.map((x) => x.d));
+      const out = (Array.isArray(r.days) ? r.days : []).filter((x: any) => x && want.has(x.d)).map((x: any) => ({
+        d: String(x.d),
+        name: String(x.name ?? "").slice(0, 50),
+        items: (Array.isArray(x.items) ? x.items : []).filter((id: unknown) => typeof id === "string" && ids.has(id)).slice(0, 8),
+        why: String(x.why ?? "").slice(0, 300),
+      })).filter((x: any) => x.items.length >= 2);
+      if (!out.length) return res.status(502).json({ error: "L'AI non ha proposto outfit validi. Riprova." });
+      await addUse(userId, use);
+      res.json({ days: out });
     } catch (error) {
       aiError(res, error);
     }

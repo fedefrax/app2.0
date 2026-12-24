@@ -14,7 +14,7 @@ export function fakeOpenAI() {
           const pics = Array.from(b.matchAll(/base64,([A-Za-z0-9+/=]+)/g), (m) => Buffer.from(m[1], "base64").toString("latin1")).join("");
           return res.end(JSON.stringify({ results: [{ flagged: (b + pics).includes("BLOCCAMI") }] }));
         }
-        const content = JSON.stringify({ name: "Look prova", items: ["a1", "a2"], why: "Funziona.", answer: "Ok", season: "estate-chiara" });
+        const content = JSON.stringify({ name: "Look prova", items: ["a1", "a2"], why: "Funziona.", answer: "Ok", season: "estate-chiara", days: [{ d: "2030-01-07", name: "Lunedì in ufficio", items: ["p1", "p2", "zz"], why: "Va bene." }, { d: "2031-01-01", name: "Fuori", items: ["p1", "p2"], why: "No." }] });
         res.setHeader("content-type", "application/json");
         res.end(JSON.stringify({ id: "x", object: "chat.completion", created: 0, model: "fake", choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }));
       });

@@ -53,6 +53,13 @@ test("account, documenti, AI, Premium ed eliminazione", async () => {
 
   r = await A("GET", "/api/premium"); assert.equal(r.j.premium, false); assert.equal(r.j.prices.month, 6.99);
   r = await P("GET", "/api/premium"); assert.equal(r.j.premium, true);
+  // settimana pianificata dall'AI: solo Premium, solo capi suoi e solo i giorni chiesti
+  const wk = { days: [{ d: "2030-01-07", label: "lunedì 7 gennaio", temp: 12, cond: "Nuvoloso", occ: "lavoro" }] };
+  assert.equal((await A("POST", "/api/ai/week", wk)).s, 403, "settimana con l'AI solo Premium");
+  for (const k of ["p1", "p2", "p3", "p4"]) await P("PUT", "/api/docs/i_" + k, { value: { id: k, name: "Capo " + k, sub: "jeans", cat: "vestiti", color: "blu" } });
+  r = await P("POST", "/api/ai/week", wk); assert.equal(r.s, 200);
+  assert.equal(r.j.days.length, 1, "solo il giorno chiesto"); assert.deepEqual(r.j.days[0].items, ["p1", "p2"], "solo capi dell'armadio");
+  assert.equal((await P("POST", "/api/ai/week", { days: [] })).s, 400);
   assert.ok([403, 404].includes((await A("GET", "/api/admin/incassi")).s));
   r = await ADM("GET", "/api/admin/incassi"); assert.equal(r.s, 200); assert.ok("money" in r.j);
   assert.equal((await A("GET", "/api/nonesiste")).s, 404);

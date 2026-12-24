@@ -557,7 +557,7 @@ function vOggi() {
   return `<div class="stack oggi">${verifyBanner()}<div class="top ohero" data-tod="${h < 5 || h >= 21 ? 'notte' : h < 12 ? 'mattina' : h < 18 ? 'giorno' : 'sera'}" style="position:relative"><button class="avtop" data-act="go" data-to="profilo" aria-label="Il tuo profilo">${avatarHtml(44)}</button><div style="padding-right:56px"><div class="orow"><p class="odate">${ic(h < 5 || h >= 21 ? 'moon' : 'sun')}${esc(fmtDay(t))}</p><button class="wxchip ${w.alert ? 'al' : ''}" data-c="${esc(w.cond)}" data-act="weather" aria-label="Meteo: ${esc(w.temp)}°, ${esc(w.phrase && w.auto !== false ? w.phrase : ci[1])}. Tocca per i dettagli">${ic(w.alert ? 'temp' : ci[2])}<b>${esc(w.temp)}°</b><span>${esc(w.phrase && w.auto !== false ? w.phrase : ci[1])}</span></button></div><h1>${isBday() ? 'Buon compleanno' : hi}${uName() ? ', ' + esc(uName()) : ''}${isBday() ? '!' : '.'}</h1>${greetLine() ? `<p class="greet">${esc(greetLine())}</p>` : ''}${isBday() ? `<button class="chip" style="margin-top:8px" data-act="bdayCard">${ic('share')}La tua card di auguri</button>` : ''}${p.noQuote ? '' : `<p class="quote">${esc(quoteOfDay())}</p>`}${uName() ? '' : `<button class="btn ghost" style="min-height:0;padding:4px 0;font-size:14px;text-decoration:underline" data-act="askName">Come ti chiami?</button>`}</div></div>
   ${giftBand()}
   <div class="gap8"><div class="row between"><p class="over oh" style="--oc:#4F7DF0">${ic('cal')}Questa settimana</p><button class="btn ghost sm" data-act="go" data-to="agenda">Agenda ${ic('right')}</button></div>
-  <div class="week">${weekDays().map(d => `<button class="day ${d === t ? 'today' : d < t ? 'past' : ''}" data-act="day" data-d="${d}"><span class="xs">${parse(d).toLocaleDateString(LOC, {weekday: 'short'}).replace('.', '')}</span><b>${parse(d).getDate()}</b>${wkWx(w, d)}${S.plans[d] ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></div>
+  <div class="week">${weekDays().map(d => `<button class="day ${d === t ? 'today' : d < t ? 'past' : ''}" data-act="day" data-d="${d}"><span class="xs">${parse(d).toLocaleDateString(LOC, {weekday: 'short'}).replace('.', '')}</span><b>${parse(d).getDate()}</b>${wkWx(w, d)}${S.plans[d] ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>${!looksOf(addDays(t, 1)).length || [1, 2, 3, 4, 5, 6].filter(k => looksOf(addDays(t, k)).length).length < 4 ? `<button class="wpband" data-act="wpOpen"><span class="wpb-i">${ic('spark')}</span><span class="gr"><b>Pianifica la settimana con l’AI</b><span>7 outfit diversi, con il meteo e i tuoi impegni</span></span>${isPrem() ? ic('right') : '<span class="ptag">Premium</span>'}</button>` : ''}</div>
   ${todayCard}
   ${perTe([rdCard(), starterTile(), memoryCard(), recapBanner(), momentCard(), SLEEP])}
   ${activeGoals().some(g => gProg(g).pct > 0) ? `<div class="gap8"><div class="row between"><p class="over oh" style="--oc:#3FB37A">${ic('target')}I tuoi obiettivi</p><button class="btn ghost sm" data-act="go" data-to="obiettivi">Tutti ${ic('right')}</button></div><div class="card gap16">${activeGoals().filter(g => gProg(g).pct > 0).slice(0, 2).map(g => goalMini(g)).join('')}</div></div>` : ''}
@@ -622,6 +622,7 @@ function vAgenda() {
   return `<div class="stack">${backBtn('oggi')}
   <div class="aghead"><div><p class="over">Pianifica i tuoi look</p><h1><span class="agm">${esc(title)}</span> <span class="agy">${year}</span></h1></div>
     <div class="row agnav">${isNow ? '' : `<button class="chip" data-act="monNow">Oggi</button>`}<button class="btn ib" data-act="mon" data-v="-1" aria-label="Mese precedente">${ic('left')}</button><button class="btn ib" data-act="mon" data-v="1" aria-label="Mese successivo">${ic('right')}</button></div></div>
+  <button class="wpband" data-act="wpOpen"><span class="wpb-i">${ic('spark')}</span><span class="gr"><b>Pianifica la settimana con l’AI</b><span>7 outfit diversi, con il meteo e i tuoi impegni</span></span>${isPrem() ? ic('right') : '<span class="ptag">Premium</span>'}</button>
   <div class="agsum"><span>${ic('calcheck')}<b>${nMonth}</b> ${nMonth === 1 ? 'giorno pianificato' : 'giorni pianificati'} a ${esc(title)}</span>${up.length ? `<span>${ic('spark')}Prossimo look: <b>${esc(relDay(up[0]).toLowerCase())}</b></span>` : ''}</div>
   <div class="agcal"><div class="month">${(WK0() === 0 ? ['D', 'L', 'M', 'M', 'G', 'V', 'S'] : ['L', 'M', 'M', 'G', 'V', 'S', 'D']).map(d => `<div class="h">${d}</div>`).join('')}${weeks.map(d => { const p = S.plans[d], its = planIds(p).map(itemById).filter(Boolean).slice(0, 3), on = p && looksOf(d).length;
     return `<button class="md ${d.slice(0, 7) !== UI.month ? 'out' : ''} ${d === t ? 'today' : ''} ${on ? 'planned' : ''} ${d < t ? 'past' : ''}" data-act="day" data-d="${d}" aria-label="${esc(fmtDay(d))}${on ? ', look in programma' : ''}"><span class="mdn">${parse(d).getDate()}</span>${its.length ? `<span class="cs">${its.map(i => `<i style="background:${HEX[i.color] || '#999'}"></i>`).join('')}</span>` : ''}</button>`; }).join('')}</div>
@@ -2322,6 +2323,51 @@ async function bvAutoCut(B) {
   if (BV === B && B.step === 'list') { const btn = $('[data-act=bvSave]'); const n = B.items.filter(i => i.on).length; if (btn && !B.saving) { btn.disabled = !n; btn.textContent = n ? `Aggiungi ${n} ${n === 1 ? 'elemento' : 'elementi'}` : 'Scegli cosa aggiungere'; } }
 }
 
+/* settimana pianificata dall'AI (Premium): un outfit per ogni giorno, con meteo e impegni */
+let WP = null;
+const wpOccDef = d => { const wd = parse(d).getDay(); return wd === 0 || wd === 6 ? 'casual' : (S.profile.occ || []).includes('lavoro') ? 'lavoro' : 'casual'; };
+const wpWx = d => { const w = W(), f = w && w.auto !== false && (w.days || []).find(x => x.date === d), c = COND.find(x => x[0] === (f ? f.cond : w.cond)) || COND[1];
+  return {temp: Math.round(Number(f ? (f.max + (f.min ?? f.max)) / 2 : w.temp) || 15), max: f ? f.max : w.temp, cond: c[1], icon: c[2], rain: f && f.rain ? Number(f.rain) : 0, fc: !!f}; };
+function shWeekPlan() {
+  if (!isPrem()) return goPrem('La settimana pianificata dall’AI è Premium: 7 outfit pronti, con il meteo e i tuoi impegni.');
+  if (S.items.length < 4) return toast('Aggiungi almeno 4 capi per pianificare la settimana');
+  const t = today();
+  WP = {step: 'set', err: '', res: [], days: [...Array(7)].map((_, k) => { const d = addDays(t, k), pl = S.plans[d]; return {d, on: !looksOf(d).length, occ: wpOccDef(d), note: (pl && pl.note) || '', had: looksOf(d).length > 0}; })};
+  openSheet(wpHtml);
+}
+const wpDay = d => { const x = parse(d); return `<span class="wpdn"><small>${x.toLocaleDateString(LOC, {weekday: 'short'}).replace('.', '')}</small><b>${x.getDate()}</b></span>`; };
+function wpHtml() {
+  const n = WP.days.filter(x => x.on).length;
+  if (WP.step === 'busy') return `${shTop('Un momento…')}<div class="bvbusy"><i class="spin"></i><h3>Preparo la tua settimana</h3><p class="muted sm">L’AI guarda il tuo armadio, il meteo e i tuoi impegni.</p></div>`;
+  if (WP.step === 'res') { const k = WP.res.filter(r => r.on).length;
+    return `${shTop('La tua settimana', 'Scegli cosa salvare nell’agenda')}<div class="gap12 wpres">${WP.res.map((r, i) => { const x = wpWx(r.d); return `<div class="wpr ${r.on ? 'on' : ''}"><div class="wpr-h">${wpDay(r.d)}<span class="gr"><b>${esc(r.name || 'Outfit')}</b><span class="muted xs">${ic(x.icon)}${x.max}° · ${esc(x.cond)} · ${esc((OCC.find(o => o[0] === (WP.days.find(y => y.d === r.d) || {}).occ) || OCC[0])[1])}</span></span><button class="wpck" data-act="wpKeep" data-i="${i}" aria-pressed="${r.on}" aria-label="${r.on ? 'Non salvare' : 'Salva'} ${esc(r.name || '')}">${r.on ? ic('check') : ''}</button></div>${collage(r.items)}${r.why ? `<p class="sm wpwhy">${esc(r.why)}</p>` : ''}</div>`; }).join('')}</div>
+    <div class="bvfoot gap8"><button class="btn pri full" data-act="wpSave" ${k ? '' : 'disabled'}>${ic('cal')}${k ? `Salva ${k} ${k === 1 ? 'outfit' : 'outfit'} nell’agenda` : 'Scegli cosa salvare'}</button><button class="btn full" data-act="wpGo">${ic('shuffle')}Rifai la settimana</button></div>`; }
+  return `${shTop('Settimana con l’AI', 'Un outfit per ogni giorno')}<div class="gap12">
+  <p class="muted sm" style="margin:4px 0 0">Scegli i giorni e l’occasione: l’AI prepara outfit diversi tra loro, adatti al meteo previsto. I giorni già pianificati restano come sono, a meno che tu non li scelga.</p>
+  ${WP.err ? `<p class="note">${esc(WP.err)}</p>` : ''}
+  <div class="wpl">${WP.days.map((x, i) => { const w = wpWx(x.d); return `<div class="wpd ${x.on ? 'on' : ''}"><button class="wpck" data-act="wpTog" data-i="${i}" aria-pressed="${x.on}" aria-label="${x.on ? 'Togli' : 'Aggiungi'} ${esc(fmtDay(x.d))}">${x.on ? ic('check') : ''}</button>${wpDay(x.d)}<span class="wpw">${ic(w.icon)}${w.max}°</span><span class="gr">${x.had ? '<span class="xs muted">Già pianificato</span>' : ''}${x.note ? `<span class="xs muted wpnote">${esc(x.note)}</span>` : ''}</span><button class="chip wpocc" data-act="wpOcc" data-i="${i}" ${x.on ? '' : 'disabled'}>${esc((OCC.find(o => o[0] === x.occ) || OCC[0])[1])}</button></div>`; }).join('')}</div>
+  <p class="muted xs" style="margin:0">Tocca l’occasione per cambiarla.</p>
+  <button class="btn pri full" data-act="wpGo" ${n ? '' : 'disabled'}>${ic('spark')}${n ? `Prepara ${n} outfit` : 'Scegli almeno un giorno'}</button></div>`;
+}
+async function wpGo() {
+  const days = WP.days.filter(x => x.on); if (!days.length) return;
+  const B = WP; B.step = 'busy'; B.err = ''; reSheet();
+  try {
+    const req = days.map(x => { const w = wpWx(x.d); return {d: x.d, label: fmtDay(x.d), temp: w.temp, cond: w.cond, ...(w.rain ? {rain: w.rain} : {}), occ: x.occ, ...(x.note ? {note: x.note.slice(0, 120)} : {})}; });
+    const r = await wpAsk(req); if (WP !== B) return;
+    B.res = (r.days || []).map(x => ({...x, items: (x.items || []).filter(id => itemById(id)), on: true})).filter(x => x.items.length >= 2).sort((a, b) => a.d < b.d ? -1 : 1);
+    if (!B.res.length) throw new Error('L’AI non ha proposto outfit validi. Riprova.');
+    B.step = 'res';
+  } catch (e) { if (WP !== B) return; B.step = 'set'; B.err = (e && e.message) || 'L’AI non ha risposto: riprova tra poco.'; }
+  reSheet(); const sh = $('.sheet'); if (sh) sh.scrollTop = 0;
+}
+async function wpSave() {
+  const pick = WP.res.filter(r => r.on); if (!pick.length) return;
+  for (const r of pick) await assignLook(r.d, {items: r.items, occ: (WP.days.find(y => y.d === r.d) || {}).occ || 'casual'});
+  WP = null; closeSheet(); render(); toast(`Settimana salvata: ${pick.length} outfit nell’agenda`);
+}
+const wpAsk = days => api('POST', '/api/ai/week', {days});
+
 /* assistente: guida pronta per le domande frequenti, AI per quelle scritte */
 let AS = {msgs: [], txt: '', busy: false, open: false, ren: false};
 const asGuide = () => guideFor({weather: CONFIG.weather !== false, account: CONFIG.account !== false});
@@ -2458,6 +2504,10 @@ const val = s => { const e = $(s); return e ? e.value : ''; };
 
 const A = {
   go: e => go(e.dataset.to), close: () => closeSheet(),
+  wpOpen: () => shWeekPlan(), wpGo: () => wpGo(), wpSave: () => wpSave(),
+  wpTog: e => { const x = WP.days[e.dataset.i]; x.on = !x.on; reSheet(); },
+  wpOcc: e => { const x = WP.days[e.dataset.i], k = OCC.findIndex(o => o[0] === x.occ); x.occ = OCC[(k + 1) % OCC.length][0]; reSheet(); },
+  wpKeep: e => { const r = WP.res[e.dataset.i]; r.on = !r.on; reSheet(); },
   cpStep: e => { const car = document.querySelector(`.cpcar[data-r="${e.dataset.r}"]`); if (!car) return; const its = [...car.querySelectorAll('.cpit')], k = its.findIndex(x => x.classList.contains('cur')), t = its[Math.max(0, Math.min(its.length - 1, k + Number(e.dataset.d)))]; if (t) car.scrollTo({left: t.offsetLeft - (car.clientWidth - t.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); },
   rwOpen: () => shRewards(),
   gAuto: async () => { S.profile.goalsAuto = !gAutoOn(); if (gAutoOn()) S.profile.gSkip = {}; await saveProfile(); render(); toast(gAutoOn() ? 'Obiettivi automatici attivi' : 'Obiettivi automatici spenti'); if (gAutoOn()) autoGoals(); },
@@ -3228,7 +3278,7 @@ const fmtD = t => new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'l
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Settimana pianificata dall’AI, con meteo e impegni', 0, 1], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro e Pixel', 0, 1]];
 function vPremium() {

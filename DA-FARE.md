@@ -2,6 +2,9 @@
 
 Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
 
+## Prima del lancio pubblico
+- Togliere `PREMIUM_TEST_UNTIL` da Render (Premium gratis per tutti i tester) e riattivare la verifica delle email (togliere `SKIP_EMAIL_VERIFY`).
+
 ## 00. Intestazione dell'app (deciso il 20 dicembre 2026: per ora a una sola persona)
 - [ ] Scegliere chi dei due intesta l'app (account Apple e Google, titolare in Privacy e Termini)
 - [ ] Accordo scritto tra i due soci (meglio con un avvocato): divisione degli utili e come si versano, codice e marchio "Armadio" di tutti e due, chi decide cosa, cosa succede se uno esce, passaggio a una società più avanti

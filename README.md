@@ -50,6 +50,7 @@ Senza `OPENAI_API_KEY` le funzioni AI si nascondono e restano gli abbinamenti au
 | `TRIAL_DAYS` | Giorni di prova gratuita al primo abbonamento (predefinito 7, `0` = niente prova) |
 | `ADMIN_EMAILS` | Email dei soci che vedono il pannello Incassi, separate da virgola |
 | `PREMIUM_EMAILS` | Email con Premium gratuito (prove, collaboratori) |
+| `PREMIUM_TEST_UNTIL` | Fase di test: Premium gratis per tutti fino a questa data (AAAA-MM-GG), poi si spegne da solo. Da togliere prima del lancio |
 | `ADMOB_SSV`, `ADMOB_REWARDED_ID` | Video con ricompensa per lo Stylist AI: `on` accende la verifica dei video di AdMob; id dell'unità pubblicitaria |
 | `ADS_DAILY_LIMIT`, `ADS_MIN_ACCOUNT_DAYS` | Video con ricompensa al giorno per persona (predefinito 3) e giorni dall'iscrizione prima di vederli (predefinito 3) |
 | `ADS_DEV_REWARDS` | Solo prove in locale: `1` fa dare la ricompensa a un finto video (ignorato in produzione) |

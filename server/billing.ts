@@ -10,6 +10,8 @@
 //   TRIAL_DAYS               giorni di prova gratuita al primo abbonamento (predefinito 7, 0 = niente prova)
 //   ADMIN_EMAILS             email dei soci che vedono il pannello degli incassi, separate da virgola
 //   PREMIUM_EMAILS           email con Premium gratuito (prove, collaboratori), separate da virgola
+//   PREMIUM_TEST_UNTIL       fase di test: Premium gratis per TUTTI fino a questa data compresa (AAAA-MM-GG),
+//                            poi si spegne da solo. Vuota = spenta. Da togliere prima del lancio.
 //   FIXED_COSTS_MONTHLY      costi fissi al mese in euro (predefinito 53)
 //   AI_COST_PER_CALL         costo stimato di una richiesta AI in euro (predefinito 0.002)
 //   VAT_RATE                 IVA inclusa nei prezzi (predefinito 0.22)
@@ -47,14 +49,22 @@ const subActive = (s: Sub | undefined, now = Date.now()) =>
 async function userEmail(userId: string) { return ((await storage.getUser(userId))?.username || "").toLowerCase(); }
 export async function isAdmin(userId: string) { const e = await userEmail(userId); return !!e && emails(process.env.ADMIN_EMAILS).includes(e); }
 
-/** Premium dell'utente: abbonamento, giorno in regalo del livello 4 o accesso gratuito da PREMIUM_EMAILS. */
+/** Fase di test: fine (in ms) del Premium gratis per tutti, se PREMIUM_TEST_UNTIL è una data valida e futura. */
+export function testUntil(now = Date.now()) {
+  const v = (process.env.PREMIUM_TEST_UNTIL || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 0;
+  const end = Date.parse(v + "T23:59:59+01:00");
+  return Number.isFinite(end) && end > now ? end : 0;
+}
+/** Premium dell'utente: abbonamento, giorno in regalo del livello 4, accesso gratuito da PREMIUM_EMAILS o fase di test. */
 export async function premiumOf(userId: string) {
   const now = Date.now();
   const [sub, gift, email] = await Promise.all([docOf<Sub>(userId, SUB_KEY), docOf<{ end: number }>(userId, GIFT_KEY), userEmail(userId)]);
-  const viaSub = subActive(sub, now), viaGift = !!gift && gift.end > now, viaComp = !!email && emails(process.env.PREMIUM_EMAILS).includes(email);
+  const viaSub = subActive(sub, now), viaGift = !!gift && gift.end > now, viaComp = !!email && emails(process.env.PREMIUM_EMAILS).includes(email), viaTest = testUntil(now);
   return {
-    premium: viaSub || viaGift || viaComp,
-    source: viaSub ? "abbonamento" : viaComp ? "omaggio" : viaGift ? "regalo" : null,
+    premium: viaSub || viaGift || viaComp || !!viaTest,
+    source: viaSub ? "abbonamento" : viaComp ? "omaggio" : viaTest ? "test" : viaGift ? "regalo" : null,
+    ...(viaTest && !viaSub && !viaComp ? { testUntil: new Date(viaTest).toISOString().slice(0, 10) } : {}),
     sub: sub ? { status: sub.status, plan: sub.plan, periodEnd: sub.periodEnd, cancelAtPeriodEnd: sub.cancelAtPeriodEnd, trialEnd: sub.trialEnd } : null,
     hadTrial: !!sub,
   };

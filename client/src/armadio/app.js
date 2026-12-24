@@ -5,7 +5,7 @@
  * I dati stanno sul server (/api/docs), l'AI e i negozi passano dalle API del server.
  */
 import "./armadio.css";
-import { videoFrames, photoFrame, cropFrame } from "./frames.js";
+import { videoFrames, photoFrame, cropFrame, rotateFrame } from "./frames.js";
 import { checkReady, timeline, readyCalendar, toMin, READY_TICKS, READY_STEPS } from "@shared/ready";
 import { SELL_CONDS, sellPrice, sellTitle, sellText } from '@shared/sell';
 import { ASSIST_ACTS, guideFor, searchGuide } from "@shared/assistant";
@@ -2232,7 +2232,7 @@ const bvMk = it => it.kind[0] === 'm';
 const bvSame = it => { const k = it.kind.slice(2); return bvMk(it) ? S.makeup.some(m => !m.done && m.type === k && (MK_TYPES[k].noShade ? it.code && m.code === it.code : m.shade === it.shade)) : S.items.some(i => i.sub === k && i.color === it.color); };
 function bvCard(it) {
   const mk = bvMk(it), T = mk && MK_TYPES[it.kind.slice(2)], sw = mk ? (T.noShade ? '' : (MK_SHADES[it.shade] || {}).h) : HEX[it.color];
-  return `<div class="bvc ${it.on ? 'on' : ''} ${it.cut ? 'cut' : ''}" data-n="${it.n}"><div class="bvp"><button data-act="bvTog" data-n="${it.n}" aria-pressed="${it.on}" aria-label="${it.on ? 'Non aggiungere' : 'Aggiungi'} ${esc(it.name || 'questo')}"><img src="${it.photo}" alt=""><span class="bx">${it.on ? ic('check') : ''}</span>${it.cutting ? '<span class="bvcut"><i class="spin"></i>Tolgo lo sfondo</span>' : it.cut ? `<span class="bvok">${ic('cut')}Scontornato</span>` : ''}</button>${it.box ? `<button class="bvz" data-act="bvCrop" data-n="${it.n}">${it.full ? 'Ritaglia' : 'Foto intera'}</button>` : ''}</div>
+  return `<div class="bvc ${it.on ? 'on' : ''} ${it.cut ? 'cut' : ''}" data-n="${it.n}"><div class="bvp"><button data-act="bvTog" data-n="${it.n}" aria-pressed="${it.on}" aria-label="${it.on ? 'Non aggiungere' : 'Aggiungi'} ${esc(it.name || 'questo')}"><img src="${it.photo}" alt=""><span class="bx">${it.on ? ic('check') : ''}</span>${it.cutting ? '<span class="bvcut"><i class="spin"></i>Tolgo lo sfondo</span>' : it.cut ? `<span class="bvok">${ic('cut')}Scontornato</span>` : ''}</button><div class="bvzs">${it.box ? `<button class="bvz" data-act="bvCrop" data-n="${it.n}">${it.full ? 'Ritaglia' : 'Foto intera'}</button>` : ''}${it.f ? `<button class="bvz" data-act="bvRot" data-n="${it.n}" aria-label="Ruota la foto">${ic('refresh')}Ruota</button>` : ''}</div></div>
   <div class="bvf"><input type="text" data-bv="${it.n}:name" maxlength="60" value="${esc(it.name)}" placeholder="Nome" aria-label="Nome">${bvSelect(it)}
   ${mk && T.noShade ? `<input type="text" data-bv="${it.n}:code" maxlength="30" value="${esc(it.code || '')}" placeholder="Codice tonalità" aria-label="Codice tonalità">` : `<div class="bvcol"><i style="background:${sw || 'transparent'}"></i><select data-bv="${it.n}:${mk ? 'shade' : 'color'}" aria-label="${mk ? 'Tonalità' : 'Colore'}">${(mk ? Object.entries(MK_SHADES).map(([k, s]) => [k, s.l]) : COLORS.map(c => [c[0], c[0]])).map(([k, l]) => `<option value="${k}" ${(mk ? it.shade : it.color) === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`}
   ${it.on && bvSame(it) ? '<p class="xs" style="color:var(--danger);margin:0">Forse ce l’hai già: controlla</p>' : ''}</div></div>`;
@@ -2894,6 +2894,7 @@ const A = {
   batch: e => shBatch(e.dataset.v),
   bvStop: () => { const f = BV.from; shBatch(f); },
   bvTog: e => { const it = BV.items[e.dataset.n]; it.on = !it.on; mkForm(); },
+  bvRot: async e => { const B = BV, it = B.items[e.dataset.n]; if (!it || !it.f) return; it.f = await rotateFrame(it.f, 90); it.box = null; it.full = true; it.cut = false; it.cutTried = null; it.photo = await cropFrame(it.f, null); if (BV === B) { mkForm(); bvAutoCut(B); } },
   bvCrop: async e => { const B = BV, it = B.items[e.dataset.n]; it.full = !it.full; it.cut = false; it.photo = await cropFrame(it.f, it.full ? null : it.box); if (BV === B) { mkForm(); bvAutoCut(B); } },
   bvSave: () => bvSave(),
   mkNew: () => shMk(), mkOpen: e => shMkItem(e.dataset.id), mkEdit: e => shMk(mkById(e.dataset.id)),

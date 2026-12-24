@@ -21,6 +21,50 @@ function look(ctx, n) {
 }
 const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
 
+/* Verso di ripresa scritto nel video (box tkhd), in gradi orari. Alcuni telefoni lo ignorano
+   quando disegnano il fotogramma: in quel caso lo applichiamo noi. */
+function tkhdRotation(buf) {
+  const d = new DataView(buf), u8 = new Uint8Array(buf);
+  for (let i = 4; i + 92 < u8.length; i++) {
+    if (u8[i] !== 0x74 || u8[i + 1] !== 0x6b || u8[i + 2] !== 0x68 || u8[i + 3] !== 0x64) continue; // 'tkhd'
+    const ver = u8[i + 4], m = i + 8 + (ver === 1 ? 32 : 20) + 16;
+    if (m + 44 > u8.length) continue;
+    const a = d.getInt32(m) / 65536, b = d.getInt32(m + 4) / 65536, w = d.getUint32(m + 36) / 65536, h = d.getUint32(m + 40) / 65536;
+    if (!w || !h) continue; // traccia audio
+    return (Math.round(Math.atan2(b, a) * 180 / Math.PI / 90) * 90 + 360) % 360;
+  }
+  return 0;
+}
+export async function videoRotation(file) {
+  try {
+    const head = await file.slice(0, 2 << 20).arrayBuffer(); let r = tkhdRotation(head);
+    if (!r && file.size > 2 << 20) r = tkhdRotation(await file.slice(Math.max(0, file.size - (8 << 20))).arrayBuffer());
+    return r;
+  } catch { return 0; }
+}
+// Video di prova di 32x32 px, rosso sopra e blu sotto, con verso 180°: se disegnato resta rosso in alto, il browser ignora il verso
+const ROT_TEST = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAL9bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAMgAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAid0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAMgAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAABAAAAAACAAAAAgAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAADIAAAAAAABAAAAAAGfbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAACABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABSm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAQpzdGJsAAAApnN0c2QAAAAAAAAAAQAAAJZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAACAAIABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAK/+EAFWdCwAraJaEAAAMAAQAAAwAKDxImoAEABGjOPIAAAAAUYnRydAAAAAAAAGyYAABsmAAAABhzdHRzAAAAAAAAAAEAAAABAAAIAAAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAUc3RzegAAAAAAAAK3AAAAAQAAABRzdGNvAAAAAAAAAAEAAAMtAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAAr9tZGF0AAACegYF//923EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTEgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDEgbWU9aGV4IHN1Ym1lPTIgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTMwLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAA1ZYiEf///BXFAAO+OAAIBccAAQYuXS7m02jFrsJhfj//wVxQAHxwABB8jgACDzfr97NZvavA=';
+let rotIgn = null;
+export function rotationIgnored() {
+  return rotIgn || (rotIgn = (async () => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    try {
+      const ready = wait(v, 'loadeddata', 5000); v.src = ROT_TEST; v.load(); await ready;
+      await v.play().then(() => v.pause()).catch(() => {});
+      const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(v, 0, 0, 32, 32); const [r, , b] = x.getImageData(16, 5, 1, 1).data;
+      return r > b + 60;
+    } catch { return false; } finally { v.removeAttribute('src'); v.load(); }
+  })());
+}
+/** Ruota un fotogramma di 90° in senso orario (per il pulsante Ruota). */
+export async function rotateFrame(f, deg = 90) {
+  const img = new Image(); await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = f.data; });
+  const q = deg % 180 !== 0, o = document.createElement('canvas'); o.width = q ? img.height : img.width; o.height = q ? img.width : img.height;
+  const x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(img, -img.width / 2, -img.height / 2);
+  return { data: o.toDataURL('image/jpeg', .8), w: o.width, h: o.height };
+}
+
 export async function videoFrames(file, { max = 900, onProgress = () => {}, stopped = () => false } = {}) {
   const url = URL.createObjectURL(file), v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto';
@@ -50,9 +94,12 @@ export async function videoFrames(file, { max = 900, onProgress = () => {}, stop
     }
     // Via i fotogrammi mossi: molto meno nitidi della media degli altri
     const mid = best.map((b) => b.sharp).sort((a, b) => a - b)[Math.floor(best.length / 2)] || 0, keep = best.filter((b) => b.sharp >= mid * .2);
-    const s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), o = document.createElement('canvas');
-    o.width = Math.round(v.videoWidth * s); o.height = Math.round(v.videoHeight * s); const ox = o.getContext('2d'), out = [];
-    for (const b of keep) { if (stopped()) return []; await seek(b.t); ox.drawImage(v, 0, 0, o.width, o.height); out.push({ data: o.toDataURL('image/jpeg', .78), w: o.width, h: o.height }); }
+    // Verso di ripresa: lo applichiamo noi solo se il browser lo ignora
+    const rot = (await videoRotation(file)) && (await rotationIgnored()) ? await videoRotation(file) : 0, q = rot % 180 !== 0;
+    const s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), W = Math.round(v.videoWidth * s), H = Math.round(v.videoHeight * s), o = document.createElement('canvas');
+    o.width = q ? H : W; o.height = q ? W : H; const ox = o.getContext('2d'), out = [];
+    ox.translate(o.width / 2, o.height / 2); ox.rotate(rot * Math.PI / 180);
+    for (const b of keep) { if (stopped()) return []; await seek(b.t); ox.drawImage(v, -W / 2, -H / 2, W, H); out.push({ data: o.toDataURL('image/jpeg', .78), w: o.width, h: o.height }); }
     return out;
   } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
 }

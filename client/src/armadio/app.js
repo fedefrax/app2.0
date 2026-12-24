@@ -2993,11 +2993,11 @@ function memoryOfDay() {
   return null;
 }
 const dayArt = d => { const n = parse(d).getDate(), mo = parse(d).toLocaleDateString(LOC, {month: 'long'}); return n === 1 ? `Il 1° ${mo}` : n === 8 || n === 11 ? `L’${n} ${mo}` : `Il ${n} ${mo}`; };
-function memoryCard() { const m = memoryOfDay(); if (!m) return '';
-  return `<div class="card gap8 memo"><div class="row between" style="flex-wrap:nowrap"><p class="over" style="margin:0">Ricordi · ${m.lab}</p><button class="btn ghost" style="min-height:0;padding:2px 4px;font-size:13px" data-act="memHide">Nascondi</button></div>
-  <h3 style="margin:0">${dayArt(m.d)} indossavi…</h3>
-  <div class="memrow">${m.ids.map(itemById).filter(Boolean).map(i => `<button class="mini" data-act="item" data-id="${i.id}" title="${esc(i.name)}">${pic(i)}</button>`).join('')}</div>
-  <div class="row"><button class="btn pri" data-act="memWear" data-d="${m.d}">${ic('shuffle')}Rimettilo oggi</button><span class="muted sm">${esc(m.ids.map(itemById).filter(Boolean).map(i => i.name).slice(0, 3).join(', '))}</span></div></div>`; }
+function memoryCard() { const m = memoryOfDay(); if (!m) return ''; const its = m.ids.map(itemById).filter(Boolean);
+  return `<div class="card memo"><div class="memh"><span class="mempill">${ic('cal')}Ricordi · ${m.lab}</span><button class="btn ghost" style="min-height:0;padding:2px 4px;font-size:13px" data-act="memHide">Nascondi</button></div>
+  <div><h3>${dayArt(m.d)} indossavi</h3><p class="muted sm memn">${esc(its.map(i => i.name).slice(0, 3).join(' · '))}</p></div>
+  <div class="memrow">${its.slice(0, 4).map(i => `<button class="mini" data-act="item" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)}">${pic(i)}</button>`).join('')}</div>
+  <button class="btn pri memgo" data-act="memWear" data-d="${m.d}">${ic('shuffle')}Rimettilo oggi</button></div>`; }
 /* complimenti quando segni un capo */
 function wearPraise(ids, d = today()) {
   const its = ids.map(itemById).filter(i => i && !(i.wears || []).includes(d));

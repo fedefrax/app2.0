@@ -1189,3 +1189,12 @@ a.tuli{color:inherit;text-decoration:none;display:flex}
 .perte>.pt>.card{display:flex;flex-direction:column;justify-content:center}
 .perte>.pt>.recapb,.perte>.pt>.starter-t{flex-direction:row;align-items:center}
 .perte,.qtools{scroll-padding-inline:16px}
+
+/* Ricordi: card ordinata anche nel carosello */
+.perte>.pt>.memo,.memo{display:grid;gap:12px;align-content:start;justify-content:stretch;background:linear-gradient(160deg,color-mix(in srgb,var(--lilac) 32%,var(--surface)),var(--surface) 72%)}
+.memh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mempill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.mempill .icon{width:14px;height:14px}
+.memo h3{margin:0;font-size:22px;line-height:1.15}.memn{margin:4px 0 0}
+.memo .memrow{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+.memo .memrow .mini{width:68px;height:68px;flex:none;padding:4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;overflow:hidden}
+.memgo{justify-self:start}

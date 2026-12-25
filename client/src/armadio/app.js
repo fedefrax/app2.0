@@ -3283,7 +3283,7 @@ const fmtD = t => new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'l
 /* le etichette Premium portano alla pagina dell'abbonamento */
 document.addEventListener('click', ev => { const t = ev.target.closest('.ptag'); if (!t || isPrem() || t.closest('.prhero')) return; ev.preventDefault(); ev.stopPropagation(); goPrem(); }, true);
 const PRV = {plan: 'year', busy: false};
-const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Settimana pianificata dall’AI, con meteo e impegni', 0, 1], ['Caricare più capi con un video', '5 al mese', '15 al mese'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
+const PFEAT = [['Armadio, outfit, Dress me, agenda e meteo', 1, 1], ['Beauty case e trucchi abbinati agli outfit', 1, 1], ['Stylist AI', '5 al mese, +1 per ogni obiettivo', 'Fino a 30 al giorno'], ['Settimana pianificata dall’AI, con meteo e impegni', 0, 1], ['Caricare più capi con un video', '5 al mese', '20 al mese'], ['Chiedi a Filo', '100 domande al mese', 'Fino a 30 al giorno'],
   ['Armocromia con il selfie, palette e consigli', 0, 1], ['Tema dell’app “La mia armocromia”', 0, 1], ['Trucco in base all’armocromia e dallo Stylist AI', 0, 1],
   ['Consulente di stile con foto', 0, 1], ['Icone Vetro, Pixel e Adesivi', 0, 1]];
 function vPremium() {

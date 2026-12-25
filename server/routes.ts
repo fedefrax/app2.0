@@ -50,7 +50,7 @@ const ASSIST_DAILY_LIMIT = 30;
 const assistDaily = createRateLimiter(ASSIST_DAILY_LIMIT, 24 * 60 * 60 * 1000);
 const assistBurst = createRateLimiter(6, 60 * 1000);
 // Video con più capi: pochi al mese, perché ogni video invia all'AI molte immagini ad alta qualità.
-const VIDEO_MONTHLY_LIMIT = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_LIMIT || "3", 10) || 0);
+const VIDEO_MONTHLY_LIMIT = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_LIMIT || "5", 10) || 0);
 const VIDEO_MONTHLY_PREMIUM = Math.max(0, parseInt(process.env.VIDEO_MONTHLY_PREMIUM || "15", 10) || 0); // con il Premium
 const VIDEO_KEY = "sys_video"; // documento protetto: { month, uploads: { id del caricamento: richieste fatte } }
 async function videoUse(userId: string) {

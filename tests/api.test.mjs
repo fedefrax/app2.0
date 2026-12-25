@@ -54,7 +54,7 @@ test("account, documenti, AI, Premium ed eliminazione", async () => {
   r = await A("GET", "/api/premium"); assert.equal(r.j.premium, false); assert.equal(r.j.prices.month, 6.99);
   r = await P("GET", "/api/premium"); assert.equal(r.j.premium, true);
   assert.equal((await P("GET", "/api/ai/video-quota")).j.limit, 15, "con il Premium 15 video al mese");
-  assert.equal((await A("GET", "/api/ai/video-quota")).j.limit, 3, "senza Premium 3 video al mese");
+  assert.equal((await A("GET", "/api/ai/video-quota")).j.limit, 5, "senza Premium 5 video al mese");
   // settimana pianificata dall'AI: solo Premium, solo capi suoi e solo i giorni chiesti
   const wk = { days: [{ d: "2030-01-07", label: "lunedì 7 gennaio", temp: 12, cond: "Nuvoloso", occ: "lavoro" }] };
   assert.equal((await A("POST", "/api/ai/week", wk)).s, 403, "settimana con l'AI solo Premium");

@@ -1,9 +1,33 @@
 # Da fare più avanti
 
-Elenco delle idee decise ma rimandate. Aggiornato il 17 dicembre 2026.
+Elenco delle idee decise ma rimandate. Aggiornato il 26 dicembre 2026.
 
 ## Prima del lancio pubblico
 - Togliere `PREMIUM_TEST_UNTIL` da Render (Premium gratis per tutti i tester) e riattivare la verifica delle email (togliere `SKIP_EMAIL_VERIFY`).
+
+## 000. Nome e logo (deciso il 26 dicembre 2026: "Dressami")
+Il nome scelto è **Dressami** ("dress" + "-ami" = "vestimi"; in inglese suona come "dress me"). L'app per ora si chiama ancora "Armadio": il cambio di nome si fa dopo i passi qui sotto.
+
+Controlli fatti il 26 dicembre 2026:
+- App Store (Italia e USA) e Google Play: nessuna app con questo nome.
+- Banca dati mondiale dei marchi (WIPO, 90 uffici, Italia e UE compresi): nessun marchio "Dressami". Simili da far vedere al consulente: **DRESSADÌ** (marchio italiano registrato, classi 18, 25, 35) e "DressMi" (Brasile, classe 35, chiuso).
+- Domini: **dressami.it è già registrato** (28 novembre 2026, da una persona privata, sito non attivo); **dressami.app libero**; dressami.com da verificare a mano (il sito whois chiede il controllo anti-robot).
+
+Nomi scartati e perché:
+- **Outfitta**: esiste già un'app italiana uguale ("Outfitta: Armadio e Outfit AI", armocromia e stylist AI, rinominata da ClosetIQ il 17 dicembre 2026).
+- **Outfitto, Outfitella, Outfitino**: troppo vicini a Outfitta. **DressMe**: decine di app con questo nome. **Closetto, Orlo, Indosso, Trama, Styletto**: già usati da app per l'armadio. **Stoffa, Asola, Polsino, Sartina, Guardami, Stilina**: marchi già registrati.
+- Riserva: **Mimetto** ("cosa mi metto?"; .it e .app liberi; simile: marchio MIMETTI, classi 18, 25, 35).
+
+Da fare:
+- [ ] Comprare **dressami.app** (e dressami.com se libero)
+- [ ] Parere di un consulente in proprietà industriale (DRESSADÌ), poi deposito del marchio: italiano UIBM classi 9 e 42 (175 € di tasse), estendibile all'UE entro 6 mesi con la stessa priorità (EUIPO: 850 € + 50 € per la seconda classe)
+- [ ] Scegliere il logo nella tavola "Loghi Outfitta" (https://claude.ai/artifact/Bco64J6BQvZ7ALpssWywrn). Consigliato: **"Dressami, nato dall'app"** (gruccia e scintilla dell'app dentro un riquadro morbido, nome in Instrument Serif, colore che segue il tema). Niente cuori nei loghi.
+- [ ] Preparare icone per App Store e Google Play, schermata di avvio, immagine per i social
+- [ ] Cambiare il nome nell'app: schermate, Filo, email, Privacy e Termini, `legal.ts`, nome sugli store, prototipo
+
+Concorrenza (26 dicembre 2026): alta nel mondo (circa 8 su 10: Whering, Acloset, Indyx, Stylebook, Cladwell, tante app "AI stylist"), più bassa in italiano (circa 6 su 10: Outfitta, Velara, MiModa). Punti di forza: italiano curato, armocromia, privacy (scontorno sul telefono, dati non venduti), settimana con l'AI, video, valigia, obiettivi, Filo.
+
+Idee per migliorare l'armocromia (proposte il 26 dicembre 2026, da decidere): prova dei drappi sul selfie; test gratis con dettagli Premium; "È nei miei colori?" con la fotocamera in negozio; colori della palette che mancano nell'armadio (senza link a negozi); trucco, capelli e gioielli collegati al Beauty case; abbinamenti di colore; palette da condividere; analisi più precisa con le due stagioni più probabili.
 
 ## 00. Intestazione dell'app (deciso il 20 dicembre 2026: per ora a una sola persona)
 - [ ] Scegliere chi dei due intesta l'app (account Apple e Google, titolare in Privacy e Termini)
